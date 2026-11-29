@@ -4,6 +4,21 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+### Added
+
+- **Per-host SSH algorithms.** The host editor's searchable **SSH algorithms**
+  dialog offers supported key exchange, server host key, cipher, MAC and
+  compression choices from the compiled SSH backend. Settings apply to the
+  selected host on this device; application defaults remain unchanged.
+  ([10f6d399], [f2ec7db3])
+
+### Fixed
+
+- **Legacy SSH approvals.** Clearing or replacing approvals removes stale
+  legacy names from saved custom lists while preserving retained approvals and
+  modern choices. Custom selections survive host-key and legacy retries and
+  remain scoped to the appropriate jump host. ([f2ec7db3])
+
 ## [2.41.2] - 2026-11-23
 
 ### Added
@@ -3602,3 +3617,5 @@ Partial draft: desktop builds, AppImage Wayland strip, and APT `2.25.4` publishe
 [51255c35]: https://github.com/zync-sh/zync/commit/51255c35252cdc7f176233f99f45308c578b62ff
 [dc45c276]: https://github.com/zync-sh/zync/commit/dc45c276b4b468d9c179e383dfb6b6ccd9e414a1
 [5f765fc7]: https://github.com/zync-sh/zync/commit/5f765fc74b5fc006ba6198cba827bebc483971eb
+[10f6d399]: https://github.com/zync-sh/zync/commit/10f6d399745b9db1c6506e0265614244668f9a8e
+[f2ec7db3]: https://github.com/zync-sh/zync/commit/f2ec7db362a11650f3b36661892fc113f3d305b7
