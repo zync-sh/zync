@@ -4,6 +4,27 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+## [2.41.3] - 2026-11-29
+
+### Added
+
+- **Per-host SSH algorithms.** The host editor's searchable **SSH algorithms**
+  dialog offers supported key exchange, server host key, cipher, MAC and
+  compression choices from the compiled SSH backend. Settings apply to the
+  selected host on this device; application defaults remain unchanged.
+  ([10f6d399], [f2ec7db3])
+
+### Fixed
+
+- **Legacy SSH approvals.** Clearing or replacing approvals removes stale
+  legacy names from saved custom lists while preserving retained approvals and
+  modern choices. Custom selections survive host-key and legacy retries and
+  remain scoped to the appropriate jump host. ([f2ec7db3])
+- **Concurrent SSH settings edits.** A connection finishing after algorithm
+  settings were edited no longer restores removed approvals or overwrites the
+  newer settings. Unchanged hosts and jump hosts still remember successful
+  approvals normally. ([73b530bc])
+
 ## [2.41.2] - 2026-11-23
 
 ### Added
@@ -3197,7 +3218,8 @@ Partial draft: desktop builds, AppImage Wayland strip, and APT `2.25.4` publishe
 [72ef282c]: https://github.com/zync-sh/zync/commit/72ef282cf48c46f3b3f483c6628963b5f9911516
 [88cd7825]: https://github.com/zync-sh/zync/commit/88cd78251ba40630d033a5d8a33e62dec4ac3cd9
 [d1b18e8f]: https://github.com/zync-sh/zync/commit/d1b18e8f2ff4994414ec5dd8cf1bfad053411dea
-[Unreleased]: https://github.com/zync-sh/zync/compare/v2.41.2...HEAD
+[Unreleased]: https://github.com/zync-sh/zync/compare/v2.41.3...HEAD
+[2.41.3]: https://github.com/zync-sh/zync/compare/v2.41.2...v2.41.3
 [2.41.2]: https://github.com/zync-sh/zync/compare/v2.41.1...v2.41.2
 [2.41.1]: https://github.com/zync-sh/zync/compare/v2.40.0...v2.41.1
 [2.40.0]: https://github.com/zync-sh/zync/compare/v2.39.0...v2.40.0
@@ -3602,3 +3624,6 @@ Partial draft: desktop builds, AppImage Wayland strip, and APT `2.25.4` publishe
 [51255c35]: https://github.com/zync-sh/zync/commit/51255c35252cdc7f176233f99f45308c578b62ff
 [dc45c276]: https://github.com/zync-sh/zync/commit/dc45c276b4b468d9c179e383dfb6b6ccd9e414a1
 [5f765fc7]: https://github.com/zync-sh/zync/commit/5f765fc74b5fc006ba6198cba827bebc483971eb
+[10f6d399]: https://github.com/zync-sh/zync/commit/10f6d399745b9db1c6506e0265614244668f9a8e
+[f2ec7db3]: https://github.com/zync-sh/zync/commit/f2ec7db362a11650f3b36661892fc113f3d305b7
+[73b530bc]: https://github.com/zync-sh/zync/commit/73b530bc06bb555bb63799200eca2290e8a06a38

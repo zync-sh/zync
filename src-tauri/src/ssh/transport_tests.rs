@@ -1,7 +1,7 @@
 //! Encrypted in-memory upgrade checks: authentication, SFTP and forwarding.
 //! Fixtures never read credentials, connect sockets or mutate real files.
 
-use super::{keyboard_interactive, keys, legacy_kex, SshManager};
+use super::{keyboard_interactive, keys, legacy_algorithms, SshManager};
 use crate::types::{AuthMethod, ConnectionConfig};
 use russh::{client, server, Channel, ChannelId, ChannelOpenFailure, MethodKind, MethodSet};
 use russh_sftp::protocol::{Attrs, Data, FileAttributes, Handle, OpenFlags, Status, StatusCode};
@@ -14,23 +14,111 @@ const OUTPUT_CHUNKS: usize = 256;
 const OUTPUT_CHUNK_BYTES: usize = 16 * 1024;
 
 #[tokio::test]
-async fn legacy_key_exchange_requires_explicit_approval() {
-    let key =
-        keys::PrivateKey::random(&mut keys::key::safe_rng(), keys::Algorithm::Ed25519).unwrap();
+async fn legacy_algorithms_require_explicit_approval() {
+    use legacy_algorithms::LegacyAlgorithm;
+    use russh::{cipher, kex, mac, AlgorithmKind};
+
+    for (algorithm, kind, key_type) in [
+        (LegacyAlgorithm::Group14, AlgorithmKind::Kex, keys::Algorithm::Ed25519),
+        (LegacyAlgorithm::Aes128Cbc, AlgorithmKind::Cipher, keys::Algorithm::Ed25519),
+        (LegacyAlgorithm::Aes192Cbc, AlgorithmKind::Cipher, keys::Algorithm::Ed25519),
+        (LegacyAlgorithm::Aes256Cbc, AlgorithmKind::Cipher, keys::Algorithm::Ed25519),
+        (LegacyAlgorithm::HmacSha1Etm, AlgorithmKind::Mac, keys::Algorithm::Ed25519),
+        (LegacyAlgorithm::HmacSha1, AlgorithmKind::Mac, keys::Algorithm::Ed25519),
+        (LegacyAlgorithm::DsaHostKey, AlgorithmKind::Key, keys::Algorithm::Dsa),
+    ] {
+        let key = keys::PrivateKey::random(&mut keys::key::safe_rng(), key_type).unwrap();
+        let mut config = server::Config::default();
+        config.keys.push(key.clone());
+        match algorithm {
+            LegacyAlgorithm::Group14 => config.preferred.kex = vec![kex::DH_G14_SHA1].into(),
+            LegacyAlgorithm::Aes128Cbc => config.preferred.cipher = vec![cipher::AES_128_CBC].into(),
+            LegacyAlgorithm::Aes192Cbc => config.preferred.cipher = vec![cipher::AES_192_CBC].into(),
+            LegacyAlgorithm::Aes256Cbc => config.preferred.cipher = vec![cipher::AES_256_CBC].into(),
+            LegacyAlgorithm::HmacSha1Etm | LegacyAlgorithm::HmacSha1 => {
+                config.preferred.cipher = vec![cipher::AES_128_CTR].into();
+                config.preferred.mac = vec![if algorithm == LegacyAlgorithm::HmacSha1Etm {
+                    mac::HMAC_SHA1_ETM
+                } else {
+                    mac::HMAC_SHA1
+                }]
+                .into();
+            }
+            LegacyAlgorithm::DsaHostKey => config.preferred.key = vec![keys::Algorithm::Dsa].into(),
+            _ => unreachable!(),
+        }
+        let config = Arc::new(config);
+
+        for approvals in [&[][..], &[algorithm][..]] {
+            let (local, remote) = tokio::io::duplex(64 * 1024);
+            let server_config = config.clone();
+            let handler = Server {
+                key: key.public_key().clone(),
+                certificate: None,
+                verification_round: None,
+                sessions: HashMap::new(),
+                output_tasks: tokio::task::JoinSet::new(),
+            };
+            let server = tokio::spawn(async move {
+                if let Ok(session) = server::run_stream(server_config, remote, handler).await {
+                    let _ = session.await;
+                }
+            });
+            let mut client_config = client::Config::default();
+            legacy_algorithms::apply(&mut client_config, approvals);
+            let result = tokio::time::timeout(
+                DEADLINE,
+                client::connect_stream(
+                    Arc::new(client_config),
+                    local,
+                    Client(key.public_key().clone()),
+                ),
+            )
+            .await;
+            server.abort();
+
+            let result = result.expect("fixture negotiation timed out");
+            if approvals.is_empty() {
+                let error = result.err().expect("defaults accepted a legacy algorithm");
+                assert!(matches!(
+                    error.downcast_ref::<russh::Error>(),
+                    Some(russh::Error::NoCommonAlgo { kind: failed, .. })
+                        if std::mem::discriminant(failed) == std::mem::discriminant(&kind)
+                ), "{algorithm:?}: {error:?}");
+            } else {
+                assert!(result.is_ok(), "{algorithm:?}: {:?}", result.err());
+            }
+        }
+    }
+}
+
+/// Exercise all four legacy negotiation categories before password authentication.
+#[tokio::test]
+async fn combined_legacy_requirements_reach_authentication_after_separate_approvals() {
+    use legacy_algorithms::LegacyAlgorithm;
+    let key = keys::PrivateKey::random(&mut keys::key::safe_rng(), keys::Algorithm::Dsa).unwrap();
     let mut config = server::Config::default();
     config.keys.push(key.clone());
     config.preferred.kex = vec![russh::kex::DH_G14_SHA1].into();
+    config.preferred.key = vec![keys::Algorithm::Dsa].into();
+    config.preferred.cipher = vec![russh::cipher::AES_128_CBC].into();
+    config.preferred.mac = vec![russh::mac::HMAC_SHA1].into();
     let config = Arc::new(config);
-
-    for approval in [None, Some(legacy_kex::LegacyKex::Group14)] {
+    let mut request: ConnectionConfig = serde_json::from_value(serde_json::json!({
+        "id": "fixture", "name": "Fixture", "host": "fixture.invalid",
+        "port": 22, "username": "fixture",
+        "auth_method": { "type": "Password", "password": "" }
+    })).unwrap();
+    let expected = [
+        LegacyAlgorithm::Group14, LegacyAlgorithm::DsaHostKey,
+        LegacyAlgorithm::Aes128Cbc, LegacyAlgorithm::HmacSha1,
+    ];
+    for step in 0..=expected.len() {
         let (local, remote) = tokio::io::duplex(64 * 1024);
         let server_config = config.clone();
         let handler = Server {
-            key: key.public_key().clone(),
-            certificate: None,
-            verification_round: None,
-            sessions: HashMap::new(),
-            output_tasks: tokio::task::JoinSet::new(),
+            key: key.public_key().clone(), certificate: None, verification_round: None,
+            sessions: HashMap::new(), output_tasks: tokio::task::JoinSet::new(),
         };
         let server = tokio::spawn(async move {
             if let Ok(session) = server::run_stream(server_config, remote, handler).await {
@@ -38,29 +126,69 @@ async fn legacy_key_exchange_requires_explicit_approval() {
             }
         });
         let mut client_config = client::Config::default();
-        legacy_kex::apply(&mut client_config, approval);
+        legacy_algorithms::apply(&mut client_config, &request.legacy_algorithms);
         let result = tokio::time::timeout(
             DEADLINE,
-            client::connect_stream(
-                Arc::new(client_config),
-                local,
-                Client(key.public_key().clone()),
-            ),
-        )
-        .await;
-        server.abort();
-
-        let result = result.expect("fixture negotiation timed out");
-        if approval.is_some() {
-            assert!(result.is_ok(), "approved legacy negotiation failed");
-        } else {
-            let error = result.err().expect("default policy accepted legacy KEX");
-            assert!(matches!(
-                error.downcast_ref::<russh::Error>(),
-                Some(russh::Error::NoCommonAlgo { kind: russh::AlgorithmKind::Kex, .. })
-            ));
+            client::connect_stream(Arc::new(client_config), local, Client(key.public_key().clone())),
+        ).await.expect("negotiation timed out");
+        match result {
+            Ok(mut session) => {
+                let authenticated = tokio::time::timeout(
+                    DEADLINE,
+                    session.authenticate_password("fixture", "fixture-only-secret"),
+                ).await;
+                server.abort();
+                assert_eq!(step, expected.len());
+                assert!(authenticated.unwrap().unwrap().success());
+            }
+            Err(error) => {
+                server.abort();
+                let message = legacy_algorithms::challenge(error, &request).to_string();
+                let payload: serde_json::Value =
+                    serde_json::from_str(message.strip_prefix("ZYNC_LEGACY_SSH:").unwrap()).unwrap();
+                let algorithm: LegacyAlgorithm =
+                    serde_json::from_value(payload["algorithm"].clone()).unwrap();
+                assert_eq!(algorithm, expected[step]);
+                request.legacy_algorithms.push(algorithm);
+            }
         }
     }
+}
+
+/// Selected modern lists are honored through encrypted negotiation and authentication.
+#[tokio::test]
+async fn manual_modern_algorithms_reach_authentication() {
+    let key = keys::PrivateKey::random(&mut keys::key::safe_rng(), keys::Algorithm::Ed25519).unwrap();
+    let mut server_config = server::Config::default();
+    server_config.keys.push(key.clone());
+    server_config.preferred.kex = vec![russh::kex::ECDH_SHA2_NISTP256].into();
+    server_config.preferred.cipher = vec![russh::cipher::AES_128_GCM].into();
+    server_config.preferred.compression = vec![russh::compression::ZLIB_LEGACY].into();
+    let (local, remote) = tokio::io::duplex(64 * 1024);
+    let handler = Server {
+        key: key.public_key().clone(), certificate: None, verification_round: None,
+        sessions: HashMap::new(), output_tasks: tokio::task::JoinSet::new(),
+    };
+    let server = tokio::spawn(async move {
+        if let Ok(session) = server::run_stream(Arc::new(server_config), remote, handler).await {
+            let _ = session.await;
+        }
+    });
+    let mut client_config = client::Config::default();
+    let selection = std::collections::BTreeMap::from([
+        ("kex".into(), vec!["ecdh-sha2-nistp256".into()]),
+        ("cipher".into(), vec!["aes128-gcm@openssh.com".into()]),
+        ("compression".into(), vec!["zlib@openssh.com".into()]),
+    ]);
+    super::algorithm_selection::apply(&mut client_config, &selection).unwrap();
+    let result = tokio::time::timeout(DEADLINE, async {
+        let mut session = client::connect_stream(
+            Arc::new(client_config), local, Client(key.public_key().clone()),
+        ).await.unwrap();
+        session.authenticate_password("fixture", "fixture-only-secret").await.unwrap().success()
+    }).await;
+    server.abort();
+    assert!(result.expect("custom negotiation timed out"));
 }
 
 /// Pin the generated fixture key; certificates and unrelated keys fail closed.
@@ -395,7 +523,8 @@ async fn begin_verification() -> (Transport, client::AuthResult, ConnectionConfi
         agent_forwarding: None,
         jump_host: None,
         host_key_approval: None,
-        legacy_kex: None,
+        legacy_algorithms: Vec::new(),
+            ssh_algorithms: Default::default(),
         connect_attempt_id: None,
     };
     (fixture, result, config)

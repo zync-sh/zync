@@ -18,7 +18,8 @@ use russh::client::Msg;
 use tokio::net::TcpStream;
 
 pub(crate) mod keyboard_interactive;
-pub(crate) mod legacy_kex;
+pub(crate) mod legacy_algorithms;
+pub(crate) mod algorithm_selection;
 
 const MAX_FORWARDED_AGENT_PACKET_SIZE: usize = 256 * 1024;
 const AGENT_CONFIRMATION_TIMEOUT: Duration = Duration::from_secs(30);
@@ -810,7 +811,8 @@ impl SshManager {
             keepalive_max: 3,
             ..Default::default()
         };
-        legacy_kex::apply(&mut client_config, config.legacy_kex);
+        algorithm_selection::apply(&mut client_config, &config.ssh_algorithms)?;
+        legacy_algorithms::apply(&mut client_config, &config.legacy_algorithms);
         let client_config = Arc::new(client_config);
         let forwarded_agent = self.load_forwarded_agent(&config).await?;
         let auth_banner = Arc::new(Mutex::new(String::new()));
@@ -865,7 +867,7 @@ impl SshManager {
             let mut session =
                 russh::client::connect_stream(client_config, stream, client_handler)
                     .await
-                    .map_err(|error| legacy_kex::challenge(error, &config))?;
+                    .map_err(|error| legacy_algorithms::challenge(error, &config))?;
 
             // 5. Authenticate (Target)
             self.authenticate_session(&mut session, &config, verification)
@@ -905,7 +907,7 @@ impl SshManager {
         }
         let mut session = client::connect_stream(client_config, stream, client_handler)
             .await
-            .map_err(|error| legacy_kex::challenge(error, &config))?;
+            .map_err(|error| legacy_algorithms::challenge(error, &config))?;
 
         self.authenticate_session(&mut session, &config, verification)
             .await?;
@@ -1589,7 +1591,8 @@ mod tests {
                     }),
                     jump_host: None,
                     host_key_approval: None,
-                    legacy_kex: None,
+                    legacy_algorithms: Vec::new(),
+                    ssh_algorithms: Default::default(),
                     connect_attempt_id: None,
                     certificate_path: None,
                     network_interface_id: None,
@@ -1663,7 +1666,8 @@ mod tests {
                     agent_forwarding: None,
                     jump_host: None,
                     host_key_approval: None,
-                    legacy_kex: None,
+                    legacy_algorithms: Vec::new(),
+                    ssh_algorithms: Default::default(),
                     connect_attempt_id: None,
                     certificate_path: None,
                     network_interface_id: None,
@@ -1687,7 +1691,8 @@ mod tests {
                     agent_forwarding: None,
                     jump_host: None,
                     host_key_approval: None,
-                    legacy_kex: None,
+                    legacy_algorithms: Vec::new(),
+                    ssh_algorithms: Default::default(),
                     connect_attempt_id: None,
                     certificate_path: None,
                     network_interface_id: None,

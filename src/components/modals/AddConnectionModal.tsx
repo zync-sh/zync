@@ -19,13 +19,14 @@ import { connectWithHostKeyVerification } from '../../features/connections/appli
 import type { KeyPassphraseRetention } from '../../features/connections/application/keyPassphrasePrompt';
 import { stageKeyPassphraseForNextConnect } from '../../features/connections/application/keyPassphraseRuntime';
 import {
-    type LegacyKex,
-    LegacyKexDeclinedError,
-    readLegacyKex,
+    type LegacyAlgorithm,
+    LegacySshApprovalDeclinedError,
+    readLegacyAlgorithms,
+    readSshAlgorithmSelection,
     type SshEndpoint,
     sameSshEndpoint,
-    writeLegacyKex,
-} from '../../features/connections/application/legacyKeyExchange';
+    writeSshAlgorithmSelection,
+} from '../../features/connections/application/legacySshAlgorithms';
 import {
     cancelNetworkPrompts,
     NetworkSelectionCancelledError,
@@ -48,6 +49,7 @@ import {
     isSameHostAppearanceTarget,
     resolveHostIcon,
 } from '../../features/connections/domain/hostAppearance';
+import type { SshAlgorithmSelection } from '../../features/connections/domain/sshAlgorithmSelection';
 import {
     type ConnectionConfigPayload,
     deleteEphemeralKeyIpc,
@@ -80,6 +82,7 @@ import { KeyPassphraseRetentionOptions } from '../connections/KeyPassphraseReten
 import { NetworkInterfaceControl } from '../connections/NetworkInterfaceControl';
 import { SshAgentHelp } from '../connections/SshAgentHelp';
 import { SshAgentPanel } from '../connections/SshAgentPanel';
+import { SshAlgorithmsDialog } from '../connections/SshAlgorithmsDialog';
 import { useHostNetworkPreference } from '../connections/useHostNetworkPreference';
 import { OSIcon } from '../icons/OSIcon';
 import { Button } from '../ui/Button';
@@ -315,23 +318,30 @@ export function AddConnectionModal({
     const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
     const [testMessage, setTestMessage] = useState('');
     const [pendingTestOwner, setPendingTestOwner] = useState<string | null>(null);
-    const [legacyKexDraft, setLegacyKexDraft] = useState<{
+    const [isAlgorithmsOpen, setIsAlgorithmsOpen] = useState(false);
+    const [legacyAlgorithmsDraft, setLegacyAlgorithmsDraft] = useState<{
         endpoint: SshEndpoint;
-        algorithm?: LegacyKex;
+        algorithms?: LegacyAlgorithm[];
+        selection?: SshAlgorithmSelection;
     } | null>(null);
     const formEndpoint: SshEndpoint = {
         id: activeEditingConnectionId || formData.id || '',
         host: formData.host ?? '',
         port: Number(formData.port || 22),
     };
-    const matchingLegacyKexDraft =
-        legacyKexDraft && sameSshEndpoint(formEndpoint, legacyKexDraft.endpoint)
-            ? legacyKexDraft
+    const matchingLegacyAlgorithmsDraft =
+        legacyAlgorithmsDraft && sameSshEndpoint(formEndpoint, legacyAlgorithmsDraft.endpoint)
+            ? legacyAlgorithmsDraft
             : null;
-    const effectiveLegacyKex = matchingLegacyKexDraft
-        ? matchingLegacyKexDraft.algorithm
+    const effectiveLegacyAlgorithms = matchingLegacyAlgorithmsDraft
+        ? matchingLegacyAlgorithmsDraft.algorithms
         : activeEditingConnectionId
-          ? readLegacyKex(formEndpoint)
+          ? readLegacyAlgorithms(formEndpoint)
+          : undefined;
+    const effectiveAlgorithmSelection = matchingLegacyAlgorithmsDraft
+        ? matchingLegacyAlgorithmsDraft.selection
+        : activeEditingConnectionId
+          ? readSshAlgorithmSelection(formEndpoint)
           : undefined;
     const isTestPending = pendingTestOwner !== null;
     const testAttempt = useRef({
@@ -343,7 +353,8 @@ export function AddConnectionModal({
     testScope.current = { isOpen, connectionId: activeEditingConnectionId };
     useEffect(() => {
         setPendingTestOwner(null);
-        setLegacyKexDraft(null);
+        setLegacyAlgorithmsDraft(null);
+        setIsAlgorithmsOpen(false);
         return () => {
             testAttempt.current.generation++;
             if (testAttempt.current.ownerId) {
@@ -644,11 +655,18 @@ export function AddConnectionModal({
             activeEditingConnectionId ? editConnection(connection) : addConnection(connection);
         await persistHostWithNetwork(connection.id, network.value, persist);
         if (
-            matchingLegacyKexDraft &&
-            sameSshEndpoint({ ...connection, id: formEndpoint.id }, matchingLegacyKexDraft.endpoint)
+            matchingLegacyAlgorithmsDraft &&
+            sameSshEndpoint(
+                { ...connection, id: formEndpoint.id },
+                matchingLegacyAlgorithmsDraft.endpoint,
+            )
         ) {
             try {
-                writeLegacyKex(connection, matchingLegacyKexDraft.algorithm);
+                writeSshAlgorithmSelection(
+                    connection,
+                    matchingLegacyAlgorithmsDraft.selection ?? {},
+                    matchingLegacyAlgorithmsDraft.algorithms ?? [],
+                );
             } catch {
                 showToast(
                     'info',
@@ -1010,14 +1028,22 @@ export function AddConnectionModal({
                 async (options) => isCurrent() && (await showConfirmDialog(options)),
                 {
                     load: (endpoint) =>
-                        sameSshEndpoint(endpoint, config) && matchingLegacyKexDraft
-                            ? matchingLegacyKexDraft.algorithm
-                            : readLegacyKex(endpoint),
+                        sameSshEndpoint(endpoint, config) && matchingLegacyAlgorithmsDraft
+                            ? matchingLegacyAlgorithmsDraft.algorithms
+                            : readLegacyAlgorithms(endpoint),
+                    loadSelection: (endpoint) =>
+                        sameSshEndpoint(endpoint, config)
+                            ? (effectiveAlgorithmSelection ?? {})
+                            : readSshAlgorithmSelection(endpoint),
                     savedWhen: (endpoint) =>
                         sameSshEndpoint(endpoint, config) ? 'on-save' : undefined,
-                    onSuccess: (endpoint, algorithm) => {
+                    onSuccess: (endpoint, algorithms) => {
                         if (isCurrent() && sameSshEndpoint(endpoint, config)) {
-                            setLegacyKexDraft({ endpoint: formEndpoint, algorithm });
+                            setLegacyAlgorithmsDraft({
+                                endpoint: formEndpoint,
+                                algorithms,
+                                selection: effectiveAlgorithmSelection,
+                            });
                             legacyExceptionPendingSave = true;
                         }
                     },
@@ -1049,7 +1075,7 @@ export function AddConnectionModal({
                 return;
             }
             if (
-                error instanceof LegacyKexDeclinedError ||
+                error instanceof LegacySshApprovalDeclinedError ||
                 error instanceof NetworkSelectionCancelledError ||
                 error instanceof SshVerificationCancelledError
             ) {
@@ -2004,6 +2030,28 @@ export function AddConnectionModal({
                                         </label>
                                     </div>
                                 )}
+                                <div className="flex flex-wrap items-center gap-2 border-t border-app-border/60 pt-3">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        aria-haspopup="dialog"
+                                        disabled={isTestPending || isSaving}
+                                        onClick={() => setIsAlgorithmsOpen(true)}
+                                    >
+                                        SSH algorithms…
+                                    </Button>
+                                    {Boolean(
+                                        effectiveLegacyAlgorithms?.length ||
+                                            Object.keys(effectiveAlgorithmSelection ?? {}).length,
+                                    ) && (
+                                        <span className="text-xs text-app-muted">
+                                            {effectiveLegacyAlgorithms?.length
+                                                ? `${effectiveLegacyAlgorithms.length} legacy enabled`
+                                                : 'Custom settings'}
+                                        </span>
+                                    )}
+                                </div>
                             </section>
 
                             <section className="rounded-xl border border-app-border/60 bg-app-surface/25">
@@ -2100,30 +2148,6 @@ export function AddConnectionModal({
                                 </button>
                                 {isAdvancedOpen && (
                                     <div className="space-y-4 px-4 pb-4">
-                                        {effectiveLegacyKex && (
-                                            <div className="space-y-1 rounded-lg border border-app-border p-3">
-                                                <p className="text-sm font-medium">
-                                                    Legacy SSH key exchange
-                                                </p>
-                                                <p className="break-all text-xs text-app-muted">
-                                                    {effectiveLegacyKex}
-                                                </p>
-                                                <button
-                                                    type="button"
-                                                    className="text-xs font-medium underline"
-                                                    disabled={isTestPending || isSaving}
-                                                    onClick={() => {
-                                                        setLegacyKexDraft({
-                                                            endpoint: formEndpoint,
-                                                        });
-                                                        setTestStatus('idle');
-                                                        setTestMessage('');
-                                                    }}
-                                                >
-                                                    Remove exception on save
-                                                </button>
-                                            </div>
-                                        )}
                                         <div className="space-y-2">
                                             <NetworkInterfaceControl
                                                 value={network.value}
@@ -2429,6 +2453,20 @@ export function AddConnectionModal({
                     </>
                 )}
             </div>
+
+            {isOpen && isAlgorithmsOpen && (
+                <SshAlgorithmsDialog
+                    value={effectiveLegacyAlgorithms}
+                    selection={effectiveAlgorithmSelection}
+                    onClose={() => setIsAlgorithmsOpen(false)}
+                    onApply={(algorithms, selection) => {
+                        setLegacyAlgorithmsDraft({ endpoint: formEndpoint, algorithms, selection });
+                        setTestStatus('idle');
+                        setTestMessage('');
+                        setIsAlgorithmsOpen(false);
+                    }}
+                />
+            )}
 
             {isImportModalOpen && (
                 <Suspense fallback={null}>

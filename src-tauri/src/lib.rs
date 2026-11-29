@@ -221,6 +221,7 @@ pub fn run() {
             feedback_inbox::transport::feedback_inbox_stream,
             commands::ssh_connect,
             commands::ssh_test_connection,
+            ssh::algorithm_selection::ssh_algorithm_catalog,
             commands::ssh_agent_list_keys,
             commands::ssh_agent_signature_respond,
             commands::ssh_verification_reply,

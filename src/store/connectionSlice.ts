@@ -26,12 +26,13 @@ import {
     prepareConnectKeyPassphrases,
 } from '../features/connections/application/keyPassphraseRuntime';
 import {
-    type LegacyKex,
-    LegacyKexDeclinedError,
+    type LegacyAlgorithm,
+    LegacySshApprovalDeclinedError,
+    readSshAlgorithmSettingsSnapshot,
     type SshEndpoint,
     sameSshEndpoint,
-    writeLegacyKex,
-} from '../features/connections/application/legacyKeyExchange';
+    writeLegacyAlgorithms,
+} from '../features/connections/application/legacySshAlgorithms';
 import {
     cancelNetworkPrompts,
     NetworkSelectionCancelledError,
@@ -908,7 +909,14 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
                     return;
                 }
 
-                const approvedLegacy: Array<{ endpoint: SshEndpoint; algorithm: LegacyKex }> = [];
+                const approvedLegacy: Array<{
+                    endpoint: SshEndpoint;
+                    algorithms: LegacyAlgorithm[];
+                }> = [];
+                const algorithmSettingsAtStart = new Map<string, string | null | undefined>();
+                for (let hop: typeof fullConfig | null = fullConfig; hop; hop = hop.jump_host) {
+                    algorithmSettingsAtStart.set(hop.id, readSshAlgorithmSettingsSnapshot(hop));
+                }
                 const isSavedEndpoint = (endpoint: SshEndpoint) =>
                     get().connections.some(
                         (connection) =>
@@ -937,19 +945,21 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
                     {
                         savedWhen: (endpoint) =>
                             isSavedEndpoint(endpoint) ? 'on-success' : undefined,
-                        onSuccess: (endpoint, algorithm) =>
-                            approvedLegacy.push({ endpoint, algorithm }),
+                        onSuccess: (endpoint, algorithms) =>
+                            approvedLegacy.push({ endpoint, algorithms }),
                     },
                 );
                 if (await finishCancelledConnect(true)) {
                     return;
                 }
-                for (const { endpoint, algorithm } of approvedLegacy) {
-                    if (!isSavedEndpoint(endpoint)) {
+                for (const { endpoint, algorithms } of approvedLegacy) {
+                    const initialSettings = algorithmSettingsAtStart.get(endpoint.id);
+                    if (!isSavedEndpoint(endpoint) || initialSettings === undefined) {
                         continue;
                     }
                     try {
-                        writeLegacyKex(endpoint, algorithm);
+                        // A late connection result must not overwrite a newer editor save.
+                        writeLegacyAlgorithms(endpoint, algorithms, initialSettings);
                     } catch {
                         get().showToast(
                             'info',
@@ -1135,7 +1145,7 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
                 }
                 if (
                     error instanceof KeyPassphrasePromptCancelledError ||
-                    error instanceof LegacyKexDeclinedError ||
+                    error instanceof LegacySshApprovalDeclinedError ||
                     error instanceof NetworkSelectionCancelledError ||
                     error instanceof SshVerificationCancelledError
                 ) {

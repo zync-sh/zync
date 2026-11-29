@@ -1,4 +1,4 @@
-import * as legacyKeyExchange from '../../src/features/connections/application/legacyKeyExchange.js';
+import * as legacySshAlgorithms from '../../src/features/connections/application/legacySshAlgorithms.js';
 
 type LoadSource = (
     file: string,
@@ -27,10 +27,12 @@ export async function runFeatureConnectionWorkspaceChecks(
         terminals = false,
         retry,
         holdConnect = false,
+        onAlgorithmLoad,
     }: {
         terminals?: boolean;
         retry?: Retry;
         holdConnect?: boolean;
+        onAlgorithmLoad?: (endpoint: legacySshAlgorithms.SshEndpoint) => void;
     } = {}) {
         const id = `feature-connect-${++fixtureNumber}`;
         let state: any;
@@ -136,7 +138,17 @@ export async function runFeatureConnectionWorkspaceChecks(
                 'features/connections/domain/errorSanitization.ts',
             ),
             '../features/connections/application/hostKeyVerification': {
-                connectWithHostKeyVerification: async (config: { connect_attempt_id: string }) => {
+                connectWithHostKeyVerification: async (
+                    config: legacySshAlgorithms.SshEndpoint & { connect_attempt_id: string },
+                    _connect: unknown,
+                    _confirm: unknown,
+                    approvals?: {
+                        onSuccess: (
+                            endpoint: legacySshAlgorithms.SshEndpoint,
+                            algorithms: legacySshAlgorithms.LegacyAlgorithm[],
+                        ) => void;
+                    },
+                ) => {
                     calls.push('host-key-connect');
                     attempt++;
                     if (attempt === 1 && retry === 'vault-access') {
@@ -152,10 +164,15 @@ export async function runFeatureConnectionWorkspaceChecks(
                             markNativeStarted();
                         });
                     }
+                    if (onAlgorithmLoad) {
+                        const loaded = legacySshAlgorithms.readLegacyAlgorithms(config) ?? [];
+                        onAlgorithmLoad(config);
+                        approvals?.onSuccess(config, [...loaded, 'aes128-cbc']);
+                    }
                     return { detected_os: 'linux' };
                 },
             },
-            '../features/connections/application/legacyKeyExchange': legacyKeyExchange,
+            '../features/connections/application/legacySshAlgorithms': legacySshAlgorithms,
             '../vault/useVaultStore': {
                 useVaultStore: { getState: () => vaultState, setState: () => {} },
             },
@@ -394,6 +411,60 @@ export async function runFeatureConnectionWorkspaceChecks(
             '/home/fixture',
             'Connection metadata still loads',
         );
+    }
+
+    {
+        const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+        const storage = new Map<string, string>();
+        Object.defineProperty(globalThis, 'localStorage', {
+            configurable: true,
+            value: {
+                getItem: (key: string) => storage.get(key) ?? null,
+                setItem: (key: string, value: string) => storage.set(key, value),
+                removeItem: (key: string) => storage.delete(key),
+            },
+        });
+        try {
+            for (const changed of [false, true]) {
+                const subject = fixture({
+                    onAlgorithmLoad: (endpoint) => {
+                        if (changed) {
+                            legacySshAlgorithms.writeSshAlgorithmSelection(
+                                endpoint,
+                                { cipher: ['aes128-gcm@openssh.com'] },
+                                [],
+                            );
+                        }
+                    },
+                });
+                const endpoint = subject.get().connections[0];
+                legacySshAlgorithms.writeLegacyAlgorithms(endpoint, ['hmac-sha1']);
+                await subject.get().connect(subject.id, { preserveWorkspace: true });
+                equal(
+                    subject.get().connections[0].status,
+                    'connected',
+                    'Settings edits do not cancel an established connection',
+                );
+                equal(
+                    legacySshAlgorithms.readLegacyAlgorithms(endpoint),
+                    changed ? [] : ['hmac-sha1', 'aes128-cbc'],
+                    'Completion preserves newer saved settings and otherwise remembers approvals',
+                );
+                if (changed) {
+                    equal(
+                        legacySshAlgorithms.readSshAlgorithmSelection(endpoint),
+                        { cipher: ['aes128-gcm@openssh.com'] },
+                        'Completion preserves the newer custom selection',
+                    );
+                }
+            }
+        } finally {
+            if (descriptor) {
+                Object.defineProperty(globalThis, 'localStorage', descriptor);
+            } else {
+                Reflect.deleteProperty(globalThis, 'localStorage');
+            }
+        }
     }
 
     {
