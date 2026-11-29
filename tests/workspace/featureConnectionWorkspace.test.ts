@@ -1,4 +1,4 @@
-import * as legacyKeyExchange from '../../src/features/connections/application/legacyKeyExchange.js';
+import * as legacySshAlgorithms from '../../src/features/connections/application/legacySshAlgorithms.js';
 
 type LoadSource = (
     file: string,
@@ -155,7 +155,7 @@ export async function runFeatureConnectionWorkspaceChecks(
                     return { detected_os: 'linux' };
                 },
             },
-            '../features/connections/application/legacyKeyExchange': legacyKeyExchange,
+            '../features/connections/application/legacySshAlgorithms': legacySshAlgorithms,
             '../vault/useVaultStore': {
                 useVaultStore: { getState: () => vaultState, setState: () => {} },
             },

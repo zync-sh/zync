@@ -376,10 +376,11 @@ window.ipcRenderer = {
         if (channel === 'ssh:test') {
             if (document.body.dataset.legacyKexFixture === 'enabled') {
                 const config = _config as ConnectionConfigPayload;
+                document.body.dataset.lastLegacyTestConfig = JSON.stringify(config);
                 const algorithm = 'diffie-hellman-group14-sha1';
-                if (config.legacy_kex !== algorithm) {
+                if (!config.legacy_algorithms?.includes(algorithm)) {
                     throw new Error(
-                        `Connection Failed: ZYNC_LEGACY_KEX:${JSON.stringify({
+                        `Connection Failed: ZYNC_LEGACY_SSH:${JSON.stringify({
                             connectionId: config.id,
                             host: config.host,
                             port: config.port,

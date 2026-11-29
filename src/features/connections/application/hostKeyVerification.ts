@@ -1,11 +1,12 @@
 import {
-    type LegacyKex,
-    LegacyKexDeclinedError,
-    parseLegacyKexChallenge,
-    readLegacyKex,
+    type LegacyAlgorithm,
+    LegacySshApprovalDeclinedError,
+    legacyAlgorithmCategory,
+    parseLegacyAlgorithmChallenge,
+    readLegacyAlgorithms,
     type SshEndpoint,
     sameSshEndpoint,
-} from './legacyKeyExchange.js';
+} from './legacySshAlgorithms.js';
 
 export interface HostKeyChallenge {
     kind: 'unknown' | 'changed';
@@ -18,7 +19,7 @@ export interface HostKeyChallenge {
 
 interface HostKeyConnectConfig extends SshEndpoint {
     jump_host: HostKeyConnectConfig | null;
-    legacy_kex?: LegacyKex;
+    legacy_algorithms?: LegacyAlgorithm[];
     host_key_approval?: {
         fingerprint: string;
         replace: boolean;
@@ -35,20 +36,20 @@ interface ConfirmHostKeyOptions {
 
 const CHALLENGE_PREFIX = 'ZYNC_HOST_KEY:';
 
-interface LegacyKexApproval {
-    load?: (endpoint: SshEndpoint) => LegacyKex | undefined;
+interface LegacyAlgorithmApproval {
+    load?: (endpoint: SshEndpoint) => LegacyAlgorithm[] | undefined;
     savedWhen?: (endpoint: SshEndpoint) => 'on-success' | 'on-save' | undefined;
-    onSuccess: (endpoint: SshEndpoint, algorithm: LegacyKex) => void;
+    onSuccess: (endpoint: SshEndpoint, algorithms: LegacyAlgorithm[]) => void;
 }
 
-function configureLegacyKex<C extends HostKeyConnectConfig>(
+function configureLegacyAlgorithms<C extends HostKeyConnectConfig>(
     config: C,
-    choose: (hop: HostKeyConnectConfig) => LegacyKex | undefined,
+    choose: (hop: HostKeyConnectConfig) => LegacyAlgorithm[] | undefined,
 ): C {
     return {
         ...config,
-        legacy_kex: choose(config),
-        jump_host: config.jump_host && configureLegacyKex(config.jump_host, choose),
+        legacy_algorithms: choose(config),
+        jump_host: config.jump_host && configureLegacyAlgorithms(config.jump_host, choose),
     };
 }
 
@@ -139,29 +140,34 @@ export async function connectWithHostKeyVerification<T, C extends HostKeyConnect
     config: C,
     attempt: (config: C) => Promise<T>,
     confirm: (options: ConfirmHostKeyOptions) => Promise<boolean>,
-    legacyKex?: LegacyKexApproval,
+    legacyAlgorithms?: LegacyAlgorithmApproval,
 ): Promise<T> {
-    let approvedConfig = legacyKex
-        ? configureLegacyKex(config, legacyKex.load ?? readLegacyKex)
+    let approvedConfig = legacyAlgorithms
+        ? configureLegacyAlgorithms(
+              config,
+              legacyAlgorithms.load ??
+                  ((hop) => hop.legacy_algorithms ?? readLegacyAlgorithms(hop)),
+          )
         : config;
     const prompted = new Set<string>();
-    const exceptions: Array<{ endpoint: SshEndpoint; algorithm: LegacyKex }> = [];
+    const exceptions = new Map<string, { endpoint: SshEndpoint; algorithms: LegacyAlgorithm[] }>();
     for (;;) {
         let result: T;
         try {
             result = await attempt(approvedConfig);
         } catch (error) {
-            const legacy = legacyKex && parseLegacyKexChallenge(error);
+            const legacy = legacyAlgorithms && parseLegacyAlgorithmChallenge(error);
             if (legacy) {
                 let hop: HostKeyConnectConfig | null = approvedConfig;
                 while (hop && !sameSshEndpoint(hop, legacy)) {
                     hop = hop.jump_host;
                 }
-                if (!hop || hop.legacy_kex) {
+                const category = legacyAlgorithmCategory(legacy.algorithm);
+                if (!hop || hop.legacy_algorithms?.includes(legacy.algorithm)) {
                     throw error;
                 }
                 const endpoint = hop;
-                const savedWhen = legacyKex?.savedWhen?.(endpoint);
+                const savedWhen = legacyAlgorithms?.savedWhen?.(endpoint);
                 const host =
                     endpoint.host.includes(':') && !endpoint.host.startsWith('[')
                         ? `[${endpoint.host}]`
@@ -173,19 +179,23 @@ export async function connectWithHostKeyVerification<T, C extends HostKeyConnect
                           ? 'If the test succeeds, saving this host will remember the exception on this device.'
                           : 'This approval applies to this attempt.';
                 const accepted = await confirm({
-                    title: 'Allow legacy SSH key exchange?',
-                    message: `${host}:${endpoint.port} requires legacy key exchange. Allowing ${legacy.algorithm} weakens SSH security. ${retention}`,
+                    title: `Allow legacy SSH ${category}?`,
+                    message: `${host}:${endpoint.port} requires a legacy SSH ${category}. Allowing ${legacy.algorithm} weakens SSH security. ${retention}`,
                     confirmText: 'Allow & retry',
                     cancelText: 'Cancel',
                     variant: 'danger',
                 });
                 if (!accepted) {
-                    throw new LegacyKexDeclinedError();
+                    throw new LegacySshApprovalDeclinedError();
                 }
-                approvedConfig = configureLegacyKex(approvedConfig, (candidate) =>
-                    sameSshEndpoint(candidate, endpoint) ? legacy.algorithm : candidate.legacy_kex,
+                const algorithms = [...(endpoint.legacy_algorithms ?? []), legacy.algorithm];
+                approvedConfig = configureLegacyAlgorithms(approvedConfig, (candidate) =>
+                    sameSshEndpoint(candidate, endpoint) ? algorithms : candidate.legacy_algorithms,
                 );
-                exceptions.push({ endpoint, algorithm: legacy.algorithm });
+                exceptions.set(JSON.stringify([endpoint.id, endpoint.host, endpoint.port]), {
+                    endpoint,
+                    algorithms,
+                });
                 continue;
             }
             const challenge = parseHostKeyChallenge(error);
@@ -203,8 +213,8 @@ export async function connectWithHostKeyVerification<T, C extends HostKeyConnect
             approvedConfig = approveChallenge(approvedConfig, challenge);
             continue;
         }
-        for (const { endpoint, algorithm } of exceptions) {
-            legacyKex?.onSuccess(endpoint, algorithm);
+        for (const { endpoint, algorithms } of exceptions.values()) {
+            legacyAlgorithms?.onSuccess(endpoint, algorithms);
         }
         return result;
     }

@@ -1077,13 +1077,61 @@ try {
     await hostDialog.waitFor({ state: 'hidden' });
 
     await page.getByRole('button', { name: 'Key host fixture', exact: true }).click();
-    await hostDialog.getByRole('button', { name: /^Advanced/ }).click();
-    await hostDialog.getByText('diffie-hellman-group14-sha1', { exact: true }).waitFor();
     await hostDialog.getByRole('button', { name: 'Test connection', exact: true }).click();
     const legacyTestSuccess = hostDialog.getByText('Connection successful!', { exact: true });
     await legacyTestSuccess.waitFor();
-    await hostDialog.getByRole('button', { name: 'Remove exception on save', exact: true }).click();
+    const openAlgorithms = hostDialog.getByRole('button', { name: /^SSH algorithms/ });
+    const algorithmsDialog = page.getByRole('dialog', { name: 'SSH algorithms' });
+    await openAlgorithms.click();
+    const savedKex = algorithmsDialog.getByRole('checkbox', {
+        name: 'diffie-hellman-group14-sha1',
+    });
+    assert.equal(await savedKex.isChecked(), true);
+    await algorithmsDialog.getByRole('button', { name: 'Ciphers', exact: true }).click();
+    await algorithmsDialog.getByRole('checkbox', { name: 'aes192-cbc' }).check();
+    await page.keyboard.press('Escape');
+    await algorithmsDialog.waitFor({ state: 'hidden' });
+    await legacyTestSuccess.waitFor();
+
+    await openAlgorithms.click();
+    await algorithmsDialog.getByRole('button', { name: 'Ciphers', exact: true }).click();
+    assert.equal(
+        await algorithmsDialog.getByRole('checkbox', { name: 'aes192-cbc' }).isChecked(),
+        false,
+    );
+    await algorithmsDialog
+        .getByRole('searchbox', { name: 'Find a legacy algorithm' })
+        .fill('hmac-sha1-etm');
+    await algorithmsDialog.getByRole('checkbox', { name: 'hmac-sha1-etm@openssh.com' }).check();
+    await algorithmsDialog.getByRole('button', { name: 'Apply', exact: true }).click();
+    await algorithmsDialog.waitFor({ state: 'hidden' });
     await legacyTestSuccess.waitFor({ state: 'hidden' });
+    await hostDialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await hostDialog.waitFor({ state: 'hidden' });
+
+    await page.getByRole('button', { name: 'Key host fixture', exact: true }).click();
+    await openAlgorithms.click();
+    assert.equal(await savedKex.isChecked(), true);
+    await algorithmsDialog.getByRole('button', { name: 'MACs', exact: true }).click();
+    assert.equal(
+        await algorithmsDialog
+            .getByRole('checkbox', { name: 'hmac-sha1-etm@openssh.com' })
+            .isChecked(),
+        true,
+    );
+    await algorithmsDialog.getByRole('button', { name: 'Use defaults', exact: true }).click();
+    await algorithmsDialog.getByRole('button', { name: 'Apply', exact: true }).click();
+    await algorithmsDialog.waitFor({ state: 'hidden' });
+    await hostDialog.getByRole('button', { name: 'Test connection', exact: true }).click();
+    await legacyPrompt.waitFor();
+    assert.deepEqual(
+        await page.evaluate(
+            () => JSON.parse(document.body.dataset.lastLegacyTestConfig || '{}').legacy_algorithms,
+        ),
+        [],
+    );
+    await legacyPrompt.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await legacyPrompt.waitFor({ state: 'hidden' });
     await hostDialog.getByRole('button', { name: 'Save', exact: true }).click();
     await hostDialog.waitFor({ state: 'hidden' });
     assert.equal(

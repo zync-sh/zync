@@ -19,9 +19,9 @@ pub struct ConnectionConfig {
     pub jump_host: Option<Box<ConnectionConfig>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host_key_approval: Option<HostKeyApproval>,
-    /// Explicitly approved key exchange exception for this hop.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) legacy_kex: Option<crate::ssh::legacy_kex::LegacyKex>,
+    /// Explicitly approved SSH algorithm exceptions for this hop.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) legacy_algorithms: Vec<crate::ssh::legacy_algorithms::LegacyAlgorithm>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub connect_attempt_id: Option<String>,
 }

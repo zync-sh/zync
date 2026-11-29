@@ -1,4 +1,4 @@
-import type { LegacyKex, NetworkInterface, NetworkPreference } from '../domain/types.js';
+import type { LegacyAlgorithm, NetworkInterface, NetworkPreference } from '../domain/types.js';
 import { withSshVerification } from './sshVerificationIpc.js';
 
 /** Enumerate device adapters only on an explicit picker/connection request. */
@@ -57,7 +57,7 @@ export interface ConnectionConfigPayload {
     };
     jump_host: ConnectionConfigPayload | null;
     host_key_approval?: HostKeyApprovalPayload;
-    legacy_kex?: LegacyKex;
+    legacy_algorithms?: LegacyAlgorithm[];
     connect_attempt_id?: string;
 }
 
