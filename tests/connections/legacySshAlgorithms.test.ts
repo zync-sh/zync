@@ -6,6 +6,7 @@ import {
     type LegacyAlgorithm,
     readLegacyAlgorithms,
     readSshAlgorithmSelection,
+    readSshAlgorithmSettingsSnapshot,
     writeLegacyAlgorithms,
     writeSshAlgorithmSelection,
 } from '../../src/features/connections/application/legacySshAlgorithms.js';
@@ -264,6 +265,29 @@ test('saved KEX approvals remain readable and are scoped to the original endpoin
                 { onSuccess: () => assert.fail('no new approval') },
             );
         }
+        for (const newer of [
+            { selection: {}, algorithms: [] },
+            { selection: { cipher: ['aes128-gcm@openssh.com'] }, algorithms: [] },
+            { selection: { mac: ['hmac-sha2-512'] }, algorithms: ['hmac-sha1-etm@openssh.com'] },
+        ] satisfies {
+            selection: NonNullable<Hop['ssh_algorithms']>;
+            algorithms: LegacyAlgorithm[];
+        }[]) {
+            writeSshAlgorithmSelection(jump, { mac: ['hmac-sha1'] }, ['hmac-sha1']);
+            const initial = readSshAlgorithmSettingsSnapshot(jump);
+            assert.notEqual(initial, undefined);
+            writeSshAlgorithmSelection(jump, { ...newer.selection }, [...newer.algorithms]);
+            const latest = readSshAlgorithmSettingsSnapshot(jump);
+            writeLegacyAlgorithms(jump, ['hmac-sha1', 'aes128-cbc'], initial);
+            assert.equal(readSshAlgorithmSettingsSnapshot(jump), latest);
+        }
+        const initial = readSshAlgorithmSettingsSnapshot(jump);
+        // Saving another hop must not invalidate this endpoint's successful approval.
+        assert.equal(readSshAlgorithmSettingsSnapshot(target), null);
+        writeLegacyAlgorithms(target, ['aes128-cbc'], null);
+        assert.deepEqual(readLegacyAlgorithms(target), ['aes128-cbc']);
+        writeLegacyAlgorithms(jump, ['hmac-sha1-etm@openssh.com', 'hmac-sha1'], initial);
+        assert.deepEqual(readLegacyAlgorithms(jump), ['hmac-sha1-etm@openssh.com', 'hmac-sha1']);
         writeSshAlgorithmSelection(jump, {}, []);
         writeLegacyAlgorithms(jump);
         assert.deepEqual(readLegacyAlgorithms(jump), []);

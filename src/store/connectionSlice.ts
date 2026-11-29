@@ -28,6 +28,7 @@ import {
 import {
     type LegacyAlgorithm,
     LegacySshApprovalDeclinedError,
+    readSshAlgorithmSettingsSnapshot,
     type SshEndpoint,
     sameSshEndpoint,
     writeLegacyAlgorithms,
@@ -912,6 +913,10 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
                     endpoint: SshEndpoint;
                     algorithms: LegacyAlgorithm[];
                 }> = [];
+                const algorithmSettingsAtStart = new Map<string, string | null | undefined>();
+                for (let hop: typeof fullConfig | null = fullConfig; hop; hop = hop.jump_host) {
+                    algorithmSettingsAtStart.set(hop.id, readSshAlgorithmSettingsSnapshot(hop));
+                }
                 const isSavedEndpoint = (endpoint: SshEndpoint) =>
                     get().connections.some(
                         (connection) =>
@@ -948,11 +953,13 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
                     return;
                 }
                 for (const { endpoint, algorithms } of approvedLegacy) {
-                    if (!isSavedEndpoint(endpoint)) {
+                    const initialSettings = algorithmSettingsAtStart.get(endpoint.id);
+                    if (!isSavedEndpoint(endpoint) || initialSettings === undefined) {
                         continue;
                     }
                     try {
-                        writeLegacyAlgorithms(endpoint, algorithms);
+                        // A late connection result must not overwrite a newer editor save.
+                        writeLegacyAlgorithms(endpoint, algorithms, initialSettings);
                     } catch {
                         get().showToast(
                             'info',

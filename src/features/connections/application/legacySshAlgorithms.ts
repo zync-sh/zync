@@ -76,6 +76,15 @@ function storageKey({ id, host, port }: SshEndpoint): string {
     return `zync:legacy-kex:${JSON.stringify([id, host.trim().toLowerCase(), port])}`;
 }
 
+/** Capture an opaque per-endpoint comparison token; unavailable storage cannot authorize a later write. */
+export function readSshAlgorithmSettingsSnapshot(endpoint: SshEndpoint): string | null | undefined {
+    try {
+        return localStorage.getItem(storageKey(endpoint));
+    } catch {
+        return undefined;
+    }
+}
+
 /** Load manual categories from the same record as legacy approvals for atomic saves. */
 export function readSshAlgorithmSelection(
     endpoint: SshEndpoint,
@@ -134,9 +143,16 @@ export function readLegacyAlgorithms(endpoint: SshEndpoint): LegacyAlgorithm[] |
     }
 }
 
-/** Replace approvals and reconcile custom lists so revoked names cannot survive reconnects. */
-export function writeLegacyAlgorithms(endpoint: SshEndpoint, algorithms?: LegacyAlgorithm[]): void {
+/** Replace approvals, preserving newer saved settings when an attempt supplies its initial snapshot. */
+export function writeLegacyAlgorithms(
+    endpoint: SshEndpoint,
+    algorithms?: LegacyAlgorithm[],
+    expectedSettings?: string | null,
+): void {
     const key = storageKey(endpoint);
+    if (expectedSettings !== undefined && localStorage.getItem(key) !== expectedSettings) {
+        return;
+    }
     const selection = readSshAlgorithmSelection(endpoint);
     if (selection) {
         for (const category of Object.keys(selection) as SshAlgorithmCategory[]) {
