@@ -18,6 +18,10 @@ All notable changes to Zync are documented in this file. The format is based on 
   legacy names from saved custom lists while preserving retained approvals and
   modern choices. Custom selections survive host-key and legacy retries and
   remain scoped to the appropriate jump host. ([f2ec7db3])
+- **Concurrent SSH settings edits.** A connection finishing after algorithm
+  settings were edited no longer restores removed approvals or overwrites the
+  newer settings. Unchanged hosts and jump hosts still remember successful
+  approvals normally. ([73b530bc])
 
 ## [2.41.2] - 2026-11-23
 
@@ -3619,3 +3623,4 @@ Partial draft: desktop builds, AppImage Wayland strip, and APT `2.25.4` publishe
 [5f765fc7]: https://github.com/zync-sh/zync/commit/5f765fc74b5fc006ba6198cba827bebc483971eb
 [10f6d399]: https://github.com/zync-sh/zync/commit/10f6d399745b9db1c6506e0265614244668f9a8e
 [f2ec7db3]: https://github.com/zync-sh/zync/commit/f2ec7db362a11650f3b36661892fc113f3d305b7
+[73b530bc]: https://github.com/zync-sh/zync/commit/73b530bc06bb555bb63799200eca2290e8a06a38
