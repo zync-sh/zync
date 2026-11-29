@@ -1099,8 +1099,20 @@ try {
         await algorithmsDialog.getByRole('checkbox', { name: 'aes192-cbc' }).isChecked(),
         false,
     );
+    await algorithmsDialog.getByRole('checkbox', { name: 'aes256-ctr', exact: true }).uncheck();
+    assert.equal(
+        await algorithmsDialog.getByRole('button', { name: 'Apply', exact: true }).isDisabled(),
+        true,
+    );
     await algorithmsDialog
-        .getByRole('searchbox', { name: 'Find a legacy algorithm' })
+        .getByRole('checkbox', { name: 'aes128-gcm@openssh.com', exact: true })
+        .check();
+    await algorithmsDialog.getByRole('checkbox', { name: 'aes128-cbc', exact: true }).check();
+    await algorithmsDialog.getByRole('button', { name: 'Compression', exact: true }).click();
+    await algorithmsDialog.getByRole('checkbox', { name: 'zlib@openssh.com', exact: true }).check();
+    await algorithmsDialog.getByRole('checkbox', { name: 'none', exact: true }).uncheck();
+    await algorithmsDialog
+        .getByRole('searchbox', { name: 'Find an algorithm' })
         .fill('hmac-sha1-etm');
     await algorithmsDialog.getByRole('checkbox', { name: 'hmac-sha1-etm@openssh.com' }).check();
     await algorithmsDialog.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -1112,6 +1124,56 @@ try {
     await page.getByRole('button', { name: 'Key host fixture', exact: true }).click();
     await openAlgorithms.click();
     assert.equal(await savedKex.isChecked(), true);
+    await algorithmsDialog.getByRole('button', { name: 'Ciphers', exact: true }).click();
+    assert.equal(
+        await algorithmsDialog
+            .getByRole('checkbox', { name: 'aes128-gcm@openssh.com', exact: true })
+            .isChecked(),
+        true,
+    );
+    assert.equal(
+        await algorithmsDialog
+            .getByRole('checkbox', { name: 'aes256-ctr', exact: true })
+            .isChecked(),
+        false,
+    );
+    assert.equal(
+        await algorithmsDialog
+            .getByRole('checkbox', { name: 'aes128-cbc', exact: true })
+            .isChecked(),
+        true,
+    );
+    await algorithmsDialog.getByRole('checkbox', { name: 'aes128-cbc', exact: true }).uncheck();
+    await algorithmsDialog.getByRole('button', { name: 'Apply', exact: true }).click();
+    await hostDialog.getByRole('button', { name: 'Test connection', exact: true }).click();
+    await legacyTestSuccess.waitFor();
+    const deselected = await page.evaluate(() =>
+        JSON.parse(document.body.dataset.lastLegacyTestConfig || '{}'),
+    );
+    assert.deepEqual(deselected.ssh_algorithms.cipher, ['aes128-gcm@openssh.com']);
+    assert.equal(deselected.legacy_algorithms.includes('aes128-cbc'), false);
+    await hostDialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await hostDialog.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Key host fixture', exact: true }).click();
+    await openAlgorithms.click();
+    await algorithmsDialog.getByRole('button', { name: 'Ciphers', exact: true }).click();
+    assert.equal(
+        await algorithmsDialog
+            .getByRole('checkbox', { name: 'aes128-cbc', exact: true })
+            .isChecked(),
+        false,
+    );
+    await algorithmsDialog.getByRole('button', { name: 'Compression', exact: true }).click();
+    assert.equal(
+        await algorithmsDialog
+            .getByRole('checkbox', { name: 'zlib@openssh.com', exact: true })
+            .isChecked(),
+        true,
+    );
+    assert.equal(
+        await algorithmsDialog.getByRole('checkbox', { name: 'none', exact: true }).isChecked(),
+        false,
+    );
     await algorithmsDialog.getByRole('button', { name: 'MACs', exact: true }).click();
     assert.equal(
         await algorithmsDialog
@@ -1136,7 +1198,11 @@ try {
     await hostDialog.waitFor({ state: 'hidden' });
     assert.equal(
         await page.evaluate(() =>
-            Object.keys(localStorage).some((key) => key.startsWith('zync:legacy-kex:')),
+            Object.keys(localStorage).some(
+                (key) =>
+                    key.startsWith('zync:legacy-kex:') &&
+                    JSON.parse(localStorage.getItem(key) || '{}').algorithms?.length > 0,
+            ),
         ),
         false,
     );

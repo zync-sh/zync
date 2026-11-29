@@ -155,6 +155,42 @@ async fn combined_legacy_requirements_reach_authentication_after_separate_approv
     }
 }
 
+/// Selected modern lists are honored through encrypted negotiation and authentication.
+#[tokio::test]
+async fn manual_modern_algorithms_reach_authentication() {
+    let key = keys::PrivateKey::random(&mut keys::key::safe_rng(), keys::Algorithm::Ed25519).unwrap();
+    let mut server_config = server::Config::default();
+    server_config.keys.push(key.clone());
+    server_config.preferred.kex = vec![russh::kex::ECDH_SHA2_NISTP256].into();
+    server_config.preferred.cipher = vec![russh::cipher::AES_128_GCM].into();
+    server_config.preferred.compression = vec![russh::compression::ZLIB_LEGACY].into();
+    let (local, remote) = tokio::io::duplex(64 * 1024);
+    let handler = Server {
+        key: key.public_key().clone(), certificate: None, verification_round: None,
+        sessions: HashMap::new(), output_tasks: tokio::task::JoinSet::new(),
+    };
+    let server = tokio::spawn(async move {
+        if let Ok(session) = server::run_stream(Arc::new(server_config), remote, handler).await {
+            let _ = session.await;
+        }
+    });
+    let mut client_config = client::Config::default();
+    let selection = std::collections::BTreeMap::from([
+        ("kex".into(), vec!["ecdh-sha2-nistp256".into()]),
+        ("cipher".into(), vec!["aes128-gcm@openssh.com".into()]),
+        ("compression".into(), vec!["zlib@openssh.com".into()]),
+    ]);
+    super::algorithm_selection::apply(&mut client_config, &selection).unwrap();
+    let result = tokio::time::timeout(DEADLINE, async {
+        let mut session = client::connect_stream(
+            Arc::new(client_config), local, Client(key.public_key().clone()),
+        ).await.unwrap();
+        session.authenticate_password("fixture", "fixture-only-secret").await.unwrap().success()
+    }).await;
+    server.abort();
+    assert!(result.expect("custom negotiation timed out"));
+}
+
 /// Pin the generated fixture key; certificates and unrelated keys fail closed.
 struct Client(keys::PublicKey);
 
@@ -488,6 +524,7 @@ async fn begin_verification() -> (Transport, client::AuthResult, ConnectionConfi
         jump_host: None,
         host_key_approval: None,
         legacy_algorithms: Vec::new(),
+            ssh_algorithms: Default::default(),
         connect_attempt_id: None,
     };
     (fixture, result, config)

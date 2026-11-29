@@ -73,6 +73,33 @@ pub(super) fn apply(config: &mut russh::client::Config, approvals: &[LegacyAlgor
         .into_iter()
         .filter(|algorithm| approvals.contains(algorithm))
     {
+        let already_selected = match algorithm {
+            LegacyAlgorithm::Aes128Cbc
+            | LegacyAlgorithm::Aes192Cbc
+            | LegacyAlgorithm::Aes256Cbc => config
+                .preferred
+                .cipher
+                .iter()
+                .any(|name| name.as_ref() == algorithm.name()),
+            LegacyAlgorithm::DsaHostKey => config
+                .preferred
+                .key
+                .iter()
+                .any(|name| name.as_str() == algorithm.name()),
+            LegacyAlgorithm::HmacSha1 | LegacyAlgorithm::HmacSha1Etm => config
+                .preferred
+                .mac
+                .iter()
+                .any(|name| name.as_ref() == algorithm.name()),
+            _ => config
+                .preferred
+                .kex
+                .iter()
+                .any(|name| name.as_ref() == algorithm.name()),
+        };
+        if already_selected {
+            continue;
+        }
         match algorithm {
             LegacyAlgorithm::GroupExchange => config.preferred.kex.to_mut().push(kex::DH_GEX_SHA1),
             LegacyAlgorithm::Group14 => config.preferred.kex.to_mut().push(kex::DH_G14_SHA1),
@@ -119,6 +146,42 @@ pub(super) fn challenge(error: anyhow::Error, config: &ConnectionConfig) -> anyh
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retry_approvals_extend_explicit_lists_and_deselected_names_stay_absent() {
+        let mut request: ConnectionConfig = serde_json::from_value(serde_json::json!({
+            "id": "fixture", "name": "Fixture", "host": "fixture.invalid",
+            "port": 22, "username": "fixture",
+            "auth_method": { "type": "Password", "password": "" },
+            "ssh_algorithms": {
+                "kex": ["ecdh-sha2-nistp256"],
+                "cipher": ["aes128-gcm@openssh.com"],
+                "mac": ["hmac-sha2-256"]
+            },
+            "legacy_algorithms": ["diffie-hellman-group-exchange-sha1", "aes128-cbc", "hmac-sha1"]
+        }))
+        .unwrap();
+        let mut client = russh::client::Config::default();
+        super::super::algorithm_selection::apply(&mut client, &request.ssh_algorithms).unwrap();
+        apply(&mut client, &request.legacy_algorithms);
+        assert!(client.preferred.kex.contains(&kex::ECDH_SHA2_NISTP256));
+        assert!(client.preferred.kex.contains(&kex::DH_GEX_SHA1));
+        assert!(client.preferred.cipher.contains(&cipher::AES_128_CBC));
+        assert!(client.preferred.mac.contains(&mac::HMAC_SHA1));
+        // Applying approvals again must not create duplicate preferences.
+        let approved = client.preferred.clone();
+        apply(&mut client, &request.legacy_algorithms);
+        assert_eq!(client.preferred.kex, approved.kex);
+        assert_eq!(client.preferred.cipher, approved.cipher);
+        assert_eq!(client.preferred.mac, approved.mac);
+
+        // The editor sends the deselected CBC name in neither list nor approvals.
+        request.legacy_algorithms.retain(|name| *name != LegacyAlgorithm::Aes128Cbc);
+        let mut client = russh::client::Config::default();
+        super::super::algorithm_selection::apply(&mut client, &request.ssh_algorithms).unwrap();
+        apply(&mut client, &request.legacy_algorithms);
+        assert_eq!(client.preferred.cipher.as_ref(), &[cipher::AES_128_GCM]);
+    }
 
     #[test]
     fn challenges_are_limited_to_an_allowlisted_algorithm_in_the_failed_category() {

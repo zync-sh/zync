@@ -22,9 +22,10 @@ import {
     type LegacyAlgorithm,
     LegacySshApprovalDeclinedError,
     readLegacyAlgorithms,
+    readSshAlgorithmSelection,
     type SshEndpoint,
     sameSshEndpoint,
-    writeLegacyAlgorithms,
+    writeSshAlgorithmSelection,
 } from '../../features/connections/application/legacySshAlgorithms';
 import {
     cancelNetworkPrompts,
@@ -48,6 +49,7 @@ import {
     isSameHostAppearanceTarget,
     resolveHostIcon,
 } from '../../features/connections/domain/hostAppearance';
+import type { SshAlgorithmSelection } from '../../features/connections/domain/sshAlgorithmSelection';
 import {
     type ConnectionConfigPayload,
     deleteEphemeralKeyIpc,
@@ -320,6 +322,7 @@ export function AddConnectionModal({
     const [legacyAlgorithmsDraft, setLegacyAlgorithmsDraft] = useState<{
         endpoint: SshEndpoint;
         algorithms?: LegacyAlgorithm[];
+        selection?: SshAlgorithmSelection;
     } | null>(null);
     const formEndpoint: SshEndpoint = {
         id: activeEditingConnectionId || formData.id || '',
@@ -334,6 +337,11 @@ export function AddConnectionModal({
         ? matchingLegacyAlgorithmsDraft.algorithms
         : activeEditingConnectionId
           ? readLegacyAlgorithms(formEndpoint)
+          : undefined;
+    const effectiveAlgorithmSelection = matchingLegacyAlgorithmsDraft
+        ? matchingLegacyAlgorithmsDraft.selection
+        : activeEditingConnectionId
+          ? readSshAlgorithmSelection(formEndpoint)
           : undefined;
     const isTestPending = pendingTestOwner !== null;
     const testAttempt = useRef({
@@ -654,7 +662,11 @@ export function AddConnectionModal({
             )
         ) {
             try {
-                writeLegacyAlgorithms(connection, matchingLegacyAlgorithmsDraft.algorithms);
+                writeSshAlgorithmSelection(
+                    connection,
+                    matchingLegacyAlgorithmsDraft.selection ?? {},
+                    matchingLegacyAlgorithmsDraft.algorithms ?? [],
+                );
             } catch {
                 showToast(
                     'info',
@@ -1019,11 +1031,19 @@ export function AddConnectionModal({
                         sameSshEndpoint(endpoint, config) && matchingLegacyAlgorithmsDraft
                             ? matchingLegacyAlgorithmsDraft.algorithms
                             : readLegacyAlgorithms(endpoint),
+                    loadSelection: (endpoint) =>
+                        sameSshEndpoint(endpoint, config)
+                            ? (effectiveAlgorithmSelection ?? {})
+                            : readSshAlgorithmSelection(endpoint),
                     savedWhen: (endpoint) =>
                         sameSshEndpoint(endpoint, config) ? 'on-save' : undefined,
                     onSuccess: (endpoint, algorithms) => {
                         if (isCurrent() && sameSshEndpoint(endpoint, config)) {
-                            setLegacyAlgorithmsDraft({ endpoint: formEndpoint, algorithms });
+                            setLegacyAlgorithmsDraft({
+                                endpoint: formEndpoint,
+                                algorithms,
+                                selection: effectiveAlgorithmSelection,
+                            });
                             legacyExceptionPendingSave = true;
                         }
                     },
@@ -2021,9 +2041,14 @@ export function AddConnectionModal({
                                     >
                                         SSH algorithms…
                                     </Button>
-                                    {Boolean(effectiveLegacyAlgorithms?.length) && (
+                                    {Boolean(
+                                        effectiveLegacyAlgorithms?.length ||
+                                            Object.keys(effectiveAlgorithmSelection ?? {}).length,
+                                    ) && (
                                         <span className="text-xs text-app-muted">
-                                            {effectiveLegacyAlgorithms?.length} legacy enabled
+                                            {effectiveLegacyAlgorithms?.length
+                                                ? `${effectiveLegacyAlgorithms.length} legacy enabled`
+                                                : 'Custom settings'}
                                         </span>
                                     )}
                                 </div>
@@ -2432,9 +2457,10 @@ export function AddConnectionModal({
             {isOpen && isAlgorithmsOpen && (
                 <SshAlgorithmsDialog
                     value={effectiveLegacyAlgorithms}
+                    selection={effectiveAlgorithmSelection}
                     onClose={() => setIsAlgorithmsOpen(false)}
-                    onApply={(algorithms) => {
-                        setLegacyAlgorithmsDraft({ endpoint: formEndpoint, algorithms });
+                    onApply={(algorithms, selection) => {
+                        setLegacyAlgorithmsDraft({ endpoint: formEndpoint, algorithms, selection });
                         setTestStatus('idle');
                         setTestMessage('');
                         setIsAlgorithmsOpen(false);

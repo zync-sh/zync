@@ -19,6 +19,7 @@ use tokio::net::TcpStream;
 
 pub(crate) mod keyboard_interactive;
 pub(crate) mod legacy_algorithms;
+pub(crate) mod algorithm_selection;
 
 const MAX_FORWARDED_AGENT_PACKET_SIZE: usize = 256 * 1024;
 const AGENT_CONFIRMATION_TIMEOUT: Duration = Duration::from_secs(30);
@@ -810,6 +811,7 @@ impl SshManager {
             keepalive_max: 3,
             ..Default::default()
         };
+        algorithm_selection::apply(&mut client_config, &config.ssh_algorithms)?;
         legacy_algorithms::apply(&mut client_config, &config.legacy_algorithms);
         let client_config = Arc::new(client_config);
         let forwarded_agent = self.load_forwarded_agent(&config).await?;
@@ -1590,6 +1592,7 @@ mod tests {
                     jump_host: None,
                     host_key_approval: None,
                     legacy_algorithms: Vec::new(),
+                    ssh_algorithms: Default::default(),
                     connect_attempt_id: None,
                     certificate_path: None,
                     network_interface_id: None,
@@ -1664,6 +1667,7 @@ mod tests {
                     jump_host: None,
                     host_key_approval: None,
                     legacy_algorithms: Vec::new(),
+                    ssh_algorithms: Default::default(),
                     connect_attempt_id: None,
                     certificate_path: None,
                     network_interface_id: None,
@@ -1688,6 +1692,7 @@ mod tests {
                     jump_host: None,
                     host_key_approval: None,
                     legacy_algorithms: Vec::new(),
+                    ssh_algorithms: Default::default(),
                     connect_attempt_id: None,
                     certificate_path: None,
                     network_interface_id: None,

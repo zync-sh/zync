@@ -24,6 +24,9 @@ pub struct ConnectionConfig {
     pub(crate) legacy_algorithms: Vec<crate::ssh::legacy_algorithms::LegacyAlgorithm>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub connect_attempt_id: Option<String>,
+    /// Device-local algorithm lists for this SSH hop. Missing categories use backend defaults.
+    #[serde(default)]
+    pub(crate) ssh_algorithms: crate::ssh::algorithm_selection::Selection,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

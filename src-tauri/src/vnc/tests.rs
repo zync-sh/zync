@@ -697,6 +697,7 @@ fn connection(session: Arc<SshHandle>) -> ConnectionHandle {
             jump_host: None,
             host_key_approval: None,
             legacy_algorithms: Vec::new(),
+            ssh_algorithms: Default::default(),
             connect_attempt_id: None,
         },
         session: Some(session),

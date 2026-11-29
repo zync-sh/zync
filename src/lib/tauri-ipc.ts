@@ -220,6 +220,7 @@ const ipcRenderer = {
             'ssh:exec': 'ssh_exec',
             'ssh:connectionLatency': 'ssh_connection_latency',
             'ssh:test': 'ssh_test_connection',
+            'ssh:algorithmCatalog': 'ssh_algorithm_catalog',
 
             'ssh:extract-pem': 'ssh_extract_pem',
             'ssh:write-managed-key': 'ssh_write_managed_key',

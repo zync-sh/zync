@@ -1,3 +1,8 @@
+import {
+    isSshAlgorithmSelection,
+    type SshAlgorithmCategory,
+    type SshAlgorithmSelection,
+} from '../domain/sshAlgorithmSelection.js';
 import { LEGACY_SSH_ALGORITHMS, type LegacyAlgorithm } from '../domain/types.js';
 
 export type { LegacyAlgorithm } from '../domain/types.js';
@@ -71,6 +76,38 @@ function storageKey({ id, host, port }: SshEndpoint): string {
     return `zync:legacy-kex:${JSON.stringify([id, host.trim().toLowerCase(), port])}`;
 }
 
+/** Load manual categories from the same record as legacy approvals for atomic saves. */
+export function readSshAlgorithmSelection(
+    endpoint: SshEndpoint,
+): SshAlgorithmSelection | undefined {
+    try {
+        const value = JSON.parse(localStorage.getItem(storageKey(endpoint)) ?? 'null');
+        return isSshAlgorithmSelection(value?.selection) ? value.selection : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** Save all device-local settings as one record, including explicit category resets. */
+export function writeSshAlgorithmSelection(
+    endpoint: SshEndpoint,
+    selection: SshAlgorithmSelection,
+    algorithms: LegacyAlgorithm[],
+): void {
+    localStorage.setItem(storageKey(endpoint), JSON.stringify({ selection, algorithms }));
+}
+
+export function legacySelectionCategory(algorithm: LegacyAlgorithm): SshAlgorithmCategory {
+    const category = LEGACY_SSH_ALGORITHMS[algorithm];
+    return category === 'key exchange'
+        ? 'kex'
+        : category === 'server host key'
+          ? 'key'
+          : category === 'MAC'
+            ? 'mac'
+            : 'cipher';
+}
+
 export function legacyAlgorithmCategory(algorithm: LegacyAlgorithm): string {
     return LEGACY_SSH_ALGORITHMS[algorithm];
 }
@@ -83,6 +120,12 @@ export function readLegacyAlgorithms(endpoint: SshEndpoint): LegacyAlgorithm[] |
             return [value];
         }
         const parsed: unknown = JSON.parse(value ?? 'null');
+        if (parsed && typeof parsed === 'object' && 'algorithms' in parsed) {
+            const algorithms = parsed.algorithms;
+            return Array.isArray(algorithms) && algorithms.every(isLegacyAlgorithm)
+                ? algorithms
+                : undefined;
+        }
         return Array.isArray(parsed) && parsed.length > 0 && parsed.every(isLegacyAlgorithm)
             ? parsed
             : undefined;
@@ -91,9 +134,30 @@ export function readLegacyAlgorithms(endpoint: SshEndpoint): LegacyAlgorithm[] |
     }
 }
 
-/** Persist or clear the approved algorithms for this exact saved endpoint. */
+/** Replace approvals and reconcile custom lists so revoked names cannot survive reconnects. */
 export function writeLegacyAlgorithms(endpoint: SshEndpoint, algorithms?: LegacyAlgorithm[]): void {
     const key = storageKey(endpoint);
+    const selection = readSshAlgorithmSelection(endpoint);
+    if (selection) {
+        for (const category of Object.keys(selection) as SshAlgorithmCategory[]) {
+            const names = (selection[category] ?? []).filter(
+                (name) => !isLegacyAlgorithm(name) || algorithms?.includes(name),
+            );
+            for (const algorithm of algorithms ?? []) {
+                if (legacySelectionCategory(algorithm) === category && !names.includes(algorithm)) {
+                    names.push(algorithm);
+                }
+            }
+            if (names.length) {
+                selection[category] = names;
+            } else {
+                // Native custom lists must be nonempty; revoking their last name restores defaults.
+                delete selection[category];
+            }
+        }
+        writeSshAlgorithmSelection(endpoint, selection, algorithms ?? []);
+        return;
+    }
     if (algorithms?.length) {
         localStorage.setItem(key, JSON.stringify(algorithms));
     } else {

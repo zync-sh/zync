@@ -1,9 +1,11 @@
+import type { SshAlgorithmSelection } from '../domain/sshAlgorithmSelection.js';
 import {
     type LegacyAlgorithm,
     LegacySshApprovalDeclinedError,
     legacyAlgorithmCategory,
     parseLegacyAlgorithmChallenge,
     readLegacyAlgorithms,
+    readSshAlgorithmSelection,
     type SshEndpoint,
     sameSshEndpoint,
 } from './legacySshAlgorithms.js';
@@ -20,6 +22,7 @@ export interface HostKeyChallenge {
 interface HostKeyConnectConfig extends SshEndpoint {
     jump_host: HostKeyConnectConfig | null;
     legacy_algorithms?: LegacyAlgorithm[];
+    ssh_algorithms?: SshAlgorithmSelection;
     host_key_approval?: {
         fingerprint: string;
         replace: boolean;
@@ -40,16 +43,19 @@ interface LegacyAlgorithmApproval {
     load?: (endpoint: SshEndpoint) => LegacyAlgorithm[] | undefined;
     savedWhen?: (endpoint: SshEndpoint) => 'on-success' | 'on-save' | undefined;
     onSuccess: (endpoint: SshEndpoint, algorithms: LegacyAlgorithm[]) => void;
+    loadSelection?: (endpoint: SshEndpoint) => SshAlgorithmSelection | undefined;
 }
 
 function configureLegacyAlgorithms<C extends HostKeyConnectConfig>(
     config: C,
     choose: (hop: HostKeyConnectConfig) => LegacyAlgorithm[] | undefined,
+    select?: (hop: HostKeyConnectConfig) => SshAlgorithmSelection | undefined,
 ): C {
     return {
         ...config,
         legacy_algorithms: choose(config),
-        jump_host: config.jump_host && configureLegacyAlgorithms(config.jump_host, choose),
+        ssh_algorithms: select ? select(config) : config.ssh_algorithms,
+        jump_host: config.jump_host && configureLegacyAlgorithms(config.jump_host, choose, select),
     };
 }
 
@@ -147,6 +153,10 @@ export async function connectWithHostKeyVerification<T, C extends HostKeyConnect
               config,
               legacyAlgorithms.load ??
                   ((hop) => hop.legacy_algorithms ?? readLegacyAlgorithms(hop)),
+              (hop) =>
+                  legacyAlgorithms.loadSelection
+                      ? legacyAlgorithms.loadSelection(hop)
+                      : (hop.ssh_algorithms ?? readSshAlgorithmSelection(hop)),
           )
         : config;
     const prompted = new Set<string>();

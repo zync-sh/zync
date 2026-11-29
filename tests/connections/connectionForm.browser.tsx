@@ -285,6 +285,49 @@ Object.assign(window, {
 // Test-only native boundary: no credentials, sockets, adapters or files are accessed.
 window.ipcRenderer = {
     async invoke(channel: string, _config: unknown, verificationChannel?: { id: number }) {
+        if (channel === 'ssh:algorithmCatalog') {
+            return [
+                {
+                    id: 'kex',
+                    label: 'Key exchange',
+                    defaults: ['curve25519-sha256'],
+                    algorithms: [
+                        'curve25519-sha256',
+                        'ecdh-sha2-nistp256',
+                        'diffie-hellman-group14-sha1',
+                    ],
+                },
+                {
+                    id: 'key',
+                    label: 'Server host keys',
+                    defaults: ['ssh-ed25519'],
+                    algorithms: ['ssh-ed25519', 'ssh-dss', 'sk-ssh-ed25519@openssh.com'],
+                },
+                {
+                    id: 'cipher',
+                    label: 'Ciphers',
+                    defaults: ['aes256-ctr'],
+                    algorithms: [
+                        'aes256-ctr',
+                        'aes128-gcm@openssh.com',
+                        'aes128-cbc',
+                        'aes192-cbc',
+                    ],
+                },
+                {
+                    id: 'mac',
+                    label: 'MACs',
+                    defaults: ['hmac-sha2-256'],
+                    algorithms: ['hmac-sha2-256', 'hmac-sha1-etm@openssh.com'],
+                },
+                {
+                    id: 'compression',
+                    label: 'Compression',
+                    defaults: ['none'],
+                    algorithms: ['none', 'zlib', 'zlib@openssh.com'],
+                },
+            ];
+        }
         if (channel === 'ssh:agentListKeys') {
             if (document.body.dataset.agentFixture === 'error') {
                 throw {

@@ -5,7 +5,9 @@ import { connectWithHostKeyVerification } from '../../src/features/connections/a
 import {
     type LegacyAlgorithm,
     readLegacyAlgorithms,
+    readSshAlgorithmSelection,
     writeLegacyAlgorithms,
+    writeSshAlgorithmSelection,
 } from '../../src/features/connections/application/legacySshAlgorithms.js';
 
 interface Hop {
@@ -14,6 +16,7 @@ interface Hop {
     port: number;
     jump_host: Hop | null;
     legacy_algorithms?: LegacyAlgorithm[];
+    ssh_algorithms?: import('../../src/features/connections/domain/sshAlgorithmSelection.js').SshAlgorithmSelection;
     host_key_approval?: { fingerprint: string; replace: boolean };
 }
 
@@ -198,7 +201,7 @@ test('explicit selections including empty defaults reach the first attempt and l
     );
 });
 
-test('saved KEX approvals remain readable and are scoped to the original endpoint', () => {
+test('saved KEX approvals remain readable and are scoped to the original endpoint', async () => {
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
     const storage = new Map<string, string>([
         [`zync:legacy-kex:${JSON.stringify([jump.id, jump.host, jump.port])}`, algorithm],
@@ -216,8 +219,55 @@ test('saved KEX approvals remain readable and are scoped to the original endpoin
         assert.equal(readLegacyAlgorithms({ ...jump, port: 22 }), undefined);
         writeLegacyAlgorithms(jump, [algorithm, 'aes128-cbc']);
         assert.deepEqual(readLegacyAlgorithms(jump), [algorithm, 'aes128-cbc']);
+        const selection = { cipher: ['aes128-gcm@openssh.com'], mac: ['hmac-sha2-256'] };
+        writeSshAlgorithmSelection(jump, selection, []);
+        assert.deepEqual(readSshAlgorithmSelection(jump), selection);
+        assert.equal(readSshAlgorithmSelection({ ...jump, port: 22 }), undefined);
+        assert.deepEqual(readLegacyAlgorithms(jump), []);
+        writeLegacyAlgorithms(jump, ['hmac-sha1']);
+        assert.deepEqual(readSshAlgorithmSelection(jump), {
+            ...selection,
+            mac: ['hmac-sha2-256', 'hmac-sha1'],
+        });
+        writeSshAlgorithmSelection(
+            jump,
+            {
+                kex: [algorithm],
+                cipher: ['aes128-cbc'],
+                mac: ['hmac-sha2-256', 'hmac-sha1-etm@openssh.com', 'hmac-sha1'],
+            },
+            [algorithm, 'aes128-cbc', 'hmac-sha1-etm@openssh.com', 'hmac-sha1'],
+        );
+        writeLegacyAlgorithms(jump, ['hmac-sha1']);
+        const retained = { mac: ['hmac-sha2-256', 'hmac-sha1'] };
+        assert.deepEqual(readSshAlgorithmSelection(jump), retained);
+        await connectWithHostKeyVerification(
+            jump,
+            async (candidate) => {
+                assert.deepEqual(candidate.ssh_algorithms, retained);
+                assert.deepEqual(candidate.legacy_algorithms, ['hmac-sha1']);
+            },
+            async () => assert.fail('retained approval should not prompt again'),
+            { onSuccess: () => assert.fail('no new approval') },
+        );
+        for (const cleared of [[], undefined] as (LegacyAlgorithm[] | undefined)[]) {
+            writeLegacyAlgorithms(jump, ['hmac-sha1']);
+            writeLegacyAlgorithms(jump, cleared);
+            assert.deepEqual(readSshAlgorithmSelection(jump), { mac: ['hmac-sha2-256'] });
+            await connectWithHostKeyVerification(
+                jump,
+                async (candidate) => {
+                    assert.deepEqual(candidate.ssh_algorithms, { mac: ['hmac-sha2-256'] });
+                    assert.deepEqual(candidate.legacy_algorithms, []);
+                },
+                async () => false,
+                { onSuccess: () => assert.fail('no new approval') },
+            );
+        }
+        writeSshAlgorithmSelection(jump, {}, []);
         writeLegacyAlgorithms(jump);
-        assert.equal(readLegacyAlgorithms(jump), undefined);
+        assert.deepEqual(readLegacyAlgorithms(jump), []);
+        assert.deepEqual(readSshAlgorithmSelection(jump), {});
     } finally {
         if (descriptor) {
             Object.defineProperty(globalThis, 'localStorage', descriptor);
@@ -225,4 +275,27 @@ test('saved KEX approvals remain readable and are scoped to the original endpoin
             Reflect.deleteProperty(globalThis, 'localStorage');
         }
     }
+});
+
+test('manual categories reach only the selected jump hop and survive later challenges', async () => {
+    const selection = { cipher: ['aes128-gcm@openssh.com'], kex: ['ecdh-sha2-nistp256'] };
+    let attempts = 0;
+    await connectWithHostKeyVerification(
+        target,
+        async (candidate) => {
+            assert.equal(candidate.ssh_algorithms, undefined);
+            assert.deepEqual(candidate.jump_host?.ssh_algorithms, selection);
+            if (attempts++ === 0) {
+                throw challenge;
+            }
+            assert.deepEqual(candidate.jump_host?.legacy_algorithms, [algorithm]);
+        },
+        async () => true,
+        {
+            load: () => undefined,
+            loadSelection: (endpoint) => (endpoint.id === jump.id ? selection : undefined),
+            onSuccess: () => {},
+        },
+    );
+    assert.equal(attempts, 2);
 });

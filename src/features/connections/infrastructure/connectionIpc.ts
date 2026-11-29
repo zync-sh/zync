@@ -1,5 +1,13 @@
+import type {
+    SshAlgorithmCatalogCategory,
+    SshAlgorithmSelection,
+} from '../domain/sshAlgorithmSelection.js';
 import type { LegacyAlgorithm, NetworkInterface, NetworkPreference } from '../domain/types.js';
 import { withSshVerification } from './sshVerificationIpc.js';
+
+/** Read supported algorithms and preferences from the compiled SSH backend. */
+export const getSshAlgorithmCatalogIpc = (): Promise<SshAlgorithmCatalogCategory[]> =>
+    window.ipcRenderer.invoke('ssh:algorithmCatalog');
 
 /** Enumerate device adapters only on an explicit picker/connection request. */
 export const listNetworkInterfacesIpc = (): Promise<NetworkInterface[]> =>
@@ -58,6 +66,7 @@ export interface ConnectionConfigPayload {
     jump_host: ConnectionConfigPayload | null;
     host_key_approval?: HostKeyApprovalPayload;
     legacy_algorithms?: LegacyAlgorithm[];
+    ssh_algorithms?: SshAlgorithmSelection;
     connect_attempt_id?: string;
 }
 
