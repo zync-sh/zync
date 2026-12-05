@@ -1,19 +1,19 @@
 Origin: Zync
 Label: Zync
 Codename: stable
-Date: Sun, 29 Nov 2026 18:16:31 UTC
+Date: Sat, 05 Dec 2026 11:50:59 UTC
 Architectures: amd64
 Components: main
 Description: Zync SSH Client
 MD5Sum:
- 4cbca21253047ead831287ccdd0fbfac 435 main/binary-amd64/Packages
- 06473e61116190e016d5673e0eb28621 342 main/binary-amd64/Packages.gz
+ d7e731b2db0ef010579703e7d0103fe3 435 main/binary-amd64/Packages
+ 985fc312da9ac63b8c3a2b545f204b58 343 main/binary-amd64/Packages.gz
  42e84d3d44a566643683d144a092aff4 90 main/binary-amd64/Release
 SHA1:
- 6b0aeab16612ea24955fdef34a465790f9c843dc 435 main/binary-amd64/Packages
- 6244a59d1151692ffbb7ae3a064e2bd297db8a3b 342 main/binary-amd64/Packages.gz
+ 9acf7a4b58eb5fda411eb17807fe734c0eccf7c3 435 main/binary-amd64/Packages
+ 94a03dba14fe757c55b8cf1798b16468321ffe56 343 main/binary-amd64/Packages.gz
  ef45dc9e9f1e6aded3333434a5dadab76d0950a8 90 main/binary-amd64/Release
 SHA256:
- bdcfc8c362ccb312a36d8bf96bf0e15a624feb5c7d0db85a63324a6da64151dd 435 main/binary-amd64/Packages
- 57618a152f46d57c0f7021ed3e468064314fb58393fe934b95ddf8d04d4b0d8c 342 main/binary-amd64/Packages.gz
+ 7d7b5e35dd585e0b5b3ab66dd4765f3aff911abdedd8f350a758ab24a7a15735 435 main/binary-amd64/Packages
+ 10ba642bc300e951094d8dea74bbda2023e4e0231c8299512509f76daa5bb2d7 343 main/binary-amd64/Packages.gz
  020dce7d9e6a9335e76bc76a6e888a83b6cd03fa911558ab2c59bae911b9366a 90 main/binary-amd64/Release

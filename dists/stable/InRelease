@@ -4,35 +4,35 @@ Hash: SHA512
 Origin: Zync
 Label: Zync
 Codename: stable
-Date: Sun, 29 Nov 2026 18:16:31 UTC
+Date: Sat, 05 Dec 2026 11:50:59 UTC
 Architectures: amd64
 Components: main
 Description: Zync SSH Client
 MD5Sum:
- 4cbca21253047ead831287ccdd0fbfac 435 main/binary-amd64/Packages
- 06473e61116190e016d5673e0eb28621 342 main/binary-amd64/Packages.gz
+ d7e731b2db0ef010579703e7d0103fe3 435 main/binary-amd64/Packages
+ 985fc312da9ac63b8c3a2b545f204b58 343 main/binary-amd64/Packages.gz
  42e84d3d44a566643683d144a092aff4 90 main/binary-amd64/Release
 SHA1:
- 6b0aeab16612ea24955fdef34a465790f9c843dc 435 main/binary-amd64/Packages
- 6244a59d1151692ffbb7ae3a064e2bd297db8a3b 342 main/binary-amd64/Packages.gz
+ 9acf7a4b58eb5fda411eb17807fe734c0eccf7c3 435 main/binary-amd64/Packages
+ 94a03dba14fe757c55b8cf1798b16468321ffe56 343 main/binary-amd64/Packages.gz
  ef45dc9e9f1e6aded3333434a5dadab76d0950a8 90 main/binary-amd64/Release
 SHA256:
- bdcfc8c362ccb312a36d8bf96bf0e15a624feb5c7d0db85a63324a6da64151dd 435 main/binary-amd64/Packages
- 57618a152f46d57c0f7021ed3e468064314fb58393fe934b95ddf8d04d4b0d8c 342 main/binary-amd64/Packages.gz
+ 7d7b5e35dd585e0b5b3ab66dd4765f3aff911abdedd8f350a758ab24a7a15735 435 main/binary-amd64/Packages
+ 10ba642bc300e951094d8dea74bbda2023e4e0231c8299512509f76daa5bb2d7 343 main/binary-amd64/Packages.gz
  020dce7d9e6a9335e76bc76a6e888a83b6cd03fa911558ab2c59bae911b9366a 90 main/binary-amd64/Release
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEENDxd+APqBY9ZxWVCfkYtzHo055wFAmsMa/8ACgkQfkYtzHo0
-55zgPA//fEaNttV6aqXelArARU5JAw4yz+bZmc+ZfgQlZUV391HUKZOhxoo/H11n
-hHMgBpPkF1QYcogs5Df10K7A+zqoAHSEc66nsB3T+iMhyFL/VlyieO3mLM1EPmSX
-rl3gj4V2nKpRfuG15KWt3RyJy8NiJrwgPqSOUfn2cI+P4/mGylWpoi7AVyFtQp6H
-pyN7wr5C6n98y5jUz9dFh/ecbA84lB3qcv644oCYjj3U0jekjzDNgHJp9QFscrwN
-mAVYxZvWRZt20FEtM5wCL4Z6ecYd9DtODO/mAoFqrxedU0swsRrz4o4N76dLCxhP
-sO6RH77uTMB/wZH/uglYdiP8FbQXhPCNY75P4aNTf0n61RLX0gM1CwYFK4ZTrUVD
-lSP5P5a2HemjWaQWEPO17eopJVfWlE1ml3DQsLD8NteUwuXOMokt+bdpgoZG02Gj
-lw2j3M3W88Tr4KvkuNef0rtbL19E4XOtuQIEy0RhGXWT984msk4Ef6LYnrX5sQo2
-4HTvl2wM7pxahq+LsrxE8OnObHRzobtiONKnMfOKfzFJT2UXWIxUqReEQOzt4bg8
-FUCmSEinxbEOnMVCzWe/eI3fxM8s/XF22O/fSfcow47xCBYVqou803+BU2GLc5Ij
-0n4UIFL9xrnxM6vACPv8eJ95upf9J9kwW2rgCWfKz5svGdsjSjc=
-=Hsfh
+iQIzBAEBCgAdFiEENDxd+APqBY9ZxWVCfkYtzHo055wFAmsT+qQACgkQfkYtzHo0
+55w1Zg/7B9/5vmnqn12KBOS4ElNYZvL3t+bU8x57C/1yHjI5uEiN/9y1P/J43jYm
+EO6DNPYgB7M/9FH0KC+FoHrXZC7mEQAgVwk4LfBgK+Hz3Uwg0OuuDGkcoFwmZUI1
+SRqi6inGRbeHn5qWktPdDOdy3pgwmvk/lBEam3ZSKjqd8AMYDP6JNk/wMixwuyjz
+su4NSCWYkdZFJ6MTk2pcgKtZbU/RsGVwCy85d9WvdajFzyCm//cUTFz4LId2/t8f
+57TUKfeMhYA9P41heUzqu+xvnVQJecFn7jEZR0xUvHqGYuWlr+MMaCMzLip0+B6u
+xaVTCoypZWJp9nNnga27MZwIXGTZCq8dS3/at3ZymjJ5ZrC+VqAmfybsGek/gCcy
+9twlLNEZn+/6HZV8+uuDdQCpjcpCMm5sukuCyzrrRxOOjYoxO7KUtBB6w506TY2f
+OddWp/pnL6VmUWuQXIfUurk0iYD3Z6FijxE7pBCBVDqKj4izpMaNVQvcgU0jz3XU
+vgP1PTTf3rkTBDBCFaZhmzoSj78DLZ/a4yKkKKq6JcT2WwYNopsxK35PRXljXVMa
+hqxRBmaGs5YL1IWf/x7TIu3Y/Wsh9gMRzd5Uy2jFymX5Z+6iRBbkCbD9UuTNszo9
+TAVB0eGuodfOVu+uop590xsPXAvutydXq7zdqMpYXSusIdXN4rM=
+=Rw4N
 -----END PGP SIGNATURE-----
