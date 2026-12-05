@@ -103,7 +103,7 @@ function dumpSession(termId: string, stats: SessionIoStats): void {
         pendingOutputBytes: stats.pendingOutputBytes,
         pendingInputBytes: cached?.pendingInputBytes ?? 0,
         inputInFlightBytes: cached?.inputWrite?.inFlightBytes ?? 0,
-        inputWaitingForResize: Boolean(cached?.inputWrite?.running && cached.resizeWrite?.running),
+        inputWaitingForResize: Boolean(cached?.inputWrite?.waitingForResize),
         resizeInFlight: Boolean(cached?.resizeWrite?.running),
         resizeFailed: Boolean(cached?.resizeWrite?.failed),
         uiSize: cached ? { rows: cached.term.rows, cols: cached.term.cols } : null,

@@ -76,7 +76,7 @@ try {
         term: { cols: 80, rows: 24 },
         pendingInput: 'fixture-secret',
         pendingInputBytes: 14,
-        inputWrite: { running: true, inFlightBytes: 0 },
+        inputWrite: { running: true, waitingForResize: true, inFlightBytes: 0 },
         resizeWrite: { running: true, failed: false },
         lastResize: { cols: 120, rows: 40 },
     } as TerminalCache);
@@ -88,6 +88,24 @@ try {
     assert.equal(logs[0].inputWaitingForResize, true);
     assert.deepEqual(logs[0].acknowledgedSize, { cols: 120, rows: 40 });
     assert.deepEqual(logs[0].uiSize, { cols: 80, rows: 24 });
+
+    const writer = terminalCache.get('debug-fixture')!.inputWrite!;
+    writer.waitingForResize = false;
+    writer.inFlightBytes = 14;
+    dump();
+    assert.equal(
+        logs.pop()!.inputWaitingForResize,
+        false,
+        'Concurrent input delivery and resizing are not a resize-barrier wait',
+    );
+    writer.waitingForResize = true;
+    dump();
+    assert.equal(
+        logs.pop()!.inputWaitingForResize,
+        true,
+        'An explicit resize-barrier wait is reported',
+    );
+    writer.waitingForResize = false;
 
     const first = recordChannelFrame('debug-fixture', 100);
     const second = recordChannelFrame('debug-fixture', 200);

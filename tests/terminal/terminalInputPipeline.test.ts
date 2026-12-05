@@ -172,14 +172,17 @@ await runTest(
             Object.assign(cached.term, { cols: 45, rows: 15 });
             syncTerminalResize(SESSION, cached.term);
             assert.equal(ipcCalls.length, 1);
+            assert.equal(cached.inputWrite!.waitingForResize, true);
             acknowledgments.shift()!();
             await new Promise<void>((resolve) => setImmediate(resolve));
             assert.deepEqual(
                 ipcCalls.map((call) => call.channel),
                 ['terminal:resize', 'terminal:resize'],
             );
+            assert.equal(cached.inputWrite!.waitingForResize, true);
             acknowledgments.shift()!();
             await new Promise<void>((resolve) => setImmediate(resolve));
+            assert.equal(cached.inputWrite!.waitingForResize, false);
             assert.equal(ipcCalls[2].channel, 'terminal:write');
             assert.equal(ipcCalls[2].payload.data, 'complete paste\r');
         } finally {
@@ -213,12 +216,69 @@ await runTest('an advisory resize failure does not discard a paste before writin
             'preserved text\r',
         );
         assert.equal(cached.lastResize, null, 'failed geometry remains unacknowledged');
+        assert.equal(cached.inputWrite!.waitingForResize, false);
         assert.equal(cached.pendingInputBytes, 0);
     } finally {
         window.ipcRenderer.invoke = previous;
         clearTerminalPendingInput(SESSION);
     }
 });
+
+await runTest(
+    'input delivery overlapping a resize is not reported as waiting for resize',
+    async () => {
+        const { syncTerminalResize } = await import('../../src/lib/terminal/terminalResizeSync.js');
+        for (const rejectWrite of [false, true]) {
+            terminalCache.clear();
+            ipcCalls.length = 0;
+            seedCache();
+            const cached = terminalCache.get(SESSION)!;
+            const previous = window.ipcRenderer.invoke;
+            const previousToast = useAppStore.getState().showToast;
+            let settleWrite!: () => void;
+            let acknowledgeResize: (() => void) | undefined;
+            useAppStore.setState({ showToast() {} });
+            window.ipcRenderer.invoke = (channel: string, payload: Payload) => {
+                ipcCalls.push({ channel, payload });
+                return new Promise<void>((resolve, reject) => {
+                    if (channel === 'terminal:resize') {
+                        acknowledgeResize = resolve;
+                    } else {
+                        settleWrite = () =>
+                            rejectWrite ? reject(new Error('fixture write failed')) : resolve();
+                    }
+                });
+            };
+            try {
+                queueTerminalInput(SESSION, 'fixture input\r');
+                const writer = cached.inputWrite!;
+                assert.equal(writer.running, true);
+                assert.equal(writer.waitingForResize, false);
+                Object.assign(cached.term, { cols: 100, rows: 30 });
+                syncTerminalResize(SESSION, cached.term);
+                assert.equal(cached.resizeWrite!.running, true);
+                assert.equal(
+                    writer.waitingForResize,
+                    false,
+                    'The pending terminal:write is not awaiting the concurrent resize',
+                );
+                settleWrite();
+                await new Promise<void>((resolve) => setImmediate(resolve));
+                assert.equal(writer.running, false);
+                assert.equal(writer.waitingForResize, false);
+                assert.equal(writer.inFlightBytes, 0);
+                assert.equal(writer.failed, rejectWrite);
+                assert.equal(cached.resizeWrite!.running, true);
+            } finally {
+                acknowledgeResize?.();
+                await new Promise<void>((resolve) => setImmediate(resolve));
+                window.ipcRenderer.invoke = previous;
+                useAppStore.setState({ showToast: previousToast });
+                clearTerminalPendingInput(SESSION);
+            }
+        }
+    },
+);
 
 await runTest('handleTerminalReady flushes retained terminal size', async () => {
     terminalCache.clear();

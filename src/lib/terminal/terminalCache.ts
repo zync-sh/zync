@@ -14,6 +14,8 @@ export interface TerminalInputWrite {
     head: number;
     offset: number;
     running: boolean;
+    /** True only while this writer awaits the resize barrier, not native input delivery. */
+    waitingForResize: boolean;
     inFlightBytes: number;
     started: boolean;
     failed: boolean;

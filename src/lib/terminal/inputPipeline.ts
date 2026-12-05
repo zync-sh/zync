@@ -112,6 +112,7 @@ function inputWriter(cached: TerminalCache): TerminalInputWrite {
         head: 0,
         offset: 0,
         running: false,
+        waitingForResize: false,
         inFlightBytes: 0,
         started: false,
         failed: false,
@@ -153,7 +154,13 @@ async function drainInput(
                 syncTerminalResize(termId, cached.term);
             }
             if (cached.resizeWrite?.running) {
-                const acknowledged = await waitForTerminalResize(termId, cached);
+                let acknowledged: boolean;
+                state.waitingForResize = true;
+                try {
+                    acknowledged = await waitForTerminalResize(termId, cached);
+                } finally {
+                    state.waitingForResize = false;
+                }
                 if (!ownsInput(termId, cached, state) || !cached.spawned || cached.starting) {
                     return;
                 }
@@ -208,6 +215,7 @@ async function drainInput(
         cached.pendingInputBytes = 0;
         state.onDiscard();
     } finally {
+        state.waitingForResize = false;
         state.inFlightBytes = 0;
         state.running = false;
     }
