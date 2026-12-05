@@ -6,6 +6,9 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **Terminal resize diagnostics.** Report input waiting for resize only while
+  awaiting geometry acknowledgment, excluding concurrent native write delivery.
+  ([1c4428da](https://github.com/zync-sh/zync/commit/1c4428da))
 - **Split terminal text.** Opening another terminal pane no longer clears the
   shared WebGL font atlas and corrupts an existing pane's prompt. Typography
   changes retain xterm's own atlas selection and preserve sibling panes.
