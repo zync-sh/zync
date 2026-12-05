@@ -52,6 +52,8 @@ mod utils;
 mod vault;
 #[cfg(windows)]
 mod windows_conpty;
+#[cfg(windows)]
+mod powershell_prompt;
 
 use commands::AppState;
 use tauri::{Emitter, Manager};

@@ -249,7 +249,7 @@ test('foreground and background hooks update each owned terminal once, not the e
         owner.paint();
         assert.deepEqual(
             shells.map((shell) => shell.clears),
-            [2, 2, 2, 2],
+            [0, 0, 0, 0],
         );
         for (const shell of shells) {
             shell.writes.length = 0;
@@ -306,7 +306,7 @@ test('cursor-only and equivalent normalized weights do not invalidate the atlas'
             cursorStyle: 'bar',
         });
         assert.deepEqual(shell.writes, ['cursorStyle']);
-        assert.equal(shell.clears, 2);
+        assert.equal(shell.clears, 0);
         assert.equal(shell.redraws, 2);
         assert.equal(owner.frames.size, 0);
     } finally {
@@ -365,11 +365,11 @@ test('a retained shell receives current typography before a remounted hook binds
         hooks.emit(first.id);
         assert.equal(
             clears,
-            1,
+            0,
             'Renderer events also resolve only the retained owner before binding',
         );
         owner.paint();
-        assert.equal(clears, 2);
+        assert.equal(clears, 0);
         assert.equal(other.redraws, otherRedraws);
     } finally {
         mounted.dispose();
@@ -395,9 +395,9 @@ test('same-settings renderer replacement refreshes only its own terminal and pla
         hooks.emit(first.id);
         assert.equal(first.redraws, 3);
         assert.equal(second.redraws, 2);
-        assert.equal(newAtlasClears, 1);
+        assert.equal(newAtlasClears, 0);
         owner.paint();
-        assert.equal(newAtlasClears, 2);
+        assert.equal(newAtlasClears, 0);
         first.state.kind = 'dom';
         first.state.webglAddon = undefined;
         hooks.emit(first.id);
@@ -448,7 +448,7 @@ test('initial uncached typography cannot repaint over a subsequently installed c
         terminalCache.set(shell.id, { term: {} as Terminal } as TerminalCache);
         owner.paint();
         assert.equal(shell.redraws, 1);
-        assert.equal(shell.clears, 1);
+        assert.equal(shell.clears, 0);
     } finally {
         owner.dispose();
     }
@@ -462,7 +462,7 @@ test('an uncached renderer-owned terminal retains its post-paint measurement pas
         typography.applyTerminalTypography(shell.id, shell.term, settings);
         owner.paint();
         assert.equal(shell.redraws, 2);
-        assert.equal(shell.clears, 2);
+        assert.equal(shell.clears, 0);
     } finally {
         owner.dispose();
     }

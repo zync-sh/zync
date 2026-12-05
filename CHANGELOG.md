@@ -4,6 +4,32 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+## [2.41.4] - 2026-12-05
+
+### Fixed
+
+- **Terminal resize diagnostics.** Report input waiting for resize only while
+  awaiting geometry acknowledgment, excluding concurrent native write delivery.
+  ([1c4428da](https://github.com/zync-sh/zync/commit/1c4428da))
+- **Split terminal text.** Opening another terminal pane no longer clears the
+  shared WebGL font atlas and corrupts an existing pane's prompt. Typography
+  changes retain xterm's own atlas selection and preserve sibling panes.
+  ([23f2f7ee](https://github.com/zync-sh/zync/commit/23f2f7ee))
+- **Windows pane resizing.** Local terminal cell resizing waits until a split
+  animation or divider drag ends, keeping it aligned with the deferred PTY
+  resize and avoiding prompt loss at intermediate pane widths. ([896e11b0](https://github.com/zync-sh/zync/commit/896e11b0))
+- **PowerShell prompts.** Updated ConPTY and added session-local input-boundary
+  tracking, right-margin handling and recovery after Ctrl+L prompt redraws.
+  Repeated resizing between keystrokes preserves prompt and input alignment,
+  including when typing overlaps resizing. ([896e11b0](https://github.com/zync-sh/zync/commit/896e11b0))
+
+### Changed
+
+- **Terminal diagnostics.** Opt-in I/O diagnostics now report queued input,
+  resize waits and outstanding parser bytes without recording terminal contents.
+  Completed parser work releases its counted bytes even after a PTY/channel
+  replacement, without adding stale latency samples. ([7ba5c504](https://github.com/zync-sh/zync/commit/7ba5c504))
+
 ## [2.41.3] - 2026-11-29
 
 ### Added
@@ -3218,7 +3244,8 @@ Partial draft: desktop builds, AppImage Wayland strip, and APT `2.25.4` publishe
 [72ef282c]: https://github.com/zync-sh/zync/commit/72ef282cf48c46f3b3f483c6628963b5f9911516
 [88cd7825]: https://github.com/zync-sh/zync/commit/88cd78251ba40630d033a5d8a33e62dec4ac3cd9
 [d1b18e8f]: https://github.com/zync-sh/zync/commit/d1b18e8f2ff4994414ec5dd8cf1bfad053411dea
-[Unreleased]: https://github.com/zync-sh/zync/compare/v2.41.3...HEAD
+[Unreleased]: https://github.com/zync-sh/zync/compare/v2.41.4...HEAD
+[2.41.4]: https://github.com/zync-sh/zync/compare/v2.41.3...v2.41.4
 [2.41.3]: https://github.com/zync-sh/zync/compare/v2.41.2...v2.41.3
 [2.41.2]: https://github.com/zync-sh/zync/compare/v2.41.1...v2.41.2
 [2.41.1]: https://github.com/zync-sh/zync/compare/v2.40.0...v2.41.1

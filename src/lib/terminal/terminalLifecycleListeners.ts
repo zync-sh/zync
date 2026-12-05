@@ -7,6 +7,7 @@ import { clearTerminalPendingInput, terminalCache } from './terminalCache.js';
 import { writeIdleHostSuspendNotice } from './terminalIdleSuspendNotice.js';
 import { clearTerminalResizeState } from './terminalResizeSync.js';
 import { terminalService } from './terminalService.js';
+import { configureWindowsPromptResize, installWindowsPromptResize } from './windowsPromptResize.js';
 
 export { IDLE_HOST_SUSPEND_MESSAGE } from './terminalIdleSuspendNotice.js';
 
@@ -27,6 +28,8 @@ export interface TerminalLifecycleEvent {
     /** Native channel identity also fences generation reuse after webview reload. */
     channel_id?: number;
     exit_code?: number;
+    /** A native-generated token is offered only by compatible local PowerShell PTYs. */
+    windows_prompt_nonce?: string;
 }
 
 /** Native events bind to the live channel; omitted IDs preserve legacy browser fixtures only. */
@@ -54,12 +57,18 @@ export function attachTerminalLifecycleListeners(
 
     // Set early to prevent concurrent attach attempts; catches below handle registration failures without unhandled rejections.
     cached.listenerAttached = true;
+    installWindowsPromptResize(cached.term);
 
     register<TerminalLifecycleEvent>(`terminal-ready-${sessionId}`, (event) => {
         const entry = terminalCache.get(sessionId);
-        if (entry !== cached || !terminalLifecycleChannelMatches(entry, event.payload)) {
+        if (
+            entry !== cached ||
+            entry.generation !== event.payload.generation ||
+            !terminalLifecycleChannelMatches(entry, event.payload)
+        ) {
             return;
         }
+        configureWindowsPromptResize(entry.term, event.payload.windows_prompt_nonce);
         handleTerminalReady(sessionId, event.payload.generation);
     })
         .then((unlistenFn) => {
@@ -85,6 +94,7 @@ export function attachTerminalLifecycleListeners(
         }
 
         const suspendedForPanel = entry.suspendedByPanel;
+        configureWindowsPromptResize(entry.term);
         const suspendedForIdle = entry.suspendedByIdle;
         entry.suspendedByPanel = false;
         entry.starting = false;

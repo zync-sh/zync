@@ -358,6 +358,8 @@ struct TerminalLifecycleEvent {
     channel_id: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     exit_code: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    windows_prompt_nonce: Option<String>,
 }
 
 /// Turn a batching decision into cancellation-safe pending delivery.
@@ -410,6 +412,7 @@ fn emit_terminal_exit(
             generation,
             channel_id,
             exit_code,
+            windows_prompt_nonce: None,
         },
     ) {
         eprintln!("[PTY] Failed to emit exit for {}: {}", term_id, e);
@@ -868,6 +871,10 @@ impl PtyManager {
             };
 
         // WSL should open in Linux context. If we have a Linux cwd, pass it via `--cd`.
+        #[cfg(windows)]
+        let windows_prompt_nonce = crate::powershell_prompt::configure(&shell, &mut args);
+        #[cfg(not(windows))]
+        let windows_prompt_nonce: Option<String> = None;
         // Otherwise force distro home (`~`) instead of inheriting host Windows cwd.
         if is_wsl_shell {
             let provided_cwd = cwd.as_deref().map(str::trim);
@@ -932,8 +939,8 @@ impl PtyManager {
         // Create the writer Arc up-front so we can clone it for shell integration.
         let writer_arc = Arc::new(Mutex::new(writer));
 
-        // No shell integration injected — CWD is tracked passively via OSC 7
-        // for shells that already emit it (starship, oh-my-posh, fish, etc.).
+        // PowerShell's startup bootstrap emits editor boundaries only. CWD is
+        // still tracked passively through OSC 7 from the user's existing prompt.
         let inject_handle: Option<tokio::task::JoinHandle<()>> = None;
         let child_killer = child.clone_killer();
         let child_pid = child.process_id();
@@ -1024,6 +1031,7 @@ impl PtyManager {
                 generation,
                 channel_id,
                 exit_code: None,
+                windows_prompt_nonce,
             },
         );
         let _ = reader_start_tx.send(());
@@ -1284,6 +1292,7 @@ impl PtyManager {
                 generation,
                 channel_id,
                 exit_code: None,
+                windows_prompt_nonce: None,
             },
         );
         let _ = reader_start_tx.send(());

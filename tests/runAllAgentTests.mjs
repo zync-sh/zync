@@ -53,6 +53,7 @@ function normalizeEmittedImports(directory) {
 }
 
 export const browserSuites = {
+    terminal: 'tests/terminal/rendererSplit.browser.test.ts',
     ai: 'tests/ai/conversationPerformance.browser.test.ts',
     files: 'tests/files/filesProduction.browser.test.ts',
     vnc: 'tests/vnc/vncViewer.browser.test.ts',
@@ -282,6 +283,7 @@ export const tests = [
     'tests/terminalLifecycleListeners.test.mjs',
     'tests/terminalIdleSuspendNotice.test.mjs',
     'tests/terminalXtermOptions.test.mjs',
+    'tests/terminal/terminalCursorReflow.test.ts',
     'tests/terminalTabClose.test.mjs',
     'tests/terminalScrollbackPreserve.test.mjs',
     'tests/terminalConnectionWakeup.test.mjs',
@@ -289,7 +291,9 @@ export const tests = [
     'tests/terminalOutputPayload.test.mjs',
     'tests/terminalPanelRestore.test.mjs',
     'tests/terminal/terminalResizeSync.test.ts',
+    'tests/terminal/terminalIoDebug.test.ts',
     'tests/terminalFit.test.mjs',
+    'tests/terminal/terminalFit.test.ts',
     'tests/terminalReconnectReset.test.mjs',
     'tests/sidebarSubmit.test.mjs',
     'tests/statusBarLatency.test.mjs',
@@ -319,7 +323,7 @@ export function runAgentTests(arguments_ = process.argv.slice(2), spawn = spawnS
         (testArguments.length > 0 && !browserRun)
     ) {
         console.error(
-            'Usage: node tests/runAllAgentTests.mjs [ai [--browser] | files [--browser [browser flags]] | ghost | terminal | vnc --browser | registered-suite-source]',
+            'Usage: node tests/runAllAgentTests.mjs [ai [--browser] | files [--browser [browser flags]] | ghost | terminal [--browser] | vnc --browser | registered-suite-source]',
         );
         return 1;
     }

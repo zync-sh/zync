@@ -10,6 +10,7 @@ import {
     terminalCache,
 } from './terminalCache.js';
 import { clearIdleHostSuspendNotice } from './terminalIdleSuspendNotice.js';
+import { recordTerminalInputQueued } from './terminalIoDebug.js';
 import {
     flushTerminalResize,
     syncTerminalResize,
@@ -111,6 +112,7 @@ function inputWriter(cached: TerminalCache): TerminalInputWrite {
         head: 0,
         offset: 0,
         running: false,
+        waitingForResize: false,
         inFlightBytes: 0,
         started: false,
         failed: false,
@@ -152,7 +154,13 @@ async function drainInput(
                 syncTerminalResize(termId, cached.term);
             }
             if (cached.resizeWrite?.running) {
-                const acknowledged = await waitForTerminalResize(termId, cached);
+                let acknowledged: boolean;
+                state.waitingForResize = true;
+                try {
+                    acknowledged = await waitForTerminalResize(termId, cached);
+                } finally {
+                    state.waitingForResize = false;
+                }
                 if (!ownsInput(termId, cached, state) || !cached.spawned || cached.starting) {
                     return;
                 }
@@ -207,6 +215,8 @@ async function drainInput(
         cached.pendingInputBytes = 0;
         state.onDiscard();
     } finally {
+        state.waitingForResize = false;
+        state.inFlightBytes = 0;
         state.running = false;
     }
 }
@@ -280,6 +290,11 @@ export function queueTerminalInput(termId: string | null | undefined, data: stri
         return;
     }
     cached.pendingInputBytes = (cached.pendingInputBytes || 0) + inputBytes(data);
+    try {
+        recordTerminalInputQueued(termId);
+    } catch {
+        /* Diagnostics must never interrupt typing. */
+    }
     if (data.length >= INPUT_FLUSH_THRESHOLD) {
         stageInput(cached, state);
         state.sources.push(data);
