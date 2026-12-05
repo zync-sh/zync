@@ -17,6 +17,7 @@ import {
     formatTerminalSpawnError,
     isTerminalSpawnConnectionNotReadyError,
 } from './terminalSpawnErrors.js';
+import { resetWindowsPromptResize } from './windowsPromptResize.js';
 
 export interface SpawnTerminalSessionOptions {
     termId: string;
@@ -55,6 +56,7 @@ export function spawnTerminalSession(options: SpawnTerminalSessionOptions): bool
     }
 
     const generation = cached.generation + 1;
+    resetWindowsPromptResize(term);
     cached.generation = generation;
     cached.connectionId = connectionId;
     cached.pendingSpawnShell = shell;

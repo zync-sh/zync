@@ -40,6 +40,10 @@ import {
     canTrackTerminalShell,
     observeTerminalShellContext,
 } from '../../lib/terminal/terminalShellContext';
+import {
+    getWindowsPromptInputOrigin,
+    takeWindowsCursorReport,
+} from '../../lib/terminal/windowsPromptResize';
 import type { AppSettings } from '../../store/settingsSlice';
 import { useAppStore } from '../../store/useAppStore';
 import type { TerminalMountContext } from './useTerminalLifecycle';
@@ -374,6 +378,17 @@ export function useTerminalGhost({
 
             if (cachedForInput) {
                 cachedForInput.onDataDisposable = term.onData((data) => {
+                    if (takeWindowsCursorReport(term, data)) {
+                        if (terminalCache.get(mountSessionId) === mountEntry) {
+                            const origin = getWindowsPromptInputOrigin(term);
+                            if (origin) {
+                                lineOriginRef.current = origin;
+                                syncGhostLayout(mountEntry?.ghostTracker, term);
+                            }
+                            queueTerminalInput(mountSessionId, data);
+                        }
+                        return;
+                    }
                     context.sync();
                     const inputGeneration = mountEntry?.generation;
                     const inputContext = mountEntry?.ghostContextEpoch;

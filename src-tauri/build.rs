@@ -127,9 +127,9 @@ fn conpty_arch_name() -> &'static str {
     }
 }
 
-const CONPTY_NUPKG_VERSION: &str = "1.24.260710001";
+const CONPTY_NUPKG_VERSION: &str = "1.25.261109001";
 const CONPTY_NUPKG_SHA256: &str =
-    "175640566a3b59c4b132070ee96c2c77e5ab7edd2e92732a5eb3610bbf63d90e";
+    "3d77f535df848e44225c2a8912ac844fecb23f3057732b639f3034b587496f09";
 const CONPTY_PROVENANCE_FILE: &str = ".nupkg-sha256";
 
 fn conpty_pair_matches_pin(dir: &Path) -> bool {

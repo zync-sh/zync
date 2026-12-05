@@ -2,7 +2,7 @@
 
 Local PowerShell/CMD PTYs use Windows ConPTY. The in-box host **drops Sixel DCS**, so `fastfetch` / `chafa` logos never reach xterm. Windows Terminal sideloads its own `conpty.dll` + `OpenConsole.exe`; Zync does the same.
 
-Source: NuGet `Microsoft.Windows.Console.ConPTY` **1.24.260710001** (MIT, Windows Terminal). `build.rs` downloads that nupkg, verifies SHA-256, and extracts:
+Source: NuGet `Microsoft.Windows.Console.ConPTY` **1.25.261109001** (MIT, Windows Terminal). This version also synchronizes its cursor with the terminal after resizing. `build.rs` downloads that nupkg, verifies SHA-256, and extracts:
 
 - `x64/conpty.dll` + `x64/OpenConsole.exe`
 - `arm64/conpty.dll` + `arm64/OpenConsole.exe`

@@ -1,0 +1,3820 @@
+[
+  {
+    "shell": "ps51-editor-aware",
+    "nonce": "00000000-0000-4000-8000-000000000001",
+    "cleared": true,
+    "prompt": "PS E:\\work\\et\\projects\\dart\\dart-monorepo> ",
+    "steps": [
+      {
+        "name": "initial",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1sxdA=="
+          },
+          {
+            "frame": "G1tjG1s/MTAwNGgbWz85MDAxaA=="
+          },
+          {
+            "frame": "UFMgRTpcd29ya1xldFxwcm9qZWN0c1xkYXJ0XGRhcnQtbW9ub3JlcG8+IA=="
+          },
+          {
+            "frame": "G10xMzM7Qjt6eW5jPTAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMQc="
+          }
+        ],
+        "input": "",
+        "cursorX": 43,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "long-type",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1sySg=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzFI"
+          },
+          {
+            "frame": "UFMgRTpcd29ya1xldFxwcm9qZWN0c1xkYXJ0XGRhcnQtbW9ub3JlcG8+IA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIw=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzQ1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiA="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAw"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SBtbMG0bWzMybSMgcmVzaXplLXRlc3QgYWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXogMDE="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIbWzM5OzQ5bQ=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIz"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg5SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkwSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkxSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkySA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nw=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkzSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzk0SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzk1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 94,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "coalesced",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "cols": 107
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1sxOzk1SA=="
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 94,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-39",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 39
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1szOzE3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbRtbMzsxOEg="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 17,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-39",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzE3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 16,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-80",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 80
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-80",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 55,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-24",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 24
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1s1OzhI"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s1OzlI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 8,
+        "cursorY": 4,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-24",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s1OzhI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 7,
+        "cursorY": 4,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 132
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 55,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-55",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 55
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1szOzFI"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzJI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 1,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-55",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1szOzFIIA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzFI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 0,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-100",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 100
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-100",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 55,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-30",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1s0OzI2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s0OzI3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 26,
+        "cursorY": 3,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-30",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0gG1swbQ=="
+          },
+          {
+            "frame": "G1s0OzI2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 25,
+        "cursorY": 3,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 132
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVIG1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5G1szOTs0OW0g"
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 55,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      }
+    ]
+  },
+  {
+    "shell": "ps7-editor-aware",
+    "nonce": "00000000-0000-4000-8000-000000000001",
+    "cleared": true,
+    "prompt": "PS E:\\work\\et\\projects\\dart\\dart-monorepo> ",
+    "steps": [
+      {
+        "name": "initial",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1sxdA=="
+          },
+          {
+            "frame": "G1tjG1s/MTAwNGgbWz85MDAxaA=="
+          },
+          {
+            "frame": "UFMgRTpcd29ya1xldFxwcm9qZWN0c1xkYXJ0XGRhcnQtbW9ub3JlcG8+IA=="
+          },
+          {
+            "frame": "G10xMzM7Qjt6eW5jPTAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMQc="
+          }
+        ],
+        "input": "",
+        "cursorX": 43,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "long-type",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1sySg=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzFI"
+          },
+          {
+            "frame": "UFMgRTpcd29ya1xldFxwcm9qZWN0c1xkYXJ0XGRhcnQtbW9ub3JlcG8+IA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SBtbMG0bWzMybSM="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzQ1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SBtbMG0bWzMybSMgcmVzaXplLXRlc3QgYWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXog"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAw"
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzg2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMQ=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTI="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SBtbMG0bWzMybSMgcmVzaXplLXRlc3QgYWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXogMDEyMxtbMzk7NDltG1swbRtbMTs4OUg="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkwSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SBtbMG0bWzMybSMgcmVzaXplLXRlc3QgYWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXogMDEyMzQ1"
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzkxSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkySA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2NxtbMzk7NDltG1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkzSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzk0SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzk1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 94,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "coalesced",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "cols": 107
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1sxOzk1SA=="
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 94,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-39",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 39
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1szOzE3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzE4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 17,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-39",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbRtbMzsxN0gbWz8yNWg="
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 16,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-80",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 80
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-80",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 55,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-24",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 24
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1s1OzhI"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1s1OzlI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 8,
+        "cursorY": 4,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-24",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s1OzhI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 7,
+        "cursorY": 4,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 132
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0g"
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 55,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-55",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 55
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1szOzFI"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzJI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 1,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-55",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0bWzM7MUg="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzFI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 0,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-100",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 100
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-100",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0g"
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 55,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-30",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1s0OzI2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1s0OzI3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 26,
+        "cursorY": 3,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-30",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s0OzI2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 25,
+        "cursorY": 3,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 132
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0gG1swbQ=="
+          },
+          {
+            "frame": "G1syOzU2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 55,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      }
+    ]
+  },
+  {
+    "shell": "ps51-editor-typing-race",
+    "nonce": "00000000-0000-4000-8000-000000000001",
+    "cleared": true,
+    "prompt": "PS E:\\work\\et\\projects\\dart\\dart-monorepo> ",
+    "steps": [
+      {
+        "name": "initial",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1sxdA=="
+          },
+          {
+            "frame": "G1tjG1s/MTAwNGgbWz85MDAxaA=="
+          },
+          {
+            "frame": "UFMgRTpcd29ya1xldFxwcm9qZWN0c1xkYXJ0XGRhcnQtbW9ub3JlcG8+IA=="
+          },
+          {
+            "frame": "G10xMzM7Qjt6eW5jPTAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMQc="
+          }
+        ],
+        "input": "",
+        "cursorX": 43,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "long-type",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1sySg=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzFI"
+          },
+          {
+            "frame": "UFMgRTpcd29ya1xldFxwcm9qZWN0c1xkYXJ0XGRhcnQtbW9ub3JlcG8+IA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1s/MjVoG1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SBtbMG0bWzMybSM="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzQ1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SBtbMG0bWzMybSMgcmVzaXplLXRlc3QgYWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXog"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAw"
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzg2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMQ=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTI="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIz"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg5SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkwSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDUbWzM5OzQ5bQ=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkxSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkySA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nw=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkzSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzk0SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzk1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 94,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "typing-race",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "cols": 107
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1sxOzk1SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzk2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 95,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "coalesced",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "cols": 107
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1sxOzk2SA=="
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 95,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-39",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 39
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1szOzE4SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1szOzE5SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 18,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-39",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzE4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 17,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-80",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 80
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 57,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-80",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-24",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 24
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1s1OzlI"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s1OzEwSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 9,
+        "cursorY": 4,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-24",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVIG1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0g"
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s1OzlI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 8,
+        "cursorY": 4,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 132
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 57,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-55",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 55
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1szOzJI"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzNI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 2,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-55",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IBtbMG0="
+          },
+          {
+            "frame": "G1szOzJI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 1,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-100",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 100
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 57,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-100",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IBtbMG0="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-30",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1s0OzI3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s0OzI4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 27,
+        "cursorY": 3,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-30",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0gG1swbQ=="
+          },
+          {
+            "frame": "G1s0OzI3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 26,
+        "cursorY": 3,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 132
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1syOzU4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 57,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IBtbMG0bWzI7NTdIG1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      }
+    ]
+  },
+  {
+    "shell": "ps7-editor-typing-race",
+    "nonce": "00000000-0000-4000-8000-000000000001",
+    "cleared": true,
+    "prompt": "PS E:\\work\\et\\projects\\dart\\dart-monorepo> ",
+    "steps": [
+      {
+        "name": "initial",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1sxdA=="
+          },
+          {
+            "frame": "G1tjG1s/MTAwNGgbWz85MDAxaA=="
+          },
+          {
+            "frame": "UFMgRTpcd29ya1xldFxwcm9qZWN0c1xkYXJ0XGRhcnQtbW9ub3JlcG8+IA=="
+          },
+          {
+            "frame": "G10xMzM7Qjt6eW5jPTAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMQc="
+          }
+        ],
+        "input": "",
+        "cursorX": 43,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "long-type",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1sySg=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzFI"
+          },
+          {
+            "frame": "UFMgRTpcd29ya1xldFxwcm9qZWN0c1xkYXJ0XGRhcnQtbW9ub3JlcG8+IA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIw=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzQ1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SBtbMG0bWzMybSMgcmVzaXplLXRlc3QgYWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXog"
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzg1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAw"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMQ=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTI="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzg4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIz"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzg5SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkwSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkxSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzkySA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nw=="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzkzSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzk0SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5"
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1sxOzk1SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789",
+        "cursorX": 94,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "typing-race",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "cols": 107
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1sxOzk1SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1sxOzQ0SA=="
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1sxOzk2SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 95,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "coalesced",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "cols": 107
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1sxOzk2SA=="
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 95,
+        "cursorY": 0,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-39",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 39
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1szOzE4SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1szOzE5SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 18,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-39",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzE4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 17,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-80",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 80
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 57,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-80",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-24",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 24
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1s1OzlI"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1s1OzEwSA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 9,
+        "cursorY": 4,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-24",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0g"
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s1OzlI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 8,
+        "cursorY": 4,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 132
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 57,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-55",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 55
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1szOzJI"
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzNI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 2,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-55",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1szOzJI"
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 1,
+        "cursorY": 2,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-100",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 100
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1syOzU4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 57,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-100",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0g"
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-30",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 30
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1s0OzI3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s0OzI4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 27,
+        "cursorY": 3,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-30",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1szOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0="
+          },
+          {
+            "frame": "IA=="
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1s0OzI3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 26,
+        "cursorY": 3,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "resize-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "cols": 132
+          },
+          {
+            "frame": "G1s2bg=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WFg="
+          },
+          {
+            "frame": "G1szOTs0OW0bWzBt"
+          },
+          {
+            "frame": "G1syOzU4SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789XX",
+        "cursorX": 57,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      },
+      {
+        "name": "backspace-132",
+        "cols": null,
+        "frames": [],
+        "operations": [
+          {
+            "frame": "G1s/MjVs"
+          },
+          {
+            "frame": "G1syOzVI"
+          },
+          {
+            "frame": "G1swbRtbMzJtIyByZXNpemUtdGVzdCBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5eiAwMTIzNDU2Nzg5WA=="
+          },
+          {
+            "frame": "G1szOTs0OW0g"
+          },
+          {
+            "frame": "G1swbQ=="
+          },
+          {
+            "frame": "G1syOzU3SA=="
+          },
+          {
+            "frame": "G1s/MjVo"
+          }
+        ],
+        "input": "# resize-test abcdefghijklmnopqrstuvwxyz 0123456789X",
+        "cursorX": 56,
+        "cursorY": 1,
+        "scrollback": [],
+        "viewportPrefix": ""
+      }
+    ]
+  }
+]
