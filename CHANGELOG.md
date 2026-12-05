@@ -4,6 +4,8 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+## [2.41.4] - 2026-12-05
+
 ### Fixed
 
 - **Terminal resize diagnostics.** Report input waiting for resize only while
@@ -3242,7 +3244,8 @@ Partial draft: desktop builds, AppImage Wayland strip, and APT `2.25.4` publishe
 [72ef282c]: https://github.com/zync-sh/zync/commit/72ef282cf48c46f3b3f483c6628963b5f9911516
 [88cd7825]: https://github.com/zync-sh/zync/commit/88cd78251ba40630d033a5d8a33e62dec4ac3cd9
 [d1b18e8f]: https://github.com/zync-sh/zync/commit/d1b18e8f2ff4994414ec5dd8cf1bfad053411dea
-[Unreleased]: https://github.com/zync-sh/zync/compare/v2.41.3...HEAD
+[Unreleased]: https://github.com/zync-sh/zync/compare/v2.41.4...HEAD
+[2.41.4]: https://github.com/zync-sh/zync/compare/v2.41.3...v2.41.4
 [2.41.3]: https://github.com/zync-sh/zync/compare/v2.41.2...v2.41.3
 [2.41.2]: https://github.com/zync-sh/zync/compare/v2.41.1...v2.41.2
 [2.41.1]: https://github.com/zync-sh/zync/compare/v2.40.0...v2.41.1
