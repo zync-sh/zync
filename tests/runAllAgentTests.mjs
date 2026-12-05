@@ -291,6 +291,7 @@ export const tests = [
     'tests/terminalOutputPayload.test.mjs',
     'tests/terminalPanelRestore.test.mjs',
     'tests/terminal/terminalResizeSync.test.ts',
+    'tests/terminal/terminalIoDebug.test.ts',
     'tests/terminalFit.test.mjs',
     'tests/terminal/terminalFit.test.ts',
     'tests/terminalReconnectReset.test.mjs',

@@ -10,6 +10,7 @@ import {
     terminalCache,
 } from './terminalCache.js';
 import { clearIdleHostSuspendNotice } from './terminalIdleSuspendNotice.js';
+import { recordTerminalInputQueued } from './terminalIoDebug.js';
 import {
     flushTerminalResize,
     syncTerminalResize,
@@ -207,6 +208,7 @@ async function drainInput(
         cached.pendingInputBytes = 0;
         state.onDiscard();
     } finally {
+        state.inFlightBytes = 0;
         state.running = false;
     }
 }
@@ -280,6 +282,11 @@ export function queueTerminalInput(termId: string | null | undefined, data: stri
         return;
     }
     cached.pendingInputBytes = (cached.pendingInputBytes || 0) + inputBytes(data);
+    try {
+        recordTerminalInputQueued(termId);
+    } catch {
+        /* Diagnostics must never interrupt typing. */
+    }
     if (data.length >= INPUT_FLUSH_THRESHOLD) {
         stageInput(cached, state);
         state.sources.push(data);

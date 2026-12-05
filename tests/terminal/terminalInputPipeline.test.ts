@@ -494,6 +494,8 @@ await runTest(
             assert.equal(messages.length, 1);
             assert.ok(!messages[0].includes('private-paste'));
             assert.equal(terminalCache.get(SESSION)!.pendingInputBytes, 0);
+            assert.equal(terminalCache.get(SESSION)!.inputWrite?.inFlightBytes, 0);
+            assert.equal(terminalCache.get(SESSION)!.inputWrite?.running, false);
             queueTerminalInput(SESSION, 'never-auto-retry\r');
             assert.equal(ipcCalls.length, 1);
         } finally {
