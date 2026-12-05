@@ -55,6 +55,7 @@ export function buildXtermOptions({
     };
 }
 
+/** Apply ConPTY-specific options only to local terminals running on Windows. */
 export function shouldUseWindowsLocalPtyOptions(terminalKey: string): boolean {
     if (terminalKey !== 'local') {
         return false;

@@ -4,6 +4,27 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Split terminal text.** Opening another terminal pane no longer clears the
+  shared WebGL font atlas and corrupts an existing pane's prompt. Typography
+  changes retain xterm's own atlas selection and preserve sibling panes.
+  ([23f2f7ee](https://github.com/zync-sh/zync/commit/23f2f7ee))
+- **Windows pane resizing.** Local terminal cell resizing waits until a split
+  animation or divider drag ends, keeping it aligned with the deferred PTY
+  resize and avoiding prompt loss at intermediate pane widths. ([896e11b0](https://github.com/zync-sh/zync/commit/896e11b0))
+- **PowerShell prompts.** Updated ConPTY and added session-local input-boundary
+  tracking, right-margin handling and recovery after Ctrl+L prompt redraws.
+  Repeated resizing between keystrokes preserves prompt and input alignment,
+  including when typing overlaps resizing. ([896e11b0](https://github.com/zync-sh/zync/commit/896e11b0))
+
+### Changed
+
+- **Terminal diagnostics.** Opt-in I/O diagnostics now report queued input,
+  resize waits and outstanding parser bytes without recording terminal contents.
+  Completed parser work releases its counted bytes even after a PTY/channel
+  replacement, without adding stale latency samples. ([7ba5c504](https://github.com/zync-sh/zync/commit/7ba5c504))
+
 ## [2.41.3] - 2026-11-29
 
 ### Added

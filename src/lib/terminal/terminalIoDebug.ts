@@ -12,6 +12,7 @@ const WRITES_PER_FRAME_CAP = 600;
 let cachedEnabled = false;
 let lastFlagCheck = 0;
 
+/** Read the opt-in flag with bounded polling; unavailable storage disables diagnostics. */
 export function isTerminalIoDebugEnabled(): boolean {
     const now = Date.now();
     if (now - lastFlagCheck < FLAG_POLL_MS) {
@@ -72,6 +73,7 @@ function getSession(termId: string): SessionIoStats {
     return stats;
 }
 
+/** Select a nearest-rank percentile from an ascending sample list. */
 function percentile(sorted: number[], p: number): number {
     if (sorted.length === 0) {
         return 0;
@@ -134,10 +136,12 @@ function dumpSession(termId: string, stats: SessionIoStats): void {
     );
 }
 
+/** Sample writes per animation frame while diagnostics remain active. */
 function pumpVsync(termId: string, stats: SessionIoStats): void {
     if (stats.frameRaf !== null || typeof requestAnimationFrame === 'undefined') {
         return;
     }
+    /** Append one bounded sample and stop scheduling when diagnostics end. */
     const tick = () => {
         stats.writesPerFrame.push(stats.writesThisFrame);
         if (stats.writesPerFrame.length > WRITES_PER_FRAME_CAP) {
@@ -153,6 +157,7 @@ function pumpVsync(termId: string, stats: SessionIoStats): void {
     stats.frameRaf = requestAnimationFrame(tick);
 }
 
+/** Start one metadata reporting interval and frame sampler for this session. */
 function ensureDump(termId: string, stats: SessionIoStats): void {
     if (stats.dumpTimer !== null) {
         return;
@@ -219,6 +224,7 @@ export function recordTerminalInputQueued(termId: string): void {
     ensureDump(termId, getSession(termId));
 }
 
+/** Cancel diagnostic timers and discard counters for one terminal session. */
 export function clearTerminalIoDebug(termId: string): void {
     const stats = sessions.get(termId);
     if (!stats) {
@@ -233,6 +239,7 @@ export function clearTerminalIoDebug(termId: string): void {
     sessions.delete(termId);
 }
 
+/** Release every diagnostic session and its scheduled callbacks. */
 export function clearAllTerminalIoDebug(): void {
     for (const termId of [...sessions.keys()]) {
         clearTerminalIoDebug(termId);

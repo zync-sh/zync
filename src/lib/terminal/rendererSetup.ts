@@ -27,6 +27,7 @@ export function needsTerminalRendererSetup(
     return webglActive;
 }
 
+/** Identify the ligature/font combination already applied to this renderer. */
 function buildWebglLigaturesStamp(fontLigatures: boolean, fontFamily: string | undefined): string {
     return `${fontLigatures}:${fontFamily ?? ''}`;
 }
@@ -38,6 +39,7 @@ export interface TerminalRendererSetupSettings {
 
 export type TerminalResizeSync = (sessionId: string, term: Terminal) => void;
 
+/** Normalize optional renderer settings using the existing application defaults. */
 export function getTerminalRendererPreferences(terminalSettings: TerminalRendererSetupSettings) {
     return {
         gpuAcceleration: terminalSettings.gpuAcceleration ?? true,
@@ -57,6 +59,7 @@ export function buildEffectiveRendererSettings(
     };
 }
 
+/** Refit a ready terminal and synchronize its PTY after a renderer change. */
 export function buildRendererRefitCallback(
     sessionId: string,
     fitAddon: FitAddon | null,

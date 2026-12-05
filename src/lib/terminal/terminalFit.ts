@@ -84,6 +84,7 @@ let paneSettledFrame: number | null = null;
 
 export type PaneTransientHold = symbol;
 
+/** Acquire an independent hold while a pane layout is changing. */
 function beginPaneTransient(): PaneTransientHold {
     const hold = Symbol('pane-transient');
     paneTransientHolds.add(hold);
@@ -113,14 +114,17 @@ function endPaneTransient(hold?: PaneTransientHold | null): void {
     });
 }
 
+/** Hold native resizing until this divider drag finishes. */
 export function beginPaneDividerDrag(): PaneTransientHold {
     return beginPaneTransient();
 }
 
+/** Release this drag hold and schedule final geometry when all holds end. */
 export function endPaneDividerDrag(hold?: PaneTransientHold | null): void {
     endPaneTransient(hold);
 }
 
+/** Hold native resizing through the new pane introduction animation. */
 export function beginPaneSplitIntro(): PaneTransientHold {
     return beginPaneTransient();
 }
@@ -131,6 +135,7 @@ export function endPaneSplitIntro(hold?: PaneTransientHold | null): boolean {
     return paneTransientHolds.size === 0;
 }
 
+/** Report whether any pane animation or divider drag still holds resizing. */
 export function isPaneSizeTransient(): boolean {
     return paneTransientHolds.size > 0;
 }
@@ -155,12 +160,14 @@ export function createResizeScheduler(
 ): ResizeScheduler {
     let timer: ReturnType<typeof setTimeout> | null = null;
 
+    /** Run the latest resize request after releasing the debounce timer. */
     const run = (opts?: { forceSync?: boolean; syncBackend?: boolean }) => {
         timer = null;
         refit(opts);
     };
 
     return {
+        /** Coalesce resize requests, or execute an explicitly immediate request. */
         schedule(options) {
             const immediate = options?.immediate ?? false;
             const force = options?.forceSync ?? false;
@@ -180,6 +187,7 @@ export function createResizeScheduler(
             }
             timer = setTimeout(() => run({ forceSync: force, syncBackend }), delay);
         },
+        /** Cancel pending work without changing the terminal geometry. */
         cancel() {
             if (timer) {
                 clearTimeout(timer);
