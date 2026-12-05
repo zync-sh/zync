@@ -102,11 +102,6 @@ export function buildWebglTypographyStampFromSettings(
     ].join('|');
 }
 
-/** Clears the captured live renderer without recreating a session during deferred work. */
-function clearWebglTextureAtlas(state: TerminalRendererState): void {
-    state.webglAddon?.clearTextureAtlas?.();
-}
-
 /** Avoids xterm option setters when the effective value has not changed. */
 function updateTerminalOption<K extends keyof ITerminalOptions>(
     options: ITerminalOptions,
@@ -146,7 +141,6 @@ function scheduleTypographyPaint(sessionId: string, owner: AppliedTypography): n
         ) {
             return;
         }
-        clearWebglTextureAtlas(state);
         refreshTerminalScreen(term);
     });
 }
@@ -207,7 +201,8 @@ export function applyTerminalTypography(
 
     rendererState.webglTypographyStamp = buildWebglTypographyStamp(term, sessionId);
 
-    clearWebglTextureAtlas(rendererState);
+    // xterm acquires the matching atlas when font options change. Explicitly
+    // clearing its shared atlas corrupts glyph coordinates in sibling panes.
     refreshTerminalScreen(term);
 
     if (typeof requestAnimationFrame !== 'undefined') {
