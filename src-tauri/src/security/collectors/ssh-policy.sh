@@ -63,9 +63,11 @@ ssh_preview_read() {
     }
     complete {bad=1; next}
     {bytes+=length($0)+1; if (bytes>524289 || NR>100000) {bad=1; exit 65}}
-    $1 == "usedns" || (projection == "policy" && ($1 == "permitrootlogin" || $1 == "passwordauthentication" || $1 == "pubkeyauthentication" || $1 == "permitemptypasswords" || $1 == "hostbasedauthentication" || $1 == "x11forwarding" || $1 == "maxauthtries" || $1 == "strictmodes")) {
-        if (length($0)>256 || ++counts[$1]>1) {bad=1; exit 65}
-        rows[++count]=$0
+    # OpenSSH may capitalize directive names. Fold only the key; preserve value bytes.
+    {key=tolower($1)}
+    key == "usedns" || (projection == "policy" && (key == "permitrootlogin" || key == "passwordauthentication" || key == "pubkeyauthentication" || key == "permitemptypasswords" || key == "hostbasedauthentication" || key == "x11forwarding" || key == "maxauthtries" || key == "strictmodes")) {
+        if (length($0)>256 || ++counts[key]>1) {bad=1; exit 65}
+        row=$0; sub(/[^[:space:]]+/,key,row); rows[++count]=row
     }
     END {
         if (bad || !complete) exit 65

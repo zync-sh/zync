@@ -295,6 +295,67 @@ fn ssh_defaults_distinguish_attention_from_information() {
     }
 }
 
+/// Canonical-case OpenSSH output retains the same interpretation without relaxing value or duplicate checks.
+#[test]
+fn ssh_defaults_accept_mixed_case_keys_only() {
+    for (key, canonical, value) in [
+        ("permitrootlogin", "PermitRootLogin", "no"),
+        ("passwordauthentication", "PasswordAuthentication", "yes"),
+        ("pubkeyauthentication", "PubkeyAuthentication", "yes"),
+        ("permitemptypasswords", "PermitEmptyPasswords", "no"),
+        ("hostbasedauthentication", "HostbasedAuthentication", "no"),
+        ("x11forwarding", "X11Forwarding", "no"),
+        ("maxauthtries", "MaxAuthTries", "6"),
+        ("strictmodes", "StrictModes", "yes"),
+    ] {
+        let lower = format!("{key} {value}");
+        let canonical_value = format!("{canonical} {value}");
+        let baseline = hardening::assess(&facts(&[
+            ("os", "ID=ubuntu\nVERSION_ID=22.04"),
+            ("ssh_defaults", &lower),
+        ]))
+        .unwrap();
+        let expected = baseline
+            .findings
+            .iter()
+            .find(|item| item.id == format!("SSH-{key}"))
+            .unwrap();
+        for (source, valid) in [
+            (canonical_value.clone(), true),
+            (
+                format!("{canonical} {}", value.to_uppercase()),
+                value == "6",
+            ),
+            (format!("{lower}\n{canonical_value}"), false),
+            (format!("{canonical} {value} extra"), false),
+            (format!("{canonical}  {value}"), false),
+        ] {
+            let report = hardening::assess(&facts(&[
+                ("os", "ID=ubuntu\nVERSION_ID=22.04"),
+                ("ssh_defaults", &source),
+            ]))
+            .unwrap();
+            let actual = report
+                .findings
+                .iter()
+                .find(|item| item.id == expected.id)
+                .unwrap();
+            assert_eq!(
+                actual.status,
+                if valid {
+                    expected.status.as_str()
+                } else {
+                    "notAssessed"
+                },
+                "{source}"
+            );
+            if valid {
+                assert_eq!(actual.evidence, expected.evidence);
+            }
+        }
+    }
+}
+
 /// Context-only evidence never creates warnings or passes; an explicit maintenance signal does.
 #[test]
 fn contextual_observations_and_maintenance_signals() {
