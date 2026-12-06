@@ -1475,6 +1475,12 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
             };
         });
 
+        // Explicitly opening Local Terminal bootstraps its first shell.
+        // Existing shells, including hidden and docked shells, retain their owners.
+        if (connectionId === LOCAL_TERMINAL_CONNECTION_ID) {
+            get().ensureTerminal(connectionId);
+        }
+
         if (connectAfterOpen) {
             void get().connect(connectAfterOpen);
         }

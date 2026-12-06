@@ -64,5 +64,6 @@ export function presentationStore(tabs: Tab[] = []) {
                 },
             }) as AppStore,
     );
+    store.setState({ ensureTerminal: () => null });
     return { get: store.getState, set: store.setState, saves: () => saves };
 }
