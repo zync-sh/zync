@@ -227,7 +227,7 @@ export interface ConnectionSlice {
     activateTab: (tabId: string) => void;
     /** Deactivate all tabs and show the welcome screen without closing anything. */
     goHome: () => void;
-    setTabView: (tabId: string, view: Tab['view']) => void;
+    setTabView: (tabId: string, view: Tab['view'], options?: { trackUsage?: boolean }) => void;
 
     // Folder Actions
     addFolder: (name: string, tags?: string[]) => void;
@@ -1428,6 +1428,7 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
         });
     },
 
+    /** Open a valid host/local workspace and count explicit host-audit access, including reuse. */
     openTab: (connectionId, startView: CoreTabView = 'terminal') => {
         let connectAfterOpen: string | null = null;
 
@@ -1475,6 +1476,13 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
             };
         });
 
+        if (
+            startView === 'security' &&
+            get().connections.some((connection) => connection.id === connectionId)
+        ) {
+            track('security_audit');
+        }
+
         // Explicitly opening Local Terminal bootstraps its first shell.
         // Existing shells, including hidden and docked shells, retain their owners.
         if (connectionId === LOCAL_TERMINAL_CONNECTION_ID) {
@@ -1489,13 +1497,14 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
         get().saveSession();
     },
 
-    /** Open one viewer per saved VNC profile and optionally request one explicit connection. */
+    /** Open or reuse a saved VNC viewer; count each valid explicit open once, before connecting. */
     openVncTab: (profileId, options) => {
         const state = get();
         const profile = state.settings.vncProfiles?.find((item) => item.id === profileId);
         if (!profile) {
             return;
         }
+        track('vnc');
         const { host, port, credentialId, ssh, tlsUsername } = profile;
         const request = options?.connect
             ? { host, port, credentialId, ...(ssh && { ssh }), ...(tlsUsername && { tlsUsername }) }
@@ -1560,13 +1569,14 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
         return stillSaved;
     },
 
-    /** Open one independently owned console per saved profile, without creating a local shell. */
+    /** Open or reuse a saved Serial console; count each valid explicit open once, before connecting. */
     openSerialTab: (profileId, options) => {
         const state = get();
         const profile = state.settings.serialProfiles?.find((item) => item.id === profileId);
         if (!profile) {
             return;
         }
+        track('serial');
         const request = options?.connect
             ? {
                   portId: profile.portId,
@@ -1644,7 +1654,7 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
         get().saveSession();
     },
 
-    /** Reuse one offline audit library without creating a host session or shell. */
+    /** Open or reuse the offline audit library and count one explicit feature access. */
     openSecurityAuditsTab: () => {
         get().setGlobalSidebarSection(null);
         set((state) => ({
@@ -1656,6 +1666,7 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
             })),
             showWelcomeScreen: false,
         }));
+        track('security_audit');
         get().saveSession();
     },
 
@@ -1802,7 +1813,11 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
         get().saveSession();
     },
 
-    setTabView: (tabId, view) => {
+    /** Select an existing view; recovery may suppress usage while explicit access keeps its default. */
+    setTabView: (tabId, view, options) => {
+        if (!get().tabs.some((tab) => tab.id === tabId)) {
+            return;
+        }
         set((state) => {
             const scope = state.tabs.find((tab) => tab.id === tabId)?.connectionId;
             return {
@@ -1814,7 +1829,7 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
             };
         });
         const feature = usageFeatureForTabView(view);
-        if (feature) {
+        if (feature && options?.trackUsage !== false) {
             track(feature);
         }
     },

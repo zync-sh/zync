@@ -240,6 +240,7 @@ export const tests = [
     'tests/redactContext.test.mjs',
     'tests/requestContext.test.mjs',
     'tests/sessionPersistence.test.mjs',
+    'tests/usage/featureCoverage.test.ts',
     'tests/usageQueue.test.mjs',
     'tests/usageFlush.test.mjs',
     'tests/usageSession.test.mjs',
