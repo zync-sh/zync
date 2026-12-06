@@ -15,7 +15,17 @@ import { track, usageFeatureForTabView } from '../../src/features/usage/track.js
 import type { VncProfile } from '../../src/features/vnc/domain/profile.js';
 import { selectExistingWorkspaceContent } from '../../src/features/workspace/application/selectExistingContent.js';
 import { visibleContentFallback } from '../../src/features/workspace/domain/visibleContent.js';
-import { singleFeaturePane } from '../../src/lib/paneLayout/index.js';
+import {
+    detachTermFromGroups,
+    featureToPromoteOnLastShellExit,
+    findLayoutOwner,
+    isSplitLayout,
+    layoutHasFeature,
+    type SplitFeatureId,
+    singleFeaturePane,
+    singlePane,
+    splitPane,
+} from '../../src/lib/paneLayout/index.js';
 import { buildSessionData } from '../../src/store/sessionPersistence.js';
 import type { AppStore } from '../../src/store/useAppStore.js';
 import { presentationStore } from '../workspace/presentationFixture.js';
@@ -125,6 +135,62 @@ function recoverHiddenSelection(store: ReturnType<typeof fixture>, tabId: string
     });
 }
 
+/** Run the real shell-exit promotion with pure allocation and real usage tracking, isolating PTY teardown. */
+function exitShell(store: ReturnType<typeof fixture>, features: SplitFeatureId[]): void {
+    let layout = singlePane('exited-shell', 'shell-pane');
+    for (const featureId of features) {
+        const split = splitPane(layout, layout.activePaneId, 'horizontal', {
+            kind: 'feature',
+            featureId,
+            instanceId: `${featureId}-instance`,
+        });
+        assert.ok(split.ok);
+        layout = split.layout;
+    }
+    store.set({
+        paneLayouts: { [host.id]: { 'exited-shell': layout } },
+        closeTerminal: (scope, termId) => {
+            const result = detachTermFromGroups(store.get().paneLayouts[scope], termId);
+            store.set({ paneLayouts: { [scope]: result.next ?? {} } });
+        },
+        activatePaneGroup: (scope, owner) => {
+            store.set({ activePaneGroupOwner: { [scope]: owner } });
+        },
+    });
+    const source = ts.createSourceFile(
+        'terminalSlice.ts',
+        readFileSync('src/store/terminalSlice.ts', 'utf8'),
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS,
+    );
+    let callback: string | undefined;
+    const visit = (node: ts.Node): void => {
+        if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'closePaneOnShellExit') {
+            callback = node.initializer.getText(source);
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(source);
+    assert.ok(callback, 'production shell-exit action must exist');
+    const context = {
+        get: store.get,
+        findLayoutOwner,
+        featureToPromoteOnLastShellExit,
+        layoutHasFeature,
+        isSplitLayout,
+        exit: undefined as AppStore['closePaneOnShellExit'] | undefined,
+    };
+    runInNewContext(
+        ts.transpileModule(`exit = ${callback};`, {
+            compilerOptions: { target: ts.ScriptTarget.ES2022 },
+        }).outputText,
+        context,
+    );
+    assert.ok(context.exit);
+    context.exit(host.id, 'exited-shell');
+}
+
 test('Serial and VNC count valid explicit opens and reopens without counting focus', (t) => {
     const store = fixture(t);
     for (const [profile, open, feature] of [
@@ -205,6 +271,47 @@ test('automatic selection recovery can show an audit panel without recording an 
     assert.equal(count('security_audit'), 0);
     store.get().setTabView(tabId, 'security');
     assert.equal(count('security_audit'), 1, 'explicit navigation must still count');
+});
+
+test('shell exit promotes security without recording an explicit audit open', (t) => {
+    const store = fixture(t);
+    store.get().openTab(host.id, 'terminal');
+    const tabId = store.get().activeTabId!;
+    exitShell(store, ['security']);
+    assert.equal(store.get().tabs.find((tab) => tab.id === tabId)?.view, 'security');
+    assert.equal(count('security_audit'), 0);
+    store.get().setTabView(tabId, 'security');
+    assert.equal(count('security_audit'), 1, 'explicit audit navigation still counts');
+});
+
+test('shell exit preserves default usage tracking for other feature promotions', (t) => {
+    const store = fixture(t);
+    store.get().openTab(host.id, 'terminal');
+    const tabId = store.get().activeTabId!;
+    for (const [view, counter] of [
+        ['files', 'files'],
+        ['dashboard', 'dashboard'],
+        ['port-forwarding', 'tunnels'],
+        ['snippets', 'snippets'],
+    ] as const) {
+        exitShell(store, [view]);
+        assert.equal(store.get().tabs.find((tab) => tab.id === tabId)?.view, view);
+        assert.equal(count(counter), 1, `${view} promotion retains its tracking default`);
+    }
+    assert.equal(count('security_audit'), 0);
+});
+
+test('shell exit retains a surviving split canvas and its default terminal tracking', (t) => {
+    const store = fixture(t);
+    store.get().openTab(host.id, 'terminal');
+    exitShell(store, ['security', 'dashboard']);
+    assert.equal(
+        store.get().tabs.find((tab) => tab.id === store.get().activeTabId)?.view,
+        'terminal',
+    );
+    assert.ok(store.get().activePaneGroupOwner[host.id]);
+    assert.equal(count('terminal'), 1);
+    assert.equal(count('security_audit'), 0);
 });
 
 test('legacy daily queues preserve every released counter when new counters are recorded', (t) => {
