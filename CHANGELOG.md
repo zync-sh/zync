@@ -4,6 +4,13 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+### Added
+
+- **Anonymous feature usage.** When usage sharing is enabled, daily counters
+  include explicit Serial, VNC and security audit opens, including reopening
+  an existing tab. Saved-session restoration and passive tab focus add no counts.
+  ([40a20d10](https://github.com/zync-sh/zync/commit/40a20d10))
+
 ### Fixed
 
 - **Local Terminal startup.** Opening Local Terminal creates a shell when the
