@@ -379,6 +379,7 @@ const mainLayoutSource = ts.createSourceFile(
 );
 let pluginCloseCallback: string | undefined;
 let groupCloseCallback: string | undefined;
+let featureCloseCallback: string | undefined;
 function findPluginCloseCallback(node: TypeScript.Node): void {
     if (
         ts.isVariableDeclaration(node) &&
@@ -396,11 +397,20 @@ function findPluginCloseCallback(node: TypeScript.Node): void {
         assert.ok(node.initializer && ts.isCallExpression(node.initializer));
         groupCloseCallback = node.initializer.arguments[0].getText(mainLayoutSource);
     }
+    if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.name.text === 'handleFeatureTabClose'
+    ) {
+        assert.ok(node.initializer && ts.isCallExpression(node.initializer));
+        featureCloseCallback = node.initializer.arguments[0].getText(mainLayoutSource);
+    }
     ts.forEachChild(node, findPluginCloseCallback);
 }
 findPluginCloseCallback(mainLayoutSource);
 assert.ok(pluginCloseCallback, 'production plugin close callback exists');
 assert.ok(groupCloseCallback, 'production group close callback exists');
+assert.ok(featureCloseCallback, 'production feature close callback exists');
 const closeCallbackScript = ts.transpileModule(`globalThis.closeTab = ${pluginCloseCallback}`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
 }).outputText;
@@ -1429,6 +1439,68 @@ test('production tab adapter changes selected view only after a successful split
         if (refusal !== 'none') {
             assert.equal(subject.get().paneLayouts.local.first, original);
         }
+    }
+});
+
+test('production selected feature close chooses a survivor without tracking access or falls back to shell after a successful close', () => {
+    for (const hasSurvivor of [true, false]) {
+        const first = layout.singleFeaturePane('files', 'files-pane', 'files-one');
+        const survivor = layout.singleFeaturePane('files', 'other-files-pane', 'files-two');
+        const subject = harness({ files: first, ...(hasSurvivor && { other: survivor }) });
+        const effects: unknown[][] = [];
+        const closeGroup = subject.get().closePaneGroup;
+        subject.set({
+            closePaneGroup: (...args) => {
+                effects.push(['close-group', ...args]);
+                return closeGroup(...args);
+            },
+        });
+        const context = {
+            ...layout,
+            tab: { id: 'main', connectionId: 'local', view: 'files' },
+            useAppStore: { getState: subject.get },
+            activeFeatureTabId: 'files-one',
+            featureTabs: [
+                { id: 'files-one', instanceId: 'files-one', featureId: 'files' },
+                ...(hasSurvivor
+                    ? [{ id: 'files-two', instanceId: 'files-two', featureId: 'files' }]
+                    : []),
+            ],
+            setActiveFeatureTabId: (id: string | null) => effects.push(['feature-id', id]),
+            setTabView: (...args: Parameters<AppStore['setTabView']>) =>
+                effects.push(['view', ...args]),
+            handleFeatureTabSelect: (id: string, featureId: string, trackUsage?: boolean) => {
+                assert.equal(subject.get().paneLayouts.local?.files, undefined);
+                effects.push(['feature-select', id, featureId, trackUsage]);
+            },
+            closeFeature: undefined as ((id: string, featureId: string) => void) | undefined,
+        };
+        runInNewContext(
+            ts.transpileModule(`globalThis.closeFeature = ${featureCloseCallback}`, {
+                compilerOptions: { target: ts.ScriptTarget.ES2022 },
+            }).outputText,
+            context,
+        );
+        assert.ok(context.closeFeature, 'VM must publish the real feature-close callback');
+        context.closeFeature('files-one', 'files');
+        assert.deepEqual(
+            effects,
+            hasSurvivor
+                ? [
+                      ['close-group', 'local', 'files'],
+                      ['feature-select', 'files-two', 'files', false],
+                  ]
+                : [
+                      ['close-group', 'local', 'files'],
+                      ['feature-id', null],
+                      ['view', 'main', 'terminal'],
+                  ],
+        );
+        assert.equal(subject.get().paneLayouts.local?.files, undefined);
+        if (hasSurvivor) {
+            assert.equal(subject.get().paneLayouts.local.other, survivor);
+        }
+        assert.equal(subject.calls.closeChecks, 1);
     }
 });
 
