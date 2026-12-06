@@ -9,10 +9,15 @@ All notable changes to Zync are documented in this file. The format is based on 
 - **Anonymous feature usage.** When usage sharing is enabled, daily counters
   include explicit Serial, VNC and security audit opens, including reopening
   an existing tab. Saved-session restoration and passive tab focus add no counts.
-  ([40a20d10](https://github.com/zync-sh/zync/commit/40a20d10))
+  Automatic security-pane promotion after shell exit adds no audit opens.
+  ([40a20d10](https://github.com/zync-sh/zync/commit/40a20d10),
+  [7e848f5c](https://github.com/zync-sh/zync/commit/7e848f5c))
 
 ### Fixed
 
+- **SSH policy detection.** Read SSH policy correctly when OpenSSH emits
+  mixed-case directive names.
+  ([8f6ff117](https://github.com/zync-sh/zync/commit/8f6ff117))
 - **Local Terminal startup.** Opening Local Terminal creates a shell when the
   workspace is empty and reuses existing shells on subsequent opens.
   ([4e1f23bd](https://github.com/zync-sh/zync/commit/4e1f23bd))
