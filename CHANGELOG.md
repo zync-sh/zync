@@ -9,9 +9,10 @@ All notable changes to Zync are documented in this file. The format is based on 
 - **Local Terminal startup.** Opening Local Terminal creates a shell when the
   workspace is empty and reuses existing shells on subsequent opens.
   ([4e1f23bd](https://github.com/zync-sh/zync/commit/4e1f23bd))
-- **Linux shell picker.** Other shells collapses filesystem aliases while
-  retaining the default shell path. Distinct same-named installations remain
-  selectable with their paths shown in the labels.
+- **Linux shell picker.** Other shells collapse same-named aliases that resolve
+  to the same executable, retaining the default shell path. Different invocation
+  names such as bash and sh remain available. Distinct same-named installations
+  remain selectable with their paths shown in the labels.
   ([3fdff6aa](https://github.com/zync-sh/zync/commit/3fdff6aa))
 
 ## [2.41.4] - 2026-12-05

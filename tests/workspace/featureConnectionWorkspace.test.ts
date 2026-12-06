@@ -404,9 +404,25 @@ export async function runFeatureConnectionWorkspaceChecks(
         equal(subject.get().activeTerminalIds.local, shell.id, 'First local shell is selected');
         subject.get().openTab('local');
         equal(subject.get().terminals.local.length, 1, 'Reopening Local Terminal reuses its shell');
+        const shellId = shell.id;
         shell.tabVisible = false;
+        const contentKey = layout.paneContentKey(layout.termPaneContent(shellId), shellId);
+        subject.get().contentPresentation = {
+            local: {
+                version: pure('features/workspace/domain/contentPresentation.ts')
+                    .CONTENT_PRESENTATION_VERSION,
+                items: { [contentKey]: { hidden: true } },
+            },
+        };
+        subject.get().activeTerminalIds.local = null;
         subject.get().openTab('local');
-        equal(subject.get().terminals.local.length, 1, 'Hidden local shells keep their identity');
+        equal(subject.get().terminals.local.length, 1, 'Hidden local shell inventory is retained');
+        equal(
+            subject.get().terminals.local[0].id,
+            shellId,
+            'Hidden local shell identity is retained',
+        );
+        equal(subject.get().activeTerminalIds.local, null, 'Hidden local shell remains unselected');
         subject.get().terminals.local = [];
         subject.get().openTab('local');
         equal(subject.get().terminals.local.length, 1, 'Empty local workspace opens a new shell');
