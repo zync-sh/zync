@@ -4,6 +4,17 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Linux AppImage commands.** Local shells no longer inherit the AppImage's
+  executable-name override, so command errors and missing-command helpers show
+  the correct command name.
+  ([4786cc72](https://github.com/zync-sh/zync/commit/4786cc72))
+- **Linux AppImage color emoji.** Bundle the FreeType runtime matching WebKit
+  to prevent color-font rendering crashes on newer distributions while keeping
+  emoji support and the Ubuntu 22.04 build baseline.
+  ([3375be68](https://github.com/zync-sh/zync/commit/3375be68))
+
 ## [2.41.5] - 2026-12-09
 
 ### Added
