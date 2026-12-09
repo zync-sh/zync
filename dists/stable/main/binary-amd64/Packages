@@ -1,16 +1,16 @@
 Package: zync
-Version: 2.41.5
+Version: 2.41.6
 Architecture: amd64
-Installed-Size: 73236
+Installed-Size: 73229
 Maintainer: Gajendra
 Depends: libwebkit2gtk-4.1-0, libgtk-3-0
 Priority: optional
 Section: utils
-Filename: pool/main/z/zync/zync_2.41.5_amd64.deb
-Size: 23078686
-SHA256: c35199ae66eb09827feafcf0bb9d4e0fd96cf4b16bb98e75203374c7aaf98ab3
-SHA1: 01fd452bf4ec3b5bb582cbea2041fa71d2cffc50
-MD5sum: dbf51e4882cfae55b1a24866fe5afc0b
+Filename: pool/main/z/zync/zync_2.41.6_amd64.deb
+Size: 23087144
+SHA256: 1c3d540e29029a23770cd97208a3f61747afaa9650d42a0729d1deef95f1b591
+SHA1: dea393eb00aeadfb9f18b4591fd734b2a2ff4e8f
+MD5sum: 87109d20d900bf547ab4a2917f922217
 Description: A modern SSH client
  (none)
 
