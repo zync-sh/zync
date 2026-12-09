@@ -7760,6 +7760,41 @@ fn dedupe_shells_by_label(shells: Vec<DetectedShell>) -> Vec<DetectedShell> {
     deduped
 }
 
+/// Collapse local filesystem aliases without merging distinct installations or invocation modes.
+/// Input order keeps the detected default path preferred; unresolved paths remain selectable.
+#[cfg(unix)]
+fn dedupe_local_shells_by_executable(shells: Vec<DetectedShell>) -> Vec<DetectedShell> {
+    use std::os::unix::fs::MetadataExt;
+
+    let mut seen_paths = HashSet::new();
+    let mut seen_executables = HashSet::new();
+    let mut deduped = Vec::new();
+    let mut label_counts = HashMap::new();
+    for shell in shells {
+        if !seen_paths.insert(shell.id.clone()) {
+            continue;
+        }
+        if let Ok(metadata) = std::fs::metadata(&shell.id) {
+            let identity = (shell.label.clone(), metadata.dev(), metadata.ino());
+            if !seen_executables.insert(identity) {
+                continue;
+            }
+        }
+        *label_counts.entry(shell.label.clone()).or_insert(0usize) += 1;
+        deduped.push(shell);
+    }
+    for shell in &mut deduped {
+        if label_counts[&shell.label] > 1 {
+            shell.label = format!("{} ({})", shell.label, shell.id);
+        }
+    }
+    deduped
+}
+
+#[cfg(all(test, unix))]
+#[path = "commands/shell_discovery_tests.rs"]
+mod shell_discovery_tests;
+
 fn remote_windows_shell_entry(id: &str) -> Option<DetectedShell> {
     match id.trim().to_ascii_lowercase().as_str() {
         "powershell" | "powershell.exe" => Some(DetectedShell {
@@ -8031,7 +8066,7 @@ pub async fn shell_get_available_shells() -> Result<Vec<DetectedShell>, String> 
             );
         }
 
-        Ok(shells)
+        Ok(dedupe_local_shells_by_executable(shells))
     }
     #[cfg(target_os = "windows")]
     {

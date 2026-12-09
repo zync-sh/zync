@@ -4,6 +4,31 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+## [2.41.5] - 2026-12-09
+
+### Added
+
+- **Anonymous feature usage.** When usage sharing is enabled, daily counters
+  include explicit Serial, VNC and security audit opens, including reopening
+  an existing tab. Saved-session restoration and passive tab focus add no counts.
+  Automatic security-pane promotion after shell exit adds no audit opens.
+  ([40a20d10](https://github.com/zync-sh/zync/commit/40a20d10),
+  [7e848f5c](https://github.com/zync-sh/zync/commit/7e848f5c))
+
+### Fixed
+
+- **SSH policy detection.** Read SSH policy correctly when OpenSSH emits
+  mixed-case directive names.
+  ([8f6ff117](https://github.com/zync-sh/zync/commit/8f6ff117))
+- **Local Terminal startup.** Opening Local Terminal creates a shell when the
+  workspace is empty and reuses existing shells on subsequent opens.
+  ([4e1f23bd](https://github.com/zync-sh/zync/commit/4e1f23bd))
+- **Linux shell picker.** Other shells collapse same-named aliases that resolve
+  to the same executable, retaining the default shell path. Different invocation
+  names such as bash and sh remain available. Distinct same-named installations
+  remain selectable with their paths shown in the labels.
+  ([3fdff6aa](https://github.com/zync-sh/zync/commit/3fdff6aa))
+
 ## [2.41.4] - 2026-12-05
 
 ### Fixed
@@ -3244,7 +3269,8 @@ Partial draft: desktop builds, AppImage Wayland strip, and APT `2.25.4` publishe
 [72ef282c]: https://github.com/zync-sh/zync/commit/72ef282cf48c46f3b3f483c6628963b5f9911516
 [88cd7825]: https://github.com/zync-sh/zync/commit/88cd78251ba40630d033a5d8a33e62dec4ac3cd9
 [d1b18e8f]: https://github.com/zync-sh/zync/commit/d1b18e8f2ff4994414ec5dd8cf1bfad053411dea
-[Unreleased]: https://github.com/zync-sh/zync/compare/v2.41.4...HEAD
+[Unreleased]: https://github.com/zync-sh/zync/compare/v2.41.5...HEAD
+[2.41.5]: https://github.com/zync-sh/zync/compare/v2.41.4...v2.41.5
 [2.41.4]: https://github.com/zync-sh/zync/compare/v2.41.3...v2.41.4
 [2.41.3]: https://github.com/zync-sh/zync/compare/v2.41.2...v2.41.3
 [2.41.2]: https://github.com/zync-sh/zync/compare/v2.41.1...v2.41.2

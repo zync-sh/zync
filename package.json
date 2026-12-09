@@ -1,7 +1,7 @@
 {
   "name": "zync",
   "private": true,
-  "version": "2.41.4",
+  "version": "2.41.5",
   "type": "module",
   "repository": {
     "type": "git",

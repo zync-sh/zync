@@ -782,7 +782,7 @@ export const createTerminalSlice: StateCreator<AppStore, [], [], TerminalSlice> 
         get().saveSession();
     },
 
-    /** Close an exited shell and select a surviving feature or split canvas when promotion is needed. */
+    /** Promote surviving content after shell exit without recording automatic security selection as an audit open. */
     closePaneOnShellExit: (connectionId, termId) => {
         const owner = findLayoutOwner(get().paneLayouts[connectionId], termId);
         const layout = owner ? get().paneLayouts[connectionId]?.[owner] : undefined;
@@ -807,7 +807,11 @@ export const createTerminalSlice: StateCreator<AppStore, [], [], TerminalSlice> 
             return;
         }
         if (tab) {
-            get().setTabView(tab.id, promote);
+            if (promote === 'security') {
+                get().setTabView(tab.id, promote, { trackUsage: false });
+            } else {
+                get().setTabView(tab.id, promote);
+            }
         }
     },
 

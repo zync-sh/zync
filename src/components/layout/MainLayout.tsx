@@ -392,8 +392,9 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
                 : new Set<string>(),
         [paneGroups, presentationScope, tab.connectionId, terminalInventory],
     );
+    /** Select canonical content while allowing automatic recovery to suppress feature usage. */
     const selectContent = useCallback(
-        (id: string) =>
+        (id: string, trackUsage = true) =>
             Boolean(
                 tab.connectionId &&
                     selectExistingWorkspaceContent(
@@ -401,7 +402,7 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
                         tab.connectionId,
                         id,
                         setActiveFeatureTabId,
-                        (view) => setTabView(tab.id, view),
+                        (view) => setTabView(tab.id, view, { trackUsage }),
                     ),
             ),
         [setTabView, tab.connectionId, tab.id],
@@ -419,6 +420,7 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
                 : null,
         [activeFeatureTabId, tab.connectionId, tab.view],
     );
+    /** Hide content and repair its selection without recording a new feature open. */
     const setContentHidden = useCallback(
         (id: string, hidden: boolean) => {
             if (!tab.connectionId) {
@@ -435,13 +437,14 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
                     selected,
                 );
                 if (fallback) {
-                    selectContent(fallback.id);
+                    selectContent(fallback.id, false);
                 }
             }
             return true;
         },
         [selectContent, selectedContentId, tab.connectionId],
     );
+    /** Reveal existing content and recover selection without recording a new feature open. */
     const revealAllContent = useCallback(() => {
         if (!tab.connectionId) {
             return false;
@@ -452,7 +455,7 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
         }
         const fallback = visibleContentFallback(useAppStore.getState(), tab.connectionId, selected);
         if (fallback) {
-            selectContent(fallback.id);
+            selectContent(fallback.id, false);
         }
         return true;
     }, [selectContent, selectedContentId, tab.connectionId]);
@@ -488,7 +491,7 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
         }
         const fallback = visibleContentFallback(useAppStore.getState(), tab.connectionId, selected);
         if (fallback) {
-            selectContent(fallback.id);
+            selectContent(fallback.id, false);
         }
     }, [
         hiddenIds,
@@ -886,8 +889,9 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
         ],
     );
 
+    /** Select a live feature instance, preserving the caller's explicit-open or recovery intent. */
     const handleFeatureTabSelect = useCallback(
-        (featureTabId: string, featureId: FeatureId) => {
+        (featureTabId: string, featureId: FeatureId, trackUsage = true) => {
             if (!tab.connectionId) {
                 return;
             }
@@ -901,12 +905,13 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
                     item.content.instanceId === featureTabId,
             );
             if (item) {
-                selectContent(item.id);
+                selectContent(item.id, trackUsage);
             }
         },
         [selectContent, tab.connectionId],
     );
 
+    /** Close a feature instance and focus a survivor without counting a new feature open. */
     const handleFeatureTabClose = useCallback(
         (featureTabId: string, featureId: FeatureId) => {
             const closing = featureTabs.find((item) => item.id === featureTabId);
@@ -943,7 +948,7 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
                     next[Math.min(closingIndex, next.length - 1)] ??
                     [...next].reverse().find((item) => item.featureId === featureId);
                 if (fallback) {
-                    handleFeatureTabSelect(fallback.id, fallback.featureId);
+                    handleFeatureTabSelect(fallback.id, fallback.featureId, false);
                 } else {
                     setActiveFeatureTabId(null);
                     setTabView(tab.id, 'terminal');
@@ -961,6 +966,7 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
         ],
     );
 
+    /** Close a canvas and select surviving content without counting that fallback as an open. */
     const handlePaneGroupClose = useCallback(
         (owner: string) => {
             if (!tab.connectionId) {
@@ -1043,7 +1049,7 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
                     setTabView(tab.id, 'terminal');
                     return;
                 }
-                setTabView(tab.id, fallbackFeature.featureId);
+                setTabView(tab.id, fallbackFeature.featureId, { trackUsage: false });
                 return;
             }
             setActiveFeatureTabId(null);

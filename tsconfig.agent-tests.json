@@ -22,6 +22,7 @@
     },
     "include": [
         "tests/appearance/**/*.ts",
+        "tests/usage/**/*.ts",
         "tests/vault/**/*.ts",
         "tests/serial/**/*.ts",
         "tests/serial/**/*.tsx",

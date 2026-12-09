@@ -153,10 +153,12 @@ fn file_observation(facts: &Facts, key: &'static str, restricted: bool) -> Obser
         outcome: Outcome::baseline(accepted),
     }
 }
-/// Validate each SSH field independently; one successful shared command cannot validate another field.
+/// Match ASCII SSH directive names case-insensitively; preserve values and reject duplicates.
 fn ssh_value<'a>(source: &'a str, field: &str, kind: SshValue) -> Option<&'a str> {
-    let prefix = format!("{field} ");
-    let mut values = source.lines().filter_map(|line| line.strip_prefix(&prefix));
+    let mut values = source.lines().filter_map(|line| {
+        let (key, value) = line.split_once(' ')?;
+        key.eq_ignore_ascii_case(field).then_some(value)
+    });
     let value = values.next()?;
     if values.next().is_some() {
         return None;

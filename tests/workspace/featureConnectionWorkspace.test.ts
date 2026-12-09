@@ -1,4 +1,5 @@
 import * as legacySshAlgorithms from '../../src/features/connections/application/legacySshAlgorithms.js';
+import * as tabService from '../../src/features/connections/application/tabService.js';
 
 type LoadSource = (
     file: string,
@@ -102,9 +103,7 @@ export async function runFeatureConnectionWorkspaceChecks(
                 'features/connections/domain/hostAppearance.ts',
             ),
             '../features/connections/application/connectionService': {},
-            '../features/connections/application/tabService': pure(
-                'features/connections/application/tabService.ts',
-            ),
+            '../features/connections/application/tabService': tabService,
             '../features/connections/application/connectionLifecycleService': pure(
                 'features/connections/application/connectionLifecycleService.ts',
             ),
@@ -395,6 +394,39 @@ export async function runFeatureConnectionWorkspaceChecks(
             nativeCancels,
             getNativeAttemptId: () => nativeAttemptId,
         };
+    }
+
+    {
+        const subject = fixture();
+        subject.get().openTab('local');
+        equal(subject.get().terminals.local.length, 1, 'Opening Local Terminal creates one shell');
+        const shell = subject.get().terminals.local[0];
+        equal(subject.get().activeTerminalIds.local, shell.id, 'First local shell is selected');
+        subject.get().openTab('local');
+        equal(subject.get().terminals.local.length, 1, 'Reopening Local Terminal reuses its shell');
+        const shellId = shell.id;
+        shell.tabVisible = false;
+        const contentKey = layout.paneContentKey(layout.termPaneContent(shellId), shellId);
+        subject.get().contentPresentation = {
+            local: {
+                version: pure('features/workspace/domain/contentPresentation.ts')
+                    .CONTENT_PRESENTATION_VERSION,
+                items: { [contentKey]: { hidden: true } },
+            },
+        };
+        subject.get().activeTerminalIds.local = null;
+        subject.get().openTab('local');
+        equal(subject.get().terminals.local.length, 1, 'Hidden local shell inventory is retained');
+        equal(
+            subject.get().terminals.local[0].id,
+            shellId,
+            'Hidden local shell identity is retained',
+        );
+        equal(subject.get().activeTerminalIds.local, null, 'Hidden local shell remains unselected');
+        subject.get().terminals.local = [];
+        subject.get().openTab('local');
+        equal(subject.get().terminals.local.length, 1, 'Empty local workspace opens a new shell');
+        equal(subject.connects.length, 0, 'Local opening requires no SSH connection');
     }
 
     /** Connection metadata and existing PTY readiness may change; workspace identity and selection may not. */
