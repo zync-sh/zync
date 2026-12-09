@@ -177,10 +177,10 @@ jobs:
           releaseDraft: true
           prerelease: false
 
-  # AppImage from ubuntu-22.04 bundles libwayland-* which breaks newer Mesa
-  # (Arch/Manjaro Wayland → EGL_BAD_PARAMETER). Strip, repack, re-sign, refresh latest.json.
+  # Keep the WebKit build's Ubuntu 22.04 baseline: host Wayland/Mesa, but matching
+  # bundled FreeType for COLRv1 emoji. Repack, validate, re-sign, refresh latest.json.
   fix-appimage:
-    name: Fix AppImage Wayland libs
+    name: Fix AppImage runtime libraries
     needs: [create-release, release]
     # Still run if a later matrix leg failed — Linux artifacts are usually already uploaded.
     if: ${{ always() && needs.create-release.result == 'success' && needs.release.result != 'cancelled' }}
@@ -190,6 +190,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install matching font runtime and smoke-test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfreetype6-dev libwebkit2gtk-4.1-dev xvfb
 
       - name: Resolve version
         id: meta
@@ -209,11 +214,16 @@ jobs:
             -p "latest.json" \
             -R "${{ github.repository }}"
 
-      - name: Strip bundled Wayland libs and repack
+      - name: Fix Wayland and font libraries, then repack
         run: |
           chmod +x scripts/ci/fix-appimage-wayland.sh
           scripts/ci/fix-appimage-wayland.sh \
             "/tmp/appimage-fix/zync_${{ steps.meta.outputs.version }}_amd64.AppImage" \
+            "/tmp/appimage-fix/zync_${{ steps.meta.outputs.version }}_amd64.AppImage"
+
+      - name: Verify packaged color emoji rendering
+        run: |
+          bash scripts/ci/test-appimage-fonts.sh \
             "/tmp/appimage-fix/zync_${{ steps.meta.outputs.version }}_amd64.AppImage"
 
       - name: Re-sign AppImage for updater

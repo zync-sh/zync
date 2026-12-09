@@ -21,6 +21,7 @@
         "sourceMap": false
     },
     "include": [
+        "tests/appimagePackaging.test.ts",
         "tests/appearance/**/*.ts",
         "tests/usage/**/*.ts",
         "tests/vault/**/*.ts",
