@@ -911,15 +911,6 @@ impl PtyManager {
         }
         crate::pty_term_env::apply_local_pty_term_env(&mut cmd, env!("CARGO_PKG_VERSION"));
 
-        // Fix for AppImage: Unset LD_LIBRARY_PATH and other vars to prevent
-        // bundled libraries from interfering with system binaries (like git).
-        if cfg!(target_os = "linux") && std::env::var("APPIMAGE").is_ok() {
-            cmd.env_remove("LD_LIBRARY_PATH");
-            cmd.env_remove("APPIMAGE");
-            cmd.env_remove("APPDIR");
-            cmd.env_remove("OWD");
-        }
-
         let child = pair
             .slave
             .spawn_command(cmd)
