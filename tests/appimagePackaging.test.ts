@@ -102,3 +102,58 @@ test('AppImage font packaging refuses a missing license, wrong SONAME or wrong a
         assert.equal(readFileSync(packaged, 'utf8'), 'existing runtime');
     }
 });
+
+test('AppImage repacking resolves file overrides before changing directories and preserves defaults', {
+    skip: process.platform !== 'linux',
+}, (t) => {
+    const work = mkdtempSync(path.join(tmpdir(), 'zync override paths with spaces-'));
+    t.after(() => rmSync(work, { recursive: true, force: true }));
+    const scripts = path.join(work, 'scripts');
+    mkdirSync(scripts);
+    const repacker = path.join(scripts, 'fix-appimage-wayland.sh');
+    writeFileSync(repacker, readFileSync(path.join(root, 'scripts/ci/fix-appimage-wayland.sh')));
+    const library = path.join(work, 'font runtime.so');
+    const copyright = path.join(work, 'font copyright');
+    const capture = path.join(work, 'overrides');
+    writeFileSync(library, 'runtime fixture');
+    writeFileSync(copyright, 'license fixture');
+    writeFileSync(
+        path.join(work, 'input.AppImage'),
+        '#!/usr/bin/env bash\nset -eu\nmkdir -p squashfs-root\n',
+    );
+    writeFileSync(
+        path.join(scripts, 'bundle-appimage-freetype.sh'),
+        '#!/usr/bin/env bash\nset -eu\nprintf "%s\\0" "$@" > "$ZYNC_OVERRIDE_CAPTURE"\n' +
+            'if [[ -n "$2" ]]; then test -f "$2"; fi\n' +
+            'if [[ -n "$3" ]]; then test -f "$3"; fi\n',
+    );
+    writeFileSync(
+        path.join(scripts, 'appimagetool'),
+        '#!/usr/bin/env bash\nset -eu\nprintf "repacked\\n" > "$2"\n',
+        { mode: 0o755 },
+    );
+    const output = path.join(work, 'output.AppImage');
+    for (const overrides of [
+        ['font runtime.so', 'font copyright'],
+        [library, copyright],
+        ['', 'font copyright'],
+        ['font runtime.so', ''],
+        ['', ''],
+        [],
+    ]) {
+        execFileSync('bash', [repacker, 'input.AppImage', output, ...overrides], {
+            cwd: work,
+            env: {
+                ...process.env,
+                PATH: `${scripts}:${process.env.PATH ?? ''}`,
+                ZYNC_OVERRIDE_CAPTURE: capture,
+            },
+        });
+        const forwarded = readFileSync(capture, 'utf8').split('\0').slice(0, -1);
+        assert.deepEqual(forwarded.slice(1), [
+            overrides[0] ? library : '',
+            overrides[1] ? copyright : '',
+        ]);
+        assert.equal(readFileSync(output, 'utf8'), 'repacked\n');
+    }
+});
