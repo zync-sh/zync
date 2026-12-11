@@ -9252,7 +9252,7 @@ dependencies = [
 
 [[package]]
 name = "zync"
-version = "2.41.5"
+version = "2.41.6"
 dependencies = [
  "anyhow",
  "argon2 0.5.3",

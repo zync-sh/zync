@@ -1,4 +1,4 @@
-//! Local PTY process environment for terminal-identity probes.
+//! Local PTY process environment for terminal identity and packaged-app isolation.
 //!
 //! Tools like fastfetch/chafa look at `TERM_PROGRAM`, `WT_SESSION`, `VSCODE_*`.
 //! If Zync was launched from VS Code / Cursor, those leak into the shell and
@@ -43,6 +43,7 @@ pub fn is_foreign_terminal_identity_env(key: &str) -> bool {
         || k.starts_with("CURSOR_")
 }
 
+/// Give child shells Zync's terminal identity without leaking AppImage launch overrides.
 pub fn apply_local_pty_term_env(cmd: &mut CommandBuilder, app_version: &str) {
     for (key, _) in std::env::vars() {
         if is_foreign_terminal_identity_env(&key) {
@@ -53,6 +54,15 @@ pub fn apply_local_pty_term_env(cmd: &mut CommandBuilder, app_version: &str) {
     cmd.env("COLORTERM", LOCAL_PTY_COLORTERM);
     cmd.env("TERM_PROGRAM", LOCAL_PTY_TERM_PROGRAM);
     cmd.env("TERM_PROGRAM_VERSION", app_version);
+
+    // Keep bundled libraries inside the app. In zsh, exported ARGV0 also replaces
+    // every external command's argv[0], including command-not-found helpers.
+    #[cfg(target_os = "linux")]
+    if cmd.get_env("APPIMAGE").is_some() {
+        for key in ["LD_LIBRARY_PATH", "APPIMAGE", "APPDIR", "OWD", "ARGV0"] {
+            cmd.env_remove(key);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -78,5 +88,53 @@ mod tests {
         assert!(!is_foreign_terminal_identity_env("HOME"));
         assert!(!is_foreign_terminal_identity_env("USERPROFILE"));
         assert!(!is_foreign_terminal_identity_env("SHELL"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn appimage_shells_drop_launch_overrides_and_keep_user_environment() {
+        let mut cmd = CommandBuilder::new("/bin/zsh");
+        for key in ["APPIMAGE", "APPDIR", "OWD", "ARGV0", "LD_LIBRARY_PATH"] {
+            cmd.env(key, "/tmp/Zync.AppImage");
+        }
+        cmd.env("PATH", "/usr/local/bin:/usr/bin");
+        cmd.env("SSH_AUTH_SOCK", "/run/user/1000/keyring/ssh");
+
+        apply_local_pty_term_env(&mut cmd, "test");
+
+        for key in ["APPIMAGE", "APPDIR", "OWD", "ARGV0", "LD_LIBRARY_PATH"] {
+            assert!(cmd.get_env(key).is_none(), "leaked {key}");
+        }
+        assert_eq!(
+            cmd.get_env("PATH"),
+            Some(std::ffi::OsStr::new("/usr/local/bin:/usr/bin"))
+        );
+        assert_eq!(
+            cmd.get_env("SSH_AUTH_SOCK"),
+            Some(std::ffi::OsStr::new("/run/user/1000/keyring/ssh"))
+        );
+        assert_eq!(
+            cmd.get_env("TERM"),
+            Some(std::ffi::OsStr::new(LOCAL_PTY_TERM))
+        );
+    }
+
+    #[test]
+    fn unpackaged_shells_keep_custom_library_and_invocation_environment() {
+        let mut cmd = CommandBuilder::new("shell");
+        cmd.env_remove("APPIMAGE");
+        cmd.env("LD_LIBRARY_PATH", "/opt/user-libraries");
+        cmd.env("ARGV0", "custom-command-name");
+
+        apply_local_pty_term_env(&mut cmd, "test");
+
+        assert_eq!(
+            cmd.get_env("LD_LIBRARY_PATH"),
+            Some(std::ffi::OsStr::new("/opt/user-libraries"))
+        );
+        assert_eq!(
+            cmd.get_env("ARGV0"),
+            Some(std::ffi::OsStr::new("custom-command-name"))
+        );
     }
 }

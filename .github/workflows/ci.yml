@@ -40,6 +40,9 @@ jobs:
       - name: Test fixed assessment collector (synthetic commands only)
         run: npm run test:security-collector
 
+      - name: Test AppImage font runtime packaging
+        run: node --test tests/appimagePackaging.test.mjs
+
   vault-crypto-known-answer:
     name: Focused Rust security (${{ matrix.platform }})
     strategy:

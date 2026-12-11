@@ -1,14 +1,26 @@
 #!/usr/bin/env bash
-# Strip bundled libwayland-* from a Tauri AppImage so host Mesa/Wayland work
-# on Arch/Manjaro/Fedora (EGL_BAD_PARAMETER). Re-pack with appimagetool.
+# Keep host Mesa/Wayland and a matching bundled FreeType runtime in a Tauri
+# AppImage. Run on the WebKit build's Ubuntu baseline; re-pack with appimagetool.
 set -euo pipefail
 
-APPIMAGE_PATH="${1:?usage: fix-appimage-wayland.sh <AppImage> [output-path]}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+APPIMAGE_PATH="${1:?usage: fix-appimage-wayland.sh <AppImage> [output-path] [FreeType-library] [copyright]}"
 OUTPUT_PATH="${2:-$APPIMAGE_PATH}"
+FREETYPE_LIBRARY="${3:-}"
+FREETYPE_COPYRIGHT="${4:-}"
 
 if [[ ! -f "$APPIMAGE_PATH" ]]; then
   echo "error: AppImage not found: $APPIMAGE_PATH" >&2
   exit 1
+fi
+
+# Resolve overrides in the caller's directory; empty strings select host defaults.
+if [[ -n "$FREETYPE_LIBRARY" ]]; then
+  FREETYPE_LIBRARY="$(realpath -- "$FREETYPE_LIBRARY")"
+fi
+if [[ -n "$FREETYPE_COPYRIGHT" ]]; then
+  FREETYPE_COPYRIGHT="$(realpath -- "$FREETYPE_COPYRIGHT")"
 fi
 
 WORK="$(mktemp -d)"
@@ -37,6 +49,8 @@ else
   printf '  removed: %s\n' "${WAYLAND_LIBS[@]}"
   rm -f "${WAYLAND_LIBS[@]}"
 fi
+
+bash "$SCRIPT_DIR/bundle-appimage-freetype.sh" "$ROOT" "$FREETYPE_LIBRARY" "$FREETYPE_COPYRIGHT"
 
 # Prefer continuous appimagetool; falls back if already on PATH.
 if ! command -v appimagetool >/dev/null 2>&1; then
