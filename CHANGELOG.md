@@ -4,6 +4,25 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+### Added
+
+- **Post-quantum SSH authentication.** Zync now supports hybrid
+  `ssh-mldsa44-ed25519` and `ssh-mldsa87-p384` keys through `russh` 0.66.2.
+  The SSH server must also accept the selected key algorithm.
+  ([f8d25511](https://github.com/zync-sh/zync/commit/f8d25511))
+
+### Changed
+
+- **SSH authentication errors.** When authentication fails during **Test
+  connection**, Zync now suggests what to check based on whether you used
+  a password, an SSH key, or a local SSH agent. For saved credentials, the
+  guidance follows the credential type.
+  ([712a8679](https://github.com/zync-sh/zync/commit/712a8679))
+- **Toggle switches.** Switches now have a rounder track that uses the theme's
+  accent color when on and a neutral fill when off. The thumb stays centered
+  at fractional display scales, and the click area stays the same size.
+  ([5ed63f87](https://github.com/zync-sh/zync/commit/5ed63f87))
+
 ## [2.41.6] - 2026-12-09
 
 ### Fixed
