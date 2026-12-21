@@ -229,6 +229,35 @@ equal(
     true,
     'Authentication rejection does not claim a specific account exists or is invalid',
 );
+const rejected = 'Connection Failed: Authentication failed';
+for (const [method, kind, hint] of [
+    ['password', 'ssh-password', 'allows password authentication'],
+    ['key', 'ssh-private-key', 'whether the server supports the key algorithm'],
+    ['agent', 'ssh-agent-key', 'SSH agent'],
+] as const) {
+    const summary = connectionFailureSummary(rejected, method);
+    equal(summary.includes(hint), true, 'Authentication guidance matches ' + method);
+    equal(
+        connectionFailureSummary('Authentication rejected', 'vault', kind),
+        summary,
+        'Saved credentials use the same guidance as ' + method,
+    );
+}
+equal(
+    connectionFailureSummary(rejected, 'vault'),
+    connectionFailureSummary(rejected),
+    'Unknown saved credential kinds retain generic guidance',
+);
+equal(
+    connectionFailureSummary(rejected, 'password', 'ssh-private-key'),
+    connectionFailureSummary(rejected, 'password'),
+    'An old vault reference cannot override the active method',
+);
+equal(
+    connectionFailureSummary('SSH verification was rejected', 'key'),
+    connectionFailureSummary('SSH verification was rejected'),
+    'Additional verification failures retain their specific guidance',
+);
 equal(
     connectionFailureSummary('certificate identity rejected'),
     'Could not verify this connection. Review the details below.',

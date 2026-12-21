@@ -2346,7 +2346,11 @@ export function AddConnectionModal({
                                         aria-live="polite"
                                     >
                                         {testStatus === 'error'
-                                            ? connectionFailureSummary(testMessage)
+                                            ? connectionFailureSummary(
+                                                  testMessage,
+                                                  vaultNeedsMaterialize ? 'key' : authMethod,
+                                                  formData.authRef?.itemKind,
+                                              )
                                             : testMessage}
                                     </p>
                                     {testStatus === 'error' && (

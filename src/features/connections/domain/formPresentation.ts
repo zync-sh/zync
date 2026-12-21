@@ -1,3 +1,19 @@
+import type { CredentialItemKind } from './types.js';
+import type { AuthMode } from './validation.js';
+
+const AUTHENTICATION_GUIDANCE = {
+    password:
+        'Authentication failed. Check the remote username and password. Confirm that the server allows password authentication.',
+    key: 'Authentication failed. Check the remote username, public key authorization, and whether the server supports the key algorithm.',
+    agent: 'Authentication failed. Check the remote username and confirm that your SSH agent has an authorized key that the server supports.',
+};
+
+const VAULT_AUTH_METHOD = {
+    'ssh-password': 'password',
+    'ssh-private-key': 'key',
+    'ssh-agent-key': 'agent',
+} as const satisfies Record<CredentialItemKind, Exclude<AuthMode, 'vault'>>;
+
 const FAILURE_COPY = {
     certificateExpired: {
         reason: 'SSH certificate has expired.',
@@ -64,8 +80,19 @@ function recognizedConnectionFailure(message: string): keyof typeof FAILURE_COPY
 }
 
 /** Explain only recognizable failures; preserve the original message separately for diagnostics. */
-export function connectionFailureSummary(message: string): string {
+export function connectionFailureSummary(
+    message: string,
+    authMethod?: AuthMode,
+    vaultKind?: CredentialItemKind,
+): string {
     const kind = recognizedConnectionFailure(message);
+    if (kind === 'authentication') {
+        const method =
+            authMethod === 'vault' ? vaultKind && VAULT_AUTH_METHOD[vaultKind] : authMethod;
+        if (method) {
+            return AUTHENTICATION_GUIDANCE[method];
+        }
+    }
     return kind
         ? FAILURE_COPY[kind].summary
         : 'Could not verify this connection. Review the details below.';
