@@ -57,10 +57,10 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
                 }}
                 className={cn(
                     CONTROL_BASE_CLASSES,
-                    'inline-flex shrink-0 items-center gap-4 text-left',
+                    'group/switch inline-flex shrink-0 cursor-pointer items-center gap-4 text-left',
                     showLabel
                         ? 'w-full justify-between px-4 py-3 hover:bg-app-surface/30'
-                        : 'h-8 p-0',
+                        : 'h-8 min-w-11 justify-center p-0',
                     className,
                 )}
             >
@@ -77,26 +77,31 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
                         )}
                     </span>
                 )}
-                <span
+                {/* A shared coordinate system keeps both shapes centered at fractional UI scales. */}
+                <svg
                     aria-hidden="true"
-                    className={cn(
-                        'relative block h-[var(--zync-switch-height)] w-[var(--zync-switch-width)] shrink-0 rounded-full transition-colors duration-150 motion-reduce:transition-none',
-                        checked
-                            ? 'bg-app-accent'
-                            : 'bg-app-border shadow-[inset_0_0_0_1px_var(--color-app-muted)]',
-                    )}
+                    viewBox="0 0 64 40"
+                    className="block h-[var(--zync-switch-height)] w-[var(--zync-switch-width)] shrink-0"
                 >
-                    {/* Derive the circle from the rendered track, not an independent size/travel token.
-          An inset outline avoids changing the content box between on and off states. */}
-                    <span
+                    <rect
+                        width="64"
+                        height="40"
+                        rx="20"
                         className={cn(
-                            'absolute top-[var(--zync-switch-inset)] bottom-[var(--zync-switch-inset)] aspect-square rounded-full bg-[var(--zync-switch-thumb-color)] shadow-sm transition-[left,translate] duration-150 motion-reduce:transition-none',
+                            'transition-colors duration-150 motion-reduce:transition-none',
                             checked
-                                ? 'left-[calc(100%-var(--zync-switch-inset))] -translate-x-full'
-                                : 'left-[var(--zync-switch-inset)] translate-x-0',
+                                ? 'fill-app-accent group-[:enabled:hover]/switch:fill-app-accent/90'
+                                : 'fill-app-muted/65 group-[:enabled:hover]/switch:fill-app-muted/80',
                         )}
                     />
-                </span>
+                    <circle
+                        cx={checked ? 44 : 20}
+                        cy="20"
+                        r="14"
+                        fill="var(--zync-switch-thumb-color)"
+                        className="origin-center [transform-box:fill-box] transition-[cx,scale] duration-200 ease-out motion-safe:group-[:enabled:active]/switch:scale-90 motion-reduce:transition-none"
+                    />
+                </svg>
             </button>
         );
     },

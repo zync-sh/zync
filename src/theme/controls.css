@@ -16,10 +16,9 @@
     --zync-toolbar-gap: 0.25rem;
     --zync-panel-header-gap: 0.5rem;
     --zync-panel-header-height: 3rem;
-    --zync-switch-width: 2.75rem;
-    --zync-switch-height: 1.5rem;
-    --zync-switch-inset: 0.125rem;
-    --zync-switch-thumb-color: #ffffff;
+    --zync-switch-width: 2.5rem;
+    --zync-switch-height: 1.5625rem;
+    --zync-switch-thumb-color: #ebebeb;
     --zync-popup-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
     --zync-dialog-shadow: 0 16px 48px rgb(0 0 0 / 0.25);
 }

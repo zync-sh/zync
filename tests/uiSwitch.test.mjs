@@ -75,10 +75,6 @@ test('switch motion respects reduced-motion styles in both states', () => {
     for (const checked of [false, true]) {
         const html = render({ checked });
         assert.match(html, /motion-reduce:transition-none/);
-        assert.equal(html.includes('-translate-x-full'), checked);
-        assert.match(html, /aspect-square/);
-        assert.match(html, /bottom-\[var\(--zync-switch-inset\)\]/);
-        assert.doesNotMatch(html, /--zync-switch-thumb\)|--zync-switch-travel/);
     }
 });
 

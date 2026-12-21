@@ -356,9 +356,8 @@ function ControlExamples({ theme }: { theme: 'dark' | 'light' }) {
                             className="flex items-center gap-2"
                             style={
                                 {
-                                    '--zync-switch-width': `${44 * scale}px`,
-                                    '--zync-switch-height': `${24 * scale}px`,
-                                    '--zync-switch-inset': `${2 * scale}px`,
+                                    '--zync-switch-width': `${40 * scale}px`,
+                                    '--zync-switch-height': `${25 * scale}px`,
                                 } as CSSProperties
                             }
                         >
@@ -641,8 +640,12 @@ function runChecks(): string[] {
         );
         check(disabledSwitch.disabled, `${theme}: native disabled switch`);
         check(
-            getComputedStyle(track).width === '44px' && getComputedStyle(track).height === '24px',
+            getComputedStyle(track).width === '40px' && getComputedStyle(track).height === '25px',
             `${theme}: consistent switch geometry`,
+        );
+        check(
+            switchControl.getBoundingClientRect().width >= 44,
+            `${theme}: compact switch retains its click target`,
         );
         for (const fixture of panel.querySelectorAll<HTMLElement>('[data-settings-layout]')) {
             const bounds = fixture.getBoundingClientRect();
@@ -663,8 +666,8 @@ function runChecks(): string[] {
             check(
                 tracks.every(
                     (item) =>
-                        Math.abs(item.getBoundingClientRect().width - 44) < 0.2 &&
-                        Math.abs(item.getBoundingClientRect().height - 24) < 0.2,
+                        Math.abs(item.getBoundingClientRect().width - 40) < 0.2 &&
+                        Math.abs(item.getBoundingClientRect().height - 25) < 0.2,
                 ),
                 `${theme}: grouped switch sizes match at ${bounds.width}px`,
             );
@@ -674,11 +677,11 @@ function runChecks(): string[] {
             );
         }
         for (const fixture of panel.querySelectorAll<HTMLButtonElement>('[data-switch-geometry]')) {
-            const fixtureTrack = fixture.querySelector<HTMLElement>('[aria-hidden="true"]')!;
-            const thumb = fixtureTrack.firstElementChild as HTMLElement;
+            const fixtureTrack = fixture.querySelector('rect')!;
+            const thumb = fixture.querySelector('circle')!;
             const outer = fixtureTrack.getBoundingClientRect();
             const inner = thumb.getBoundingClientRect();
-            const inset = parseFloat(getComputedStyle(thumb).top);
+            const inset = outer.height * 0.15;
             const name = fixture.getAttribute('aria-label');
             check(
                 inner.width > 0 && Math.abs(inner.width - inner.height) < 0.2,
@@ -717,15 +720,24 @@ function runChecks(): string[] {
         input.focus();
         check(document.activeElement === input, `${theme}: input focus`);
         const primary = panel.querySelector<HTMLButtonElement>('[data-primary]')!;
+        const onTrack = panel.querySelector<SVGRectElement>(
+            '[data-switch-geometry][aria-checked="true"] rect',
+        )!;
         const before = getComputedStyle(primary).backgroundColor;
         // Disable transitions while observing a live subtree theme override.
         const previousTransition = primary.style.transition;
+        const trackTransition = onTrack.style.transition;
         try {
             primary.style.transition = 'none';
+            onTrack.style.transition = 'none';
             panel.style.setProperty('--color-app-accent', '#123456');
             check(
                 getComputedStyle(primary).backgroundColor === 'rgb(18, 52, 86)',
                 `${theme}: live scoped theme color`,
+            );
+            check(
+                getComputedStyle(onTrack).fill === 'rgb(18, 52, 86)',
+                `${theme}: enabled switch follows the live accent`,
             );
             panel.style.removeProperty('--color-app-accent');
             check(
@@ -735,6 +747,7 @@ function runChecks(): string[] {
         } finally {
             panel.style.removeProperty('--color-app-accent');
             primary.style.transition = previousTransition;
+            onTrack.style.transition = trackTransition;
         }
     }
     return results;
