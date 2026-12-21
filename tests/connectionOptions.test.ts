@@ -230,6 +230,9 @@ equal(
     'Authentication rejection does not claim a specific account exists or is invalid',
 );
 const rejected = 'Connection Failed: Authentication failed';
+const jumpRejected = 'Connection Failed: Failed to connect to jump host: Authentication failed';
+const jumpGuidance =
+    'Authentication failed on a jump host. Check the username and credential for that host.';
 for (const [method, kind, hint] of [
     ['password', 'ssh-password', 'allows password authentication'],
     ['key', 'ssh-private-key', 'whether the server supports the key algorithm'],
@@ -238,11 +241,25 @@ for (const [method, kind, hint] of [
     const summary = connectionFailureSummary(rejected, method);
     equal(summary.includes(hint), true, 'Authentication guidance matches ' + method);
     equal(
+        connectionFailureSummary(jumpRejected, method),
+        jumpGuidance,
+        'Jump host failure does not suggest the target method ' + method,
+    );
+    equal(
         connectionFailureSummary('Authentication rejected', 'vault', kind),
         summary,
         'Saved credentials use the same guidance as ' + method,
     );
 }
+equal(
+    connectionFailureSummary(
+        'Connection Failed: Failed to connect to jump host: Failed to connect to jump host: Authentication rejected',
+        'vault',
+        'ssh-private-key',
+    ),
+    jumpGuidance,
+    'A nested jump failure does not inherit the target vault credential type',
+);
 equal(
     connectionFailureSummary(rejected, 'vault'),
     connectionFailureSummary(rejected),

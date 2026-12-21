@@ -87,6 +87,10 @@ export function connectionFailureSummary(
 ): string {
     const kind = recognizedConnectionFailure(message);
     if (kind === 'authentication') {
+        // The form's selected credential belongs to the destination, even on a multi-hop route.
+        if (/^(?:Connection Failed:\s*)?Failed to connect to jump host:/i.test(message)) {
+            return 'Authentication failed on a jump host. Check the username and credential for that host.';
+        }
         const method =
             authMethod === 'vault' ? vaultKind && VAULT_AUTH_METHOD[vaultKind] : authMethod;
         if (method) {
