@@ -39,8 +39,15 @@ netdev = { version = "=0.46.3", default-features = false }
 socket2 = { version = "0.6.2", features = ["all"] }
 # Already used transitively; portable no-overwrite publication of recovery snapshots.
 tempfile = "3.24"
-# Use the published package; preserve RSA/compression on the ring backend.
-russh = { version = "=0.65.1", default-features = false, features = ["ring", "flate2", "rsa", "dsa"] }
+# Use russh's algorithm features with ring instead of the default AWS-LC backend.
+# DSA remains available for explicit legacy host-key selection.
+russh = { version = "=0.66.2", default-features = false, features = [
+    "ring", "flate2",
+    "cipher-aes-cbc", "cipher-aes-ctr", "cipher-aes-gcm",
+    "kex-dh", "kex-ecdh", "kex-mlkem", "kex-mlkem-nistp",
+    "key-ecdsa", "key-rsa", "key-dsa", "key-mldsa", "key-encryption",
+    "hash-sha1",
+] }
 portable-pty = "0.8"
 # Keep serial enumeration usable without adding a Linux runtime packaging dependency.
 serialport = { version = "4.10.1", default-features = false }

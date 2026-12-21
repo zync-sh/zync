@@ -1161,9 +1161,10 @@ mod tests {
 
     #[test]
     fn forwarded_signatures_preserve_algorithms_and_encode_valid_agent_responses() {
-        use keys::{signature::Verifier, ssh_encoding::Decode};
+        use keys::signature::Verifier;
         for algorithm in [
             keys::Algorithm::Ed25519,
+            keys::Algorithm::MlDsa44Ed25519,
             keys::Algorithm::Ecdsa {
                 curve: keys::EcdsaCurve::NistP256,
             },
@@ -1180,10 +1181,9 @@ mod tests {
                 let response = super::sign_agent_request(&signing, b"fixture payload").unwrap();
                 assert_eq!(response[0], 14);
                 let mut cursor = &response[1..];
-                let mut encoded = super::read_string(&mut cursor).unwrap();
+                let encoded = super::read_string(&mut cursor).unwrap();
                 assert!(cursor.is_empty());
-                let signature = keys::ssh_key::Signature::decode(&mut encoded).unwrap();
-                assert!(encoded.is_empty());
+                let signature = keys::ssh_key::Signature::try_from(encoded).unwrap();
                 assert_eq!(signature.algorithm(), signing.algorithm());
                 Verifier::verify(key.public_key(), b"fixture payload", &signature).unwrap();
                 assert!(
