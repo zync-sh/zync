@@ -23,6 +23,8 @@
     "include": [
         "tests/appimagePackaging.test.ts",
         "tests/appearance/**/*.ts",
+        "tests/settings/**/*.ts",
+        "tests/settings/**/*.tsx",
         "tests/usage/**/*.ts",
         "tests/vault/**/*.ts",
         "tests/serial/**/*.ts",
