@@ -22,6 +22,15 @@ All notable changes to Zync are documented in this file. The format is based on 
   accent color when on and a neutral fill when off. The thumb stays centered
   at fractional display scales, and the click area stays the same size.
   ([5ed63f87](https://github.com/zync-sh/zync/commit/5ed63f87))
+- **Appearance settings.** Opening Appearance now loads installed themes
+  without requesting the plugin marketplace catalog.
+  ([a1cceba3](https://github.com/zync-sh/zync/commit/a1cceba3))
+
+### Fixed
+
+- **Settings navigation.** Sections now switch immediately. When you
+  switch quickly between sections, your last selection stays active.
+  ([a1cceba3](https://github.com/zync-sh/zync/commit/a1cceba3))
 
 ## [2.41.6] - 2026-12-09
 
