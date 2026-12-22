@@ -856,6 +856,30 @@ async fn encrypted_password_sftp_and_direct_forwarding_remain_compatible() {
     .expect("in-memory SSH/SFTP/forward compatibility check timed out");
 }
 
+/// Authenticate with an OpenSSH hybrid identity over the ordinary SSH transport.
+#[tokio::test]
+async fn hybrid_openssh_key_authenticates_with_default_preferences() {
+    let key = keys::PrivateKey::random(&mut keys::key::safe_rng(), keys::Algorithm::MlDsa44Ed25519)
+        .unwrap();
+    let pem = key.to_openssh(keys::ssh_key::LineEnding::LF).unwrap();
+    tokio::time::timeout(DEADLINE, async {
+        let mut fixture = transport(key.public_key()).await;
+        assert!(SshManager::auth_with_key_data(
+            &mut fixture.client,
+            "fixture",
+            &pem,
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap()
+        .success());
+    })
+    .await
+    .expect("hybrid key authentication timed out");
+}
+
 #[tokio::test]
 async fn encrypted_private_key_authentication_uses_the_production_decoder_and_hash_policy() {
     for algorithm in [

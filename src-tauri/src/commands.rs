@@ -1813,6 +1813,24 @@ pub async fn ssh_forget_key_passphrase(path: String) -> Result<(), String> {
 mod private_key_inspection_tests {
     use super::inspect_private_key_content;
 
+    /// Exercise the same local file inspection used by the SSH key picker.
+    #[test]
+    fn accepts_hybrid_openssh_key_file() {
+        use russh::keys::{key::safe_rng, ssh_key::LineEnding, Algorithm, PrivateKey};
+
+        let key = PrivateKey::random(&mut safe_rng(), Algorithm::MlDsa44Ed25519).unwrap();
+        let file = tempfile::NamedTempFile::new().unwrap();
+        key.write_openssh_file(file.path(), LineEnding::LF).unwrap();
+        let result = super::ssh_inspect_private_key_sync(super::InspectPrivateKeyRequest {
+            path: Some(file.path().to_str().unwrap().to_owned()),
+            content: None,
+            passphrase: None,
+        })
+        .unwrap();
+        assert_eq!(result.status, "valid");
+        assert!(!result.encrypted);
+    }
+
     #[test]
     fn accepts_unencrypted_private_keys_without_a_passphrase() {
         let key = russh::keys::PrivateKey::random(
