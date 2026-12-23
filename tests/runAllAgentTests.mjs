@@ -53,6 +53,7 @@ function normalizeEmittedImports(directory) {
 }
 
 export const browserSuites = {
+    hosts: 'tests/connections/hostSidebar.browser.test.ts',
     settings: 'tests/settings/navigation.browser.test.ts',
     terminal: 'tests/terminal/rendererSplit.browser.test.ts',
     ai: 'tests/ai/conversationPerformance.browser.test.ts',
@@ -108,6 +109,7 @@ export const tests = [
     'tests/uiSurfaces.test.mjs',
     'tests/uiLayoutPrimitives.test.mjs',
     'tests/sidebarControls.test.mjs',
+    'tests/connections/hostRows.test.ts',
     'tests/uiSwitch.test.mjs',
     'tests/settingsNavigation.test.mjs',
     'tests/settingsOrganization.test.mjs',
@@ -325,7 +327,7 @@ export function runAgentTests(arguments_ = process.argv.slice(2), spawn = spawnS
         (testArguments.length > 0 && !browserRun)
     ) {
         console.error(
-            'Usage: node tests/runAllAgentTests.mjs [ai [--browser] | files [--browser [browser flags]] | ghost | terminal [--browser] | settings --browser | vnc --browser | registered-suite-source]',
+            'Usage: node tests/runAllAgentTests.mjs [ai [--browser] | files [--browser [browser flags]] | ghost | terminal [--browser] | settings --browser | hosts --browser | vnc --browser | registered-suite-source]',
         );
         return 1;
     }

@@ -46,12 +46,10 @@ import { Tooltip } from '../ui/Tooltip';
 import { FEATURE_META, type FeatureId } from './featureMeta';
 import { useWorkspaceSidebar } from './navigation/WorkspaceSidebarContext';
 import { buildTree } from './sidebar/buildTree';
-import { ConnectedHostsGroup } from './sidebar/ConnectedHostsGroup';
-import { ConnectionItem } from './sidebar/ConnectionItem';
 import { FolderFormModal } from './sidebar/FolderFormModal';
-import { FolderItem } from './sidebar/FolderItem';
+import { type FolderActions } from './sidebar/FolderItem';
+import { HostList } from './sidebar/HostList';
 import { PluginsSidebar } from './sidebar/PluginsSidebar';
-import { RemoteHostItem } from './sidebar/RemoteHostItem';
 import { SidebarActionButton } from './sidebar/SidebarActionButton';
 import { SidebarChrome, SidebarContent } from './sidebar/SidebarChrome';
 import { SidebarSection } from './sidebar/SidebarSection';
@@ -259,43 +257,9 @@ export function Sidebar({ className }: { className?: string }) {
         };
     }, []);
 
-    // Live sessions live in a virtual "Connected" folder at the top of All Hosts
-    // (not a second sidebar section) — exclude them from the rest of the tree.
-    //
-    // Only `connected` moves here — not `connecting`. Moving on the optimistic
-    // connecting update reorders the list under a still-in-progress click/dblclick,
-    // so the next click lands on the neighbor and opens/connects that host too.
-    const isLiveConnection = useCallback((c: Connection) => c.status === 'connected', []);
-
-    const connectedListHosts = useMemo(() => {
-        const normalizedSearch = searchTerm.toLowerCase();
-        const live = catalogLocalConnections.filter((c: Connection) => {
-            if (!isLiveConnection(c)) {
-                return false;
-            }
-            if (!searchTerm) {
-                return true;
-            }
-            return (
-                (c.name ?? c.host ?? '').toLowerCase().includes(normalizedSearch) ||
-                Boolean(c.tags?.some((t) => t.toLowerCase().includes(normalizedSearch)))
-            );
-        });
-        return [...live].sort((a, b) =>
-            (a.name || a.host || '').localeCompare(b.name || b.host || '', undefined, {
-                sensitivity: 'base',
-            }),
-        );
-    }, [catalogLocalConnections, isLiveConnection, searchTerm]);
-
-    const treeConnections = useMemo(() => {
-        return catalogLocalConnections.filter((c: Connection) => !isLiveConnection(c));
-    }, [catalogLocalConnections, isLiveConnection]);
-
-    // Build Recursive Tree (search already applied in catalog; re-apply for tree safety)
-    const treeRoot = useMemo(
-        () => buildTree(treeConnections, folders, searchTerm),
-        [treeConnections, folders, searchTerm],
+    const { root: treeRoot, connected: connectedListHosts } = useMemo(
+        () => buildTree(catalogLocalConnections, folders, searchTerm),
+        [catalogLocalConnections, folders, searchTerm],
     );
 
     const toggleExpandedFolder = useAppStore((state) => state.toggleExpandedFolder);
@@ -303,13 +267,6 @@ export function Sidebar({ className }: { className?: string }) {
     const expandedFolders = useMemo(
         () => new Set(settings.expandedFolders),
         [settings.expandedFolders],
-    );
-
-    const toggleFolder = useCallback(
-        (folderPath: string) => {
-            toggleExpandedFolder(folderPath);
-        },
-        [toggleExpandedFolder],
     );
 
     const handleAllHostsDrop = useCallback(
@@ -613,6 +570,7 @@ export function Sidebar({ className }: { className?: string }) {
         () => ({
             onEdit: openEditConnection,
             onOpenContextMenu: openConnectionContextMenu,
+            /** Resolve badges from the shared catalog without another inventory request. */
             getLocations: (conn: Connection) => locationsByLogicalId.get(connectionLogicalId(conn)),
         }),
         [locationsByLogicalId, openEditConnection, openConnectionContextMenu],
@@ -820,12 +778,20 @@ export function Sidebar({ className }: { className?: string }) {
         ],
     );
 
-    const allHostsContent = useMemo(() => {
-        const showEmpty =
-            remoteOnlyEntries.length === 0 &&
-            treeRoot.connections.length === 0 &&
-            Object.keys(treeRoot.children).length === 0;
+    const folderActions = useMemo<FolderActions>(
+        () => ({
+            toggleFolder: toggleExpandedFolder,
+            updateConnectionFolder,
+            onDeleteFolder: setDeletingFolder,
+            onRenameFolder: handleRenameFolder,
+            onMoveFolder: renameFolder,
+            /** Preserve the folder path when its row scrolls out of view. */
+            onOpenContextMenu: (folderPath, x, y) => setFolderContextMenu({ folderPath, x, y }),
+        }),
+        [toggleExpandedFolder, updateConnectionFolder, handleRenameFolder, renameFolder],
+    );
 
+    const allHostsContent = useMemo(() => {
         return (
             <div
                 className={cn(
@@ -851,63 +817,20 @@ export function Sidebar({ className }: { className?: string }) {
                     )}
                 </div>
 
-                {/* Size containment keeps the section's minimum independent of its host count. */}
-                <div
-                    className="flex-1 min-h-20 [contain:size] overflow-y-auto scrollbar-hide space-y-0.5 p-2 pt-2"
+                <HostList
+                    root={treeRoot}
+                    connected={connectedListHosts}
+                    remote={remoteOnlyEntries}
+                    expandedFolders={expandedFolders}
+                    compactMode={compactMode}
+                    connectionActions={connectionItemProps}
+                    folderActions={folderActions}
+                    materializingIds={materializingIds}
+                    onKeepOnDevice={handleKeepOnDevice}
+                    onKeepAndConnect={handleKeepAndConnect}
                     onDragOver={handleAllHostsDragOver}
                     onDrop={handleAllHostsDrop}
-                >
-                    {/* Virtual folder — live sessions only (no duplicate Active section) */}
-                    <ConnectedHostsGroup
-                        connections={connectedListHosts}
-                        compactMode={compactMode}
-                        connectionItemProps={connectionItemProps}
-                    />
-
-                    {Object.keys(treeRoot.children)
-                        .sort()
-                        .map((key) => (
-                            <FolderItem
-                                key={key}
-                                node={treeRoot.children[key]}
-                                isCollapsed={false}
-                                compactMode={compactMode}
-                                expandedFolders={expandedFolders}
-                                toggleFolder={toggleFolder}
-                                updateConnectionFolder={updateConnectionFolder}
-                                onDeleteFolder={(f) => setDeletingFolder(f)}
-                                onRenameFolder={handleRenameFolder}
-                                onMoveFolder={renameFolder}
-                                onOpenContextMenu={(folderPath, x, y) =>
-                                    setFolderContextMenu({ folderPath, x, y })
-                                }
-                                connectionItemProps={connectionItemProps}
-                            />
-                        ))}
-                    {treeRoot.connections.map((conn) => (
-                        <ConnectionItem
-                            key={conn.id}
-                            conn={conn}
-                            isCollapsed={false}
-                            locations={connectionItemProps.getLocations?.(conn)}
-                            onEdit={connectionItemProps.onEdit}
-                            onOpenContextMenu={connectionItemProps.onOpenContextMenu}
-                        />
-                    ))}
-
-                    {/* Provider-only hosts in the same list (chips show provider). */}
-                    {remoteOnlyEntries.map((entry) => (
-                        <RemoteHostItem
-                            key={`remote-${entry.logicalId}`}
-                            entry={entry}
-                            compactMode={compactMode}
-                            isMaterializing={materializingIds.has(entry.logicalId)}
-                            onKeepOnDevice={handleKeepOnDevice}
-                            onKeepAndConnect={handleKeepAndConnect}
-                        />
-                    ))}
-
-                    {showEmpty && connectedListHosts.length === 0 && (
+                    empty={
                         <div className="flex flex-col items-start gap-1.5 px-2 py-5">
                             <p className="text-[13px] font-medium text-app-muted/85">
                                 {emptyListMessage.title}
@@ -933,8 +856,8 @@ export function Sidebar({ className }: { className?: string }) {
                                 </button>
                             )}
                         </div>
-                    )}
-                </div>
+                    }
+                />
             </div>
         );
     }, [
@@ -948,18 +871,14 @@ export function Sidebar({ className }: { className?: string }) {
         handleAllHostsDrop,
         handleKeepAndConnect,
         handleKeepOnDevice,
-        handleRenameFolder,
+        folderActions,
         hasAnyHosts,
         inventoryHint,
         inventoryStatus,
         materializingIds,
         openConnectionModal,
         remoteOnlyEntries,
-        renameFolder,
-        toggleFolder,
-        treeRoot.children,
-        treeRoot.connections,
-        updateConnectionFolder,
+        treeRoot,
     ]);
 
     const initialConnectionId =

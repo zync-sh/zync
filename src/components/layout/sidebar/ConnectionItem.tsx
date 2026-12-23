@@ -22,6 +22,7 @@ interface ConnectionItemComponentProps {
     locations?: HostLocationTag[];
 }
 
+/** Render one saved host and track tab membership only for the live session badge. */
 export const ConnectionItem = memo(function ConnectionItem({
     conn,
     isCollapsed,
@@ -31,7 +32,10 @@ export const ConnectionItem = memo(function ConnectionItem({
 }: ConnectionItemComponentProps) {
     // Selective subscriptions — only re-render when relevant values change
     const isActive = useAppStore((state) => state.activeConnectionId === conn.id);
-    const hasTab = useAppStore((state) => state.tabs.some((t: Tab) => t.connectionId === conn.id));
+    const hasTab = useAppStore(
+        (state) =>
+            conn.status === 'connected' && state.tabs.some((t: Tab) => t.connectionId === conn.id),
+    );
     const compactMode = useAppStore((state) => state.settings.compactMode);
     const { primary, secondary, ariaLabel } = useConnectionDisplayLabels(conn);
 
