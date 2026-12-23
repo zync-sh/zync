@@ -186,6 +186,7 @@ export function PaneDivider({
         };
     }, [stopDrag, finishWheel]);
 
+    /** Keep live input ahead of React previews and skip repeated pointer positions at a limit. */
     const changeRatio = useCallback((ratio: number) => {
         if (!Number.isFinite(ratio)) {
             return;
@@ -194,6 +195,9 @@ export function PaneDivider({
             boundsRef.current.minRatio,
             Math.min(boundsRef.current.maxRatio, ratio),
         );
+        if (dragging.current && bounded === firstRatioRef.current) {
+            return;
+        }
         // Wheel/key events may arrive before the coalesced preview render.
         firstRatioRef.current = bounded;
         onDragRef.current(bounded);
@@ -239,6 +243,7 @@ export function PaneDivider({
         return () => node.removeEventListener('wheel', onWheel);
     }, [direction, finishWheel, changeRatio]);
 
+    /** Track displacement from the grab point so the wide hit area never shifts the divider. */
     const onPointerDown = useCallback(
         (event: ReactPointerEvent<HTMLDivElement>) => {
             if (event.button !== 0 || !event.isPrimary) {
@@ -272,7 +277,13 @@ export function PaneDivider({
             dragHold.current = beginPaneDividerDrag();
             const vertical = direction === 'vertical';
             const startSize = vertical ? frame.clientHeight : frame.clientWidth;
-            const startRect = frame.getBoundingClientRect();
+            const startRatio = interactionOrigin.current;
+            const startPosition =
+                (vertical ? event.clientY : event.clientX) ??
+                (vertical
+                    ? frame.getBoundingClientRect().top
+                    : frame.getBoundingClientRect().left) +
+                    startRatio * startSize;
 
             /** Preview the owning pointer's ratio within the captured frame bounds. */
             const onMove = (move: globalThis.PointerEvent) => {
@@ -281,9 +292,7 @@ export function PaneDivider({
                 }
                 move.preventDefault();
                 const pos = vertical ? move.clientY : move.clientX;
-                const origin = vertical ? startRect.top : startRect.left;
-                const ratio = (pos - origin) / startSize;
-                changeRatio(ratio);
+                changeRatio(startRatio + (pos - startPosition) / startSize);
             };
             /** Commit the resize only when its owning pointer is released. */
             const onUp = (up: globalThis.PointerEvent) => {
