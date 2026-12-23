@@ -29,6 +29,10 @@ All notable changes to Zync are documented in this file. The format is based on 
   faster. Zync keeps the focused host and any host you're dragging available
   as you scroll.
   ([5bcb0a64](https://github.com/zync-sh/zync/commit/5bcb0a64))
+- **Command palette.** The palette opens faster and responds more quickly
+  as you type, even with thousands of saved connections. You can still use
+  the keyboard to navigate all matching hosts.
+  ([5511e36e](https://github.com/zync-sh/zync/commit/5511e36e))
 
 ### Fixed
 
