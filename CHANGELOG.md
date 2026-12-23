@@ -37,6 +37,10 @@ All notable changes to Zync are documented in this file. The format is based on 
   take less work when several sessions are open. Inactive terminals skip
   unnecessary updates, and tab bars reuse their lists of visible tabs.
   ([6dcec2af](https://github.com/zync-sh/zync/commit/6dcec2af))
+- **Connection and Vault dialogs.** Adding or editing a host is more responsive
+  with large host lists. The Vault assignment dialog opens faster, and you can
+  tab through it without Zync checking the layout of every host row.
+  ([51dbbd9f](https://github.com/zync-sh/zync/commit/51dbbd9f))
 
 ### Fixed
 
