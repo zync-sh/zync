@@ -1,7 +1,7 @@
 import { Command, defaultFilter } from 'cmdk';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, ChevronDown, Search } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '../../lib/utils';
 import { CONTROL_BASE_CLASSES, CONTROL_LABEL_CLASSES } from './controlStyles';
@@ -140,7 +140,10 @@ export function Select({
         openUpward: false,
     });
 
-    const selectedOption = options.find((opt) => opt.value === value);
+    const selectedOption = useMemo(
+        () => options.find((opt) => opt.value === value),
+        [options, value],
+    );
 
     useLayoutEffect(() => {
         if (!(isOpen && portal && triggerRef.current)) {
@@ -223,7 +226,7 @@ export function Select({
         return undefined;
     }, [isOpen, portal, dropdownId]);
 
-    const dropdownContent = (
+    const dropdownContent = isOpen && (
         <motion.div
             id={dropdownId}
             data-zync-select-open="true"
@@ -423,10 +426,10 @@ export function Select({
 
             {portal ? (
                 <ZPortal>
-                    <AnimatePresence mode="wait">{isOpen && dropdownContent}</AnimatePresence>
+                    <AnimatePresence mode="wait">{dropdownContent}</AnimatePresence>
                 </ZPortal>
             ) : (
-                <AnimatePresence mode="wait">{isOpen && dropdownContent}</AnimatePresence>
+                <AnimatePresence mode="wait">{dropdownContent}</AnimatePresence>
             )}
         </div>
     );

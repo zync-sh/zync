@@ -16,6 +16,7 @@ import type { VncProfile } from '../../src/features/vnc/domain/profile';
 import { openVncProfileEditor } from '../../src/features/vnc/ui/VncProfileManager';
 import { useAppStore } from '../../src/store/useAppStore';
 import type { VaultItem } from '../../src/vault/ipc';
+import { ModalWorkFixture, prepareModalWork } from './modalWork.browser';
 import '../../src/index.css';
 import '../uiOverlays.browser.css';
 
@@ -649,4 +650,10 @@ function Fixture() {
 }
 
 document.body.dataset.overlayGalleryTheme = 'dark';
-createRoot(document.getElementById('root')!).render(<Fixture />);
+const measureWork = new URLSearchParams(location.search).has('measureWork');
+if (measureWork) {
+    prepareModalWork();
+}
+createRoot(document.getElementById('root')!).render(
+    measureWork ? <ModalWorkFixture /> : <Fixture />,
+);

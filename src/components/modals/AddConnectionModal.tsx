@@ -6,7 +6,6 @@ import {
     ChevronDown,
     ChevronRight,
     FileText,
-    Forward,
     KeyRound,
     Laptop,
     Loader2,
@@ -37,7 +36,6 @@ import {
     buildConnectionSavePayload,
     buildConnectionTestPayload,
     canSaveInspectedPrivateKey,
-    connectionHasForwardableKey,
     getCredentialHealthChecks,
     SELF_AGENT_FORWARDING_KEY,
     shouldAutoConnectOnOpenTab,
@@ -45,10 +43,7 @@ import {
 } from '../../features/connections/domain';
 import { connectionFailureSummary } from '../../features/connections/domain/formPresentation';
 import { connectionTestDependencies } from '../../features/connections/domain/formTransforms';
-import {
-    isSameHostAppearanceTarget,
-    resolveHostIcon,
-} from '../../features/connections/domain/hostAppearance';
+import { isSameHostAppearanceTarget } from '../../features/connections/domain/hostAppearance';
 import type { SshAlgorithmSelection } from '../../features/connections/domain/sshAlgorithmSelection';
 import {
     type ConnectionConfigPayload,
@@ -72,7 +67,7 @@ import { openSerialProfileEditor } from '../../features/serial/ui/SerialProfileM
 import { openVncProfileEditor } from '../../features/vnc/ui/VncProfileManager';
 import { cn } from '../../lib/utils';
 import { Connection, useAppStore } from '../../store/useAppStore';
-import { getSshVaultItemKind, PASSWORD_CREDENTIAL_KIND } from '../../vault/credentialTypes';
+import { PASSWORD_CREDENTIAL_KIND } from '../../vault/credentialTypes';
 import { useVaultStore } from '../../vault/useVaultStore';
 import { isVaultInUseError, VAULT_IN_USE_USER_MESSAGE } from '../../vault/vaultLoading';
 import { isVaultAccessError } from '../../vault/vaultUnlockPrompt';
@@ -84,7 +79,6 @@ import { SshAgentHelp } from '../connections/SshAgentHelp';
 import { SshAgentPanel } from '../connections/SshAgentPanel';
 import { SshAlgorithmsDialog } from '../connections/SshAlgorithmsDialog';
 import { useHostNetworkPreference } from '../connections/useHostNetworkPreference';
-import { OSIcon } from '../icons/OSIcon';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
@@ -94,6 +88,7 @@ import { Toolbar } from '../ui/Toolbar';
 import { HostAppearanceFields } from './HostAppearanceFields';
 import { useAutoVault } from './useAutoVault';
 import { useConnectionForm } from './useConnectionForm';
+import { useCredentialOptions, useRoutingOptions } from './useConnectionOptions';
 import { type PrivateKeyInspectionState, usePrivateKeyInspection } from './usePrivateKeyInspection';
 
 const ImportSshModal = lazy(async () => {
@@ -230,6 +225,7 @@ export function AddConnectionModal({
         setSubmitAttempted,
         allowDuplicateEndpoint,
         setAllowDuplicateEndpoint,
+        editingConnection,
         activeEditingConnectionId,
         validation,
         visibleHostError,
@@ -269,7 +265,7 @@ export function AddConnectionModal({
         authMethod,
         keyInputMode,
         vaultInputMode,
-        activeEditingConnectionId,
+        editingConnection,
         validationOk: validation.ok,
         materializeLocalKeyToVault: authMethod === 'key' && keyPassphraseRetention === 'vault',
         materializePasswordToVault: authMethod === 'password' && passwordStorage === 'vault',
@@ -306,13 +302,9 @@ export function AddConnectionModal({
         };
     }, [isOpen, authMethod, refreshAgentKeys]);
 
-    const sshVaultItems = useMemo(
-        () =>
-            vaultItems.flatMap((item) => {
-                const kind = getSshVaultItemKind(item.kind);
-                return kind ? [{ ...item, kind }] : [];
-            }),
-        [vaultItems],
+    const { options: credentialOptions, selected: selectedCredential } = useCredentialOptions(
+        authMethod === 'vault' && vaultInputMode === 'existing' ? vaultItems : undefined,
+        formData.authRef?.itemId,
     );
 
     const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
@@ -413,25 +405,18 @@ export function AddConnectionModal({
         authMethod === 'key' ||
         (authMethod === 'vault' &&
             (vaultNeedsMaterialize || formData.authRef?.itemKind === 'ssh-private-key'));
-    const forwardableConnections = useMemo(
-        () =>
-            connections.filter(
-                (connection) =>
-                    connection.id !== activeEditingConnectionId &&
-                    connectionHasForwardableKey(connection),
-            ),
-        [activeEditingConnectionId, connections],
-    );
+    const { jumpName, jumpOptions, forwardingOptions, selectedKeyAvailable, hasForwardableKeys } =
+        useRoutingOptions({
+            connections,
+            editingId: activeEditingConnectionId,
+            expanded: isOpen && isAdvancedOpen,
+            jumpId: formData.jumpServerId,
+            forwardingId: formData.agentForwardingKeyConnectionId,
+            selfCanForwardKey,
+        });
     const needsForwardingKeyPick =
         formData.agentForwardingKeyConnectionId === PICK_AGENT_FORWARDING_KEY;
-    const selectedForwardingKeyAvailable =
-        !formData.agentForwardingKeyConnectionId ||
-        needsForwardingKeyPick ||
-        (formData.agentForwardingKeyConnectionId === SELF_AGENT_FORWARDING_KEY
-            ? selfCanForwardKey
-            : forwardableConnections.some(
-                  (connection) => connection.id === formData.agentForwardingKeyConnectionId,
-              ));
+    const selectedForwardingKeyAvailable = needsForwardingKeyPick || selectedKeyAvailable;
 
     const localKeySource =
         authMethod === 'key'
@@ -511,7 +496,6 @@ export function AddConnectionModal({
         }));
     }, [
         formData.agentForwardingKeyConnectionId,
-        forwardableConnections,
         needsForwardingKeyPick,
         selectedForwardingKeyAvailable,
         setFormData,
@@ -610,10 +594,9 @@ export function AddConnectionModal({
         keyInspectionReady &&
         selectedForwardingKeyAvailable &&
         !needsForwardingKeyPick;
-    const savedAppearanceHost = connections.find((host) => host.id === activeEditingConnectionId);
     const detectedOs =
-        savedAppearanceHost && isSameHostAppearanceTarget(savedAppearanceHost, formData)
-            ? savedAppearanceHost.detectedOs
+        editingConnection && isSameHostAppearanceTarget(editingConnection, formData)
+            ? editingConnection.detectedOs
             : undefined;
 
     const needsVaultUnlock =
@@ -1700,7 +1683,7 @@ export function AddConnectionModal({
 
                                         {vaultInputMode === 'existing' ? (
                                             <div className="space-y-2">
-                                                {sshVaultItems.length === 0 ? (
+                                                {credentialOptions.length === 0 ? (
                                                     vaultStatus?.status === 'locked' ? (
                                                         <div className="space-y-2 rounded-lg border border-app-border bg-app-bg/50 px-3 py-2.5">
                                                             <p className="text-xs text-app-muted">
@@ -1730,8 +1713,8 @@ export function AddConnectionModal({
                                                         label="Vault credential"
                                                         value={formData.authRef?.itemId || ''}
                                                         onChange={(val) => {
-                                                            const item = sshVaultItems.find(
-                                                                (i) => i.id === val,
+                                                            const item = credentialOptions.find(
+                                                                (i) => i.value === val,
                                                             );
                                                             if (!item) {
                                                                 return;
@@ -1754,26 +1737,13 @@ export function AddConnectionModal({
                                                                 authRef: {
                                                                     vaultId,
                                                                     credentialId: item.logicalId,
-                                                                    itemId: item.id,
+                                                                    itemId: item.value,
                                                                     itemKind: item.kind,
                                                                     purpose: 'ssh-auth',
                                                                 },
                                                             });
                                                         }}
-                                                        options={sshVaultItems.map((item) => ({
-                                                            value: item.id,
-                                                            label: item.label,
-                                                            description:
-                                                                item.kind ===
-                                                                PASSWORD_CREDENTIAL_KIND
-                                                                    ? 'Password'
-                                                                    : 'SSH key',
-                                                            icon: (
-                                                                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-app-surface border border-app-border text-app-muted">
-                                                                    <Shield className="w-3 h-3" />
-                                                                </div>
-                                                            ),
-                                                        }))}
+                                                        options={credentialOptions}
                                                         placeholder="Select a vault credential…"
                                                         portal
                                                     />
@@ -1871,8 +1841,7 @@ export function AddConnectionModal({
 
                                 {authMethod === 'vault' &&
                                     vaultInputMode === 'existing' &&
-                                    vaultItems.find((item) => item.id === formData.authRef?.itemId)
-                                        ?.hasSshCertificateField &&
+                                    selectedCredential?.hasSshCertificateField &&
                                     !formData.certificatePath && (
                                         <p className="text-xs text-app-muted">
                                             Using the SSH certificate stored with this Vault key.
@@ -2117,7 +2086,7 @@ export function AddConnectionModal({
                                         <p className="mt-1 text-xs text-app-muted">
                                             {[
                                                 formData.jumpServerId
-                                                    ? `Via ${connections.find((c) => c.id === formData.jumpServerId)?.name || 'jump host'}`
+                                                    ? `Via ${jumpName || 'jump host'}`
                                                     : 'Direct connection',
                                                 ...(!formData.jumpServerId
                                                     ? [
@@ -2173,35 +2142,7 @@ export function AddConnectionModal({
                                                     })
                                                 }
                                                 portal
-                                                options={[
-                                                    {
-                                                        value: '',
-                                                        label: 'None (Direct Connection)',
-                                                        icon: (
-                                                            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-app-surface border border-app-border opacity-60">
-                                                                <Laptop className="w-3.5 h-3.5" />
-                                                            </div>
-                                                        ),
-                                                    },
-                                                    ...connections
-                                                        .filter(
-                                                            (c) =>
-                                                                c.id !== activeEditingConnectionId,
-                                                        )
-                                                        .map((c) => ({
-                                                            value: c.id,
-                                                            label: c.name || c.host,
-                                                            description: `${c.username}@${c.host}`,
-                                                            icon: (
-                                                                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-app-surface border border-app-border">
-                                                                    <OSIcon
-                                                                        icon={resolveHostIcon(c)}
-                                                                        className="w-3.5 h-3.5"
-                                                                    />
-                                                                </div>
-                                                            ),
-                                                        })),
-                                                ]}
+                                                options={jumpOptions}
                                                 placeholder="Select a Jump Server..."
                                             />
                                             <p className="text-[10px] text-app-muted/70 mt-1 pl-1">
@@ -2225,8 +2166,7 @@ export function AddConnectionModal({
                                                         formData.agentForwardingKeyConnectionId,
                                                     )}
                                                     disabled={
-                                                        !selfCanForwardKey &&
-                                                        forwardableConnections.length === 0
+                                                        !selfCanForwardKey && !hasForwardableKeys
                                                     }
                                                     onCheckedChange={(enabled) =>
                                                         setFormData((previous) => ({
@@ -2258,37 +2198,7 @@ export function AddConnectionModal({
                                                             }))
                                                         }
                                                         portal
-                                                        options={[
-                                                            ...(selfCanForwardKey
-                                                                ? [
-                                                                      {
-                                                                          value: SELF_AGENT_FORWARDING_KEY,
-                                                                          label: "This connection's authentication key",
-                                                                          description:
-                                                                              'Use the private key selected above.',
-                                                                          icon: (
-                                                                              <div className="flex h-6 w-6 items-center justify-center rounded-md border border-app-border bg-app-surface">
-                                                                                  <KeyRound className="h-3.5 w-3.5" />
-                                                                              </div>
-                                                                          ),
-                                                                      },
-                                                                  ]
-                                                                : []),
-                                                            ...forwardableConnections.map(
-                                                                (connection) => ({
-                                                                    value: connection.id,
-                                                                    label:
-                                                                        connection.name ||
-                                                                        connection.host,
-                                                                    description: `${connection.username}@${connection.host}`,
-                                                                    icon: (
-                                                                        <div className="flex h-6 w-6 items-center justify-center rounded-md border border-app-border bg-app-surface">
-                                                                            <Forward className="h-3.5 w-3.5" />
-                                                                        </div>
-                                                                    ),
-                                                                }),
-                                                            ),
-                                                        ]}
+                                                        options={forwardingOptions}
                                                         placeholder="Select one private key..."
                                                     />
                                                     <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-amber-400/90">
@@ -2301,13 +2211,12 @@ export function AddConnectionModal({
                                                     </p>
                                                 </div>
                                             )}
-                                            {!selfCanForwardKey &&
-                                                forwardableConnections.length === 0 && (
-                                                    <p className="px-4 pb-2 text-[10px] leading-relaxed text-app-muted">
-                                                        Save a private-key connection first, or
-                                                        choose private-key authentication above.
-                                                    </p>
-                                                )}
+                                            {!selfCanForwardKey && !hasForwardableKeys && (
+                                                <p className="px-4 pb-2 text-[10px] leading-relaxed text-app-muted">
+                                                    Save a private-key connection first, or choose
+                                                    private-key authentication above.
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
                                 )}

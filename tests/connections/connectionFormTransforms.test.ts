@@ -5,6 +5,7 @@ import {
     buildConnectionSavePayload,
     buildConnectionTestPayload,
     canSaveInspectedPrivateKey,
+    connectionTestDependencies,
     SELF_AGENT_FORWARDING_KEY,
 } from '../../src/features/connections/domain/formTransforms.js';
 import type { Connection } from '../../src/features/connections/domain/types.js';
@@ -19,6 +20,19 @@ function runTest(name: string, fn: () => void) {
         throw error;
     }
 }
+
+runTest('returning to a direct connection clears stale jump and forwarding dependencies', () => {
+    const routed = connectionTestDependencies([], {
+        jumpServerId: 'missing-jump',
+        agentForwardingKeyConnectionId: 'missing-key',
+    });
+    assert.equal(routed.length, 2);
+    const direct = connectionTestDependencies([], {}, routed);
+    assert.deepEqual(direct, []);
+    const self = { agentForwardingKeyConnectionId: SELF_AGENT_FORWARDING_KEY };
+    assert.equal(connectionTestDependencies([], self, direct), direct);
+    assert.deepEqual(connectionTestDependencies([], self, routed), []);
+});
 
 runTest('buildConnectionSavePayload keeps existing edit status', () => {
     const formData = {

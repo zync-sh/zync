@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { syncCredentialAssignments } from '../../../../../features/connections/domain';
 import type { Connection, Folder } from '../../../../../features/connections/domain/types';
@@ -18,6 +18,7 @@ interface UseAssignCredentialModalOptions {
     onPromptDisconnect: (affectedIds: string[], actionLabel: string) => Promise<void>;
 }
 
+/** Resolve the active credential and filter assignable hosts only while the dialog is open. */
 export function useAssignCredentialModal({
     items,
     connections,
@@ -32,21 +33,26 @@ export function useAssignCredentialModal({
     const [selectedConnectionIds, setSelectedConnectionIds] = useState<string[]>([]);
     const [isAssigning, setIsAssigning] = useState(false);
 
-    const item = useMemo(() => items.find((i) => i.id === itemId) ?? null, [items, itemId]);
+    const item = useMemo(
+        () => (itemId ? (items.find((i) => i.id === itemId) ?? null) : null),
+        [items, itemId],
+    );
+    const isOpen = Boolean(itemId);
 
     const filteredConnections = useMemo(() => {
-        const q = search.trim().toLowerCase();
-        const assignable = connections.filter((c) => c.id !== 'local');
-        if (!q) {
-            return assignable;
+        if (!isOpen) {
+            return [];
         }
-        return assignable.filter(
+        const q = search.trim().toLowerCase();
+        return connections.filter(
             (c) =>
-                c.name.toLowerCase().includes(q) ||
-                c.host.toLowerCase().includes(q) ||
-                c.username.toLowerCase().includes(q),
+                c.id !== 'local' &&
+                (!q ||
+                    c.name.toLowerCase().includes(q) ||
+                    c.host.toLowerCase().includes(q) ||
+                    c.username.toLowerCase().includes(q)),
         );
-    }, [connections, search]);
+    }, [connections, isOpen, search]);
 
     const getConnectionIdsForCredential = (target: { id: string; logicalId: string }) =>
         connections
@@ -77,13 +83,14 @@ export function useAssignCredentialModal({
         setSelectedConnectionIds([]);
     };
 
-    const toggleConnection = (connectionId: string) => {
+    /** Keep the toggle handler stable so changing one assignment leaves other rows alone. */
+    const toggleConnection = useCallback((connectionId: string) => {
         setSelectedConnectionIds((current) =>
             current.includes(connectionId)
                 ? current.filter((id) => id !== connectionId)
                 : [...current, connectionId],
         );
-    };
+    }, []);
 
     const selectAll = () => setSelectedConnectionIds(filteredConnections.map((c) => c.id));
 
@@ -152,7 +159,7 @@ export function useAssignCredentialModal({
     };
 
     return {
-        isOpen: Boolean(itemId),
+        isOpen,
         item,
         search,
         selectedConnectionIds,

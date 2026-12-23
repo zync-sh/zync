@@ -61,6 +61,7 @@
         "tests/vault/vaultSshCertificate.browser.tsx",
         "tests/vaultSshCertificate.test.ts",
         "tests/connections/connectionForm.browser.tsx",
+        "tests/connections/modalWork.browser.tsx",
         "tests/connections/hostSidebar.browser.tsx",
         "tests/connections/hostRows.test.ts",
         "tests/connections/connectionSearch.test.ts",
