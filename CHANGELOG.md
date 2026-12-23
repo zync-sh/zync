@@ -39,6 +39,10 @@ All notable changes to Zync are documented in this file. The format is based on 
 - **Settings navigation.** Sections now switch immediately. When you
   switch quickly between sections, your last selection stays active.
   ([a1cceba3](https://github.com/zync-sh/zync/commit/a1cceba3))
+- **Panel resizing.** Pane dividers no longer jump when you grab them
+  off-center. The sidebar and AI panel also stop redrawing when you drag
+  past their minimum or maximum width.
+  ([d55f8d3d](https://github.com/zync-sh/zync/commit/d55f8d3d))
 
 ## [2.41.6] - 2026-12-09
 
