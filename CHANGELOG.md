@@ -33,6 +33,10 @@ All notable changes to Zync are documented in this file. The format is based on 
   as you type, even with thousands of saved connections. You can still use
   the keyboard to navigate all matching hosts.
   ([5511e36e](https://github.com/zync-sh/zync/commit/5511e36e))
+- **Terminal workspaces.** Switching hosts and resizing the sidebar now
+  take less work when several sessions are open. Inactive terminals skip
+  unnecessary updates, and tab bars reuse their lists of visible tabs.
+  ([6dcec2af](https://github.com/zync-sh/zync/commit/6dcec2af))
 
 ### Fixed
 
