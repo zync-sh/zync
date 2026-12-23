@@ -25,6 +25,10 @@ All notable changes to Zync are documented in this file. The format is based on 
 - **Appearance settings.** Opening Appearance now loads installed themes
   without requesting the plugin marketplace catalog.
   ([a1cceba3](https://github.com/zync-sh/zync/commit/a1cceba3))
+- **Hosts sidebar.** Searching and scrolling through large host lists is
+  faster. Zync keeps the focused host and any host you're dragging available
+  as you scroll.
+  ([5bcb0a64](https://github.com/zync-sh/zync/commit/5bcb0a64))
 
 ### Fixed
 
