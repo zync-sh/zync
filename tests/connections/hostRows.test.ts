@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { mountedRows } from '../../src/components/layout/rowWindow';
 import { buildTree } from '../../src/components/layout/sidebar/buildTree';
-import { hostRows, mountedRows, rowOffsets } from '../../src/components/layout/sidebar/hostRows';
+import { hostRows, rowOffsets } from '../../src/components/layout/sidebar/hostRows';
 import type { Connection } from '../../src/features/connections/domain/types';
 
 /** Synthetic inventory shared by the grouping and window calculations. */

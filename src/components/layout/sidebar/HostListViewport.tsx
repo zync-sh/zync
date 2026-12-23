@@ -7,7 +7,8 @@ import {
     useState,
 } from 'react';
 
-import { type HostRow, mountedRows, type RowHeights, rowOffsets } from './hostRows';
+import { mountedRows } from '../rowWindow';
+import { type HostRow, type RowHeights, rowOffsets } from './hostRows';
 
 interface HostListViewportProps {
     rows: HostRow[];

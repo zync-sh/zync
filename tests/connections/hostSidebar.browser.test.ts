@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import type { Browser, Page } from 'playwright-core';
 import { createServer } from 'vite';
 
+import { checkConnectionPalette } from './connectionPalette.browser';
+
 const { chromium } = (await import(
     process.env.ZYNC_PLAYWRIGHT_MODULE || 'playwright-core'
 )) as typeof import('playwright-core');
@@ -100,7 +102,11 @@ const server = await createServer({
     plugins: [react()],
     cacheDir: 'node_modules/.vite-host-sidebar-tests',
     server: { host: '127.0.0.1', port: 0, watch: null },
-    optimizeDeps: { entries: [fixture], exclude: ['@enjoys/context-engine'] },
+    optimizeDeps: {
+        entries: [fixture],
+        include: ['zustand/react/shallow'],
+        exclude: ['@enjoys/context-engine'],
+    },
 });
 let browser: Browser | undefined;
 try {
@@ -119,10 +125,11 @@ try {
         );
         await checkInventory(page, count);
     }
+    await checkConnectionPalette(page);
     await page.goto(new URL(fixture + '?mixed', base).href);
     await checkFolders(page);
     assert.deepEqual(errors, []);
-    console.log('Host scrolling, filtering, keyboard, drag and folder checks passed.');
+    console.log('Host scrolling, filtering, keyboard, drag, folder and palette checks passed.');
 } finally {
     await browser?.close();
     await server.close();

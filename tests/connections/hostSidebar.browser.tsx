@@ -1,6 +1,7 @@
 import { Provider as TooltipProvider } from '@radix-ui/react-tooltip';
 import { createRoot } from 'react-dom/client';
 
+import { CommandPalette } from '../../src/components/layout/CommandPalette';
 import { Sidebar } from '../../src/components/layout/Sidebar';
 import { type Connection, useAppStore } from '../../src/store/useAppStore';
 import '../../src/index.css';
@@ -65,6 +66,7 @@ createRoot(document.getElementById('root')!).render(
     <TooltipProvider>
         <div className="flex h-screen bg-app-bg text-app-text">
             <Sidebar />
+            <CommandPalette />
         </div>
     </TooltipProvider>,
 );

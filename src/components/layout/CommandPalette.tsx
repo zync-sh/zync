@@ -13,20 +13,19 @@ import {
     Shield,
     Terminal,
 } from 'lucide-react';
-import { memo, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { usePlugins } from '../../context/PluginContext';
-import { resolveHostIcon } from '../../features/connections/domain/hostAppearance';
-import { useConnectionDisplayLabels } from '../../features/connections/presentation/useConnectionDisplayLabels';
 import { openBuiltinThemePicker } from '../../features/plugins/presentation/themePicker';
 import { builtinWorkspaceViewLabel } from '../../features/workspace/domain/registrations';
 import { iconThemeOptions } from '../../lib/icons/iconTheme';
-import { Connection, useAppStore } from '../../store/useAppStore';
+import { useAppStore } from '../../store/useAppStore';
 import { HardeningAuditIcon } from '../icons/HardeningAuditIcon';
-import { OSIcon } from '../icons/OSIcon';
 import { GoogleMarkIcon } from '../icons/providerIcons';
 import { PublicUrlsLabel } from '../share/PublicUrlsLabel';
+import { ConnectionResults } from './palette/ConnectionResults';
+import { useConnectionPicker } from './palette/useConnectionPicker';
 import { WorkspaceCommandItems } from './WorkspaceCommandItems';
 
 interface QuickPickItem {
@@ -80,9 +79,8 @@ export function CommandPalette() {
     }, [quickPickOptions]);
 
     // Optimize selectors with shallow comparison
-    const { connections, setAddConnectionModalOpen, openTab, openSettings } = useAppStore(
+    const { setAddConnectionModalOpen, openTab, openSettings } = useAppStore(
         useShallow((state) => ({
-            connections: state.connections,
             setAddConnectionModalOpen: state.setAddConnectionModalOpen,
             openTab: state.openTab,
             openSettings: state.openSettings,
@@ -182,14 +180,22 @@ export function CommandPalette() {
         }
     };
 
-    const runCommand = (command: () => void) => {
+    /** Close the palette before executing an action on the next frame. */
+    const runCommand = useCallback((command: () => void) => {
         setOpen(false);
         openRef.current = false;
         // Defer execution to allow UI to close smoothly first
         requestAnimationFrame(() => {
             command();
         });
-    };
+    }, []);
+
+    const connectionMode = open && !commandMode && !quickPickMode;
+    const openConnection = useCallback(
+        (id: string) => runCommand(() => openTab(id)),
+        [openTab, runCommand],
+    );
+    const picker = useConnectionPicker(connectionMode ? search : null, openConnection);
 
     const handleQuickPickSelect = (item: QuickPickItem) => {
         setOpen(false);
@@ -233,10 +239,6 @@ export function CommandPalette() {
         return null;
     }
 
-    // Filter items based on mode
-    // If commandMode is TRUE: Show Plugins, Actions, Tools
-    // If commandMode is FALSE: Show Connections (History)
-
     return (
         <div className="absolute inset-0 z-[10000] flex items-start justify-center pt-[20vh] px-4 pointer-events-auto">
             {/* Backdrop */}
@@ -252,6 +254,9 @@ export function CommandPalette() {
                         'bg-app-panel/95 backdrop-blur-lg border-app-border text-app-text',
                     )}
                     loop
+                    label="Command palette"
+                    shouldFilter={!connectionMode}
+                    onKeyDown={connectionMode ? picker.handleKeyDown : undefined}
                     filter={(value, search) => {
                         const q = search.startsWith('>') ? search.substring(1).trim() : search;
                         if (!q) {
@@ -266,6 +271,7 @@ export function CommandPalette() {
                     >
                         <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
                         <Command.Input
+                            asChild
                             autoFocus
                             value={search}
                             onValueChange={handleSearchChange}
@@ -273,13 +279,26 @@ export function CommandPalette() {
                             className={clsx(
                                 'flex h-10 w-full rounded-md bg-transparent py-2 text-sm outline-none placeholder:text-app-muted/50 disabled:cursor-not-allowed disabled:opacity-50',
                             )}
-                        />
+                        >
+                            <input
+                                {...(connectionMode
+                                    ? { 'aria-activedescendant': picker.activeId }
+                                    : {})}
+                            />
+                        </Command.Input>
                     </div>
 
-                    <Command.List className="overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-track-transparent scrollbar-thumb-app-border/50 p-1.5 results-container">
-                        <Command.Empty className="py-6 text-center text-sm text-app-muted">
-                            No results found.
-                        </Command.Empty>
+                    <Command.List
+                        ref={picker.listRef}
+                        className="overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-track-transparent scrollbar-thumb-app-border/50 p-1.5 results-container"
+                    >
+                        {connectionMode ? (
+                            <ConnectionResults picker={picker} />
+                        ) : (
+                            <Command.Empty className="py-6 text-center text-sm text-app-muted">
+                                No results found.
+                            </Command.Empty>
+                        )}
 
                         {/* QUICK PICK MODE */}
                         {quickPickMode && (
@@ -556,22 +575,6 @@ export function CommandPalette() {
                                 </Command.Group>
                             </>
                         )}
-
-                        {/* FILE MODE */}
-                        {!commandMode && !quickPickMode && (
-                            <Command.Group
-                                heading="Connections"
-                                className="text-[10px] font-semibold text-app-muted uppercase tracking-wider mb-1 px-2 mt-2"
-                            >
-                                {connections.map((conn: Connection) => (
-                                    <ConnectionItem
-                                        key={conn.id}
-                                        conn={conn}
-                                        onSelect={() => runCommand(() => openTab(conn.id))}
-                                    />
-                                ))}
-                            </Command.Group>
-                        )}
                     </Command.List>
 
                     <div className="border-t border-app-border px-3 py-1.5 flex items-center justify-between text-[10px] text-app-muted">
@@ -598,38 +601,3 @@ export function CommandPalette() {
         </div>
     );
 }
-
-/** Connection result row for file/history mode inside the command palette. */
-const ConnectionItem = memo(function ConnectionItem({
-    conn,
-    onSelect,
-}: {
-    conn: Connection;
-    onSelect: () => void;
-}) {
-    const { primary, secondary, searchText } = useConnectionDisplayLabels(conn);
-
-    return (
-        <Command.Item
-            value={searchText}
-            onSelect={onSelect}
-            className="relative flex cursor-pointer select-none items-center rounded-lg px-2 py-1.5 text-sm outline-none data-[selected=true]:bg-app-accent/20 data-[selected=true]:text-app-accent text-app-text transition-colors group mb-0.5"
-        >
-            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-app-surface border border-app-border mr-2 group-data-[selected=true]:border-app-accent/50 group-data-[selected=true]:bg-app-accent/10">
-                <OSIcon
-                    icon={resolveHostIcon(conn)}
-                    className="w-3.5 h-3.5"
-                />
-            </div>
-            <div className="flex flex-col">
-                <span className="font-medium">{primary}</span>
-                <span className="text-[10px] text-app-muted/70">{secondary}</span>
-            </div>
-            {conn.status === 'connected' && (
-                <span className="ml-auto text-[10px] bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded animate-pulse">
-                    Connected
-                </span>
-            )}
-        </Command.Item>
-    );
-});

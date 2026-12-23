@@ -64,6 +64,7 @@
         "tests/connections/connectionForm.browser.tsx",
         "tests/connections/hostSidebar.browser.tsx",
         "tests/connections/hostRows.test.ts",
+        "tests/connections/connectionSearch.test.ts",
         "tests/connections/hostSidebar.browser.test.ts",
         "tests/connections/authMethodTransition.test.ts",
         "tests/connections/connectionFormTransforms.test.ts",
