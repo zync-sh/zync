@@ -23,6 +23,7 @@ import {
 } from '../../features/connections/application/tabService';
 import { resolveHostIcon } from '../../features/connections/domain/hostAppearance';
 import type { CoreTabView } from '../../features/connections/domain/types';
+import { createHostSelector } from '../../features/connections/presentation/connectionSelectors';
 import { FeedbackInbox } from '../../features/feedbackInbox/FeedbackInbox';
 import { listenWorkspacePresentationActions } from '../../features/shortcuts/workspacePresentation';
 import {
@@ -346,10 +347,8 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
         (state) => state.settings.enableVibrancy && (state.settings.windowOpacity ?? 1) < 1,
     );
 
-    // Connection Selectors - Optimized
-    const connection = useAppStore(
-        useShallow((state) => state.connections.find((c) => c.id === tab.connectionId)),
-    );
+    const selectHost = useMemo(() => createHostSelector(tab.connectionId), [tab.connectionId]);
+    const connection = useAppStore(useShallow(selectHost));
 
     // Plugin panels
     const { panels: pluginPanels, plugins: installedPlugins } = usePlugins();
@@ -365,7 +364,11 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
 
     // Feature Pinning
     const toggleConnectionFeature = useAppStore((state) => state.toggleConnectionFeature);
-    const localPinnedFeatures = useAppStore((state) => state.settings.localTerm?.pinnedFeatures);
+    const localPinnedFeatures = useAppStore((state) =>
+        tab.connectionId === LOCAL_TERMINAL_CONNECTION_ID
+            ? state.settings.localTerm?.pinnedFeatures
+            : undefined,
+    );
 
     // Selection is local chrome state; the canonical pane tree owns open instances.
     const [activeFeatureTabId, setActiveFeatureTabId] = useState<string | null>(null);

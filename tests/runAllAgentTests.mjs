@@ -55,6 +55,7 @@ function normalizeEmittedImports(directory) {
 export const browserSuites = {
     hosts: 'tests/connections/hostSidebar.browser.test.ts',
     resize: 'tests/workspace/resize.browser.test.ts',
+    subscriptions: 'tests/workspace/subscriptions.browser.test.ts',
     settings: 'tests/settings/navigation.browser.test.ts',
     terminal: 'tests/terminal/rendererSplit.browser.test.ts',
     ai: 'tests/ai/conversationPerformance.browser.test.ts',
@@ -81,7 +82,7 @@ export const tests = [
     'tests/connectionOptions.test.ts',
     'tests/networkInterface.test.ts',
     'tests/terminalLifecycleOwnership.test.mjs',
-    'tests/reconnectPaneFocus.test.mjs',
+    'tests/terminal/reconnectPaneFocus.test.ts',
     'tests/changedFunctionDocs.test.mjs',
     'tests/tooling/testLanguagePolicy.test.ts',
     'tests/tooling/agentTestRunner.test.ts',
@@ -329,7 +330,7 @@ export function runAgentTests(arguments_ = process.argv.slice(2), spawn = spawnS
         (testArguments.length > 0 && !browserRun)
     ) {
         console.error(
-            'Usage: node tests/runAllAgentTests.mjs [ai [--browser] | files [--browser [browser flags]] | ghost | terminal [--browser] | settings --browser | hosts --browser | resize --browser | vnc --browser | registered-suite-source]',
+            'Usage: node tests/runAllAgentTests.mjs [ai [--browser] | files [--browser [browser flags]] | ghost | terminal [--browser] | settings --browser | hosts --browser | resize --browser | subscriptions --browser | vnc --browser | registered-suite-source]',
         );
         return 1;
     }

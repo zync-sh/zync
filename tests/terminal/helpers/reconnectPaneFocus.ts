@@ -1,3 +1,5 @@
+import * as connectionSelectors from '../../../src/features/connections/presentation/connectionSelectors.js';
+
 type ElementNode = { type: unknown; props: Record<string, unknown> };
 type SourceLoader = (
     path: string,
@@ -5,6 +7,35 @@ type SourceLoader = (
     globals?: Record<string, unknown>,
 ) => Record<string, unknown>;
 type Effect = () => (() => void) | void;
+
+/** Keep pane event delivery and cleanup scoped to the registered event name. */
+function createPaneEvents() {
+    type PaneEvent = { type: string; [key: string]: unknown };
+    type Listener = (event: PaneEvent) => void;
+    const listeners = new Map<string, Set<Listener>>();
+    const eventTarget = {
+        addEventListener(name: string, listener: Listener) {
+            const handlers = listeners.get(name) ?? new Set<Listener>();
+            handlers.add(listener);
+            listeners.set(name, handlers);
+        },
+        removeEventListener(name: string, listener: Listener) {
+            listeners.get(name)?.delete(listener);
+        },
+    };
+    return {
+        eventTarget,
+        dispatch(event: PaneEvent) {
+            listeners.get(event.type)?.forEach((listener) => listener(event));
+        },
+        count(name?: string) {
+            if (name !== undefined) {
+                return listeners.get(name)?.size ?? 0;
+            }
+            return [...listeners.values()].reduce((total, handlers) => total + handlers.size, 0);
+        },
+    };
+}
 
 /** Exercise production pane wiring and reconnect listeners with only React/DOM boundaries substituted. */
 export function runReconnectPaneFocusChecks(loadSource: SourceLoader): void {
@@ -44,6 +75,8 @@ export function runReconnectPaneFocusChecks(loadSource: SourceLoader): void {
     };
     const { TerminalComponent } = loadSource('components/terminal/Terminal.tsx', {
         react,
+        'zustand/react/shallow': { useShallow: (selector: unknown) => selector },
+        '../../features/connections/presentation/connectionSelectors': connectionSelectors,
         'react/jsx-runtime': { jsx, jsxs: jsx },
         '@xterm/xterm/css/xterm.css': {},
         '../../store/useAppStore': store,
@@ -141,12 +174,13 @@ export function runReconnectPaneFocusChecks(loadSource: SourceLoader): void {
         }
     }
 
-    const listeners = new Set<(event: Record<string, unknown>) => void>();
+    const { eventTarget, dispatch, count } = createPaneEvents();
     let effects: Effect[] = [];
     let autofocuses = 0;
     const { TerminalDisconnectedView } = loadSource(
         'components/terminal/TerminalDisconnectedView.tsx',
         {
+            '../../features/connections/presentation/connectionSelectors': connectionSelectors,
             react: {
                 ...react,
                 useEffect: (effect: Effect) => {
@@ -187,14 +221,7 @@ export function runReconnectPaneFocusChecks(loadSource: SourceLoader): void {
                     return 1;
                 },
                 cancelAnimationFrame: () => {},
-                addEventListener: (
-                    _name: string,
-                    listener: (event: Record<string, unknown>) => void,
-                ) => listeners.add(listener),
-                removeEventListener: (
-                    _name: string,
-                    listener: (event: Record<string, unknown>) => void,
-                ) => listeners.delete(listener),
+                ...eventTarget,
             },
         },
     ) as { TerminalDisconnectedView: (props: Record<string, unknown>) => ElementNode };
@@ -216,21 +243,20 @@ export function runReconnectPaneFocusChecks(loadSource: SourceLoader): void {
         }
     }
     equal(autofocuses, 1, 'Only one restored split pane requests autofocus');
-    equal(listeners.size, 1, 'Only one restored split pane installs the global Enter listener');
+    equal(count('keydown'), 1, 'Only one restored split pane installs the global Enter listener');
     let prevented = 0;
-    for (const listener of listeners) {
-        listener({
-            key: 'Enter',
-            target: null,
-            preventDefault: () => {
-                prevented++;
-            },
-        });
-    }
+    dispatch({
+        type: 'keydown',
+        key: 'Enter',
+        target: null,
+        preventDefault: () => {
+            prevented++;
+        },
+    });
     equal(reconnects, 1, 'Enter launches exactly one reconnect across visible split terminals');
     equal(prevented, 1, 'Only the focused reconnect handler consumes Enter');
     cleanups.forEach((cleanup) => cleanup());
-    equal(listeners.size, 0, 'Unmount removes the focused reconnect listener');
+    equal(count(), 0, 'Unmount removes the focused reconnect listener');
 }
 
 /** Reconnect focus is a one-shot permission that cannot survive a lost pane owner. */
@@ -264,24 +290,7 @@ export function runConnectionFocusChecks(loadSource: SourceLoader): void {
             slots[index] = { dependencies, cleanup: cleanup || undefined };
         });
     };
-    const listeners = new Map<string, Set<(event: { target: unknown; type: string }) => void>>();
-    const eventTarget = {
-        addEventListener: (
-            name: string,
-            callback: (event: { target: unknown; type: string }) => void,
-        ) => {
-            if (!listeners.has(name)) {
-                listeners.set(name, new Set());
-            }
-            listeners.get(name)!.add(callback);
-        },
-        removeEventListener: (
-            name: string,
-            callback: (event: { target: unknown; type: string }) => void,
-        ) => {
-            listeners.get(name)?.delete(callback);
-        },
-    };
+    const { eventTarget, dispatch, count } = createPaneEvents();
     const document: {
         activeElement: unknown;
         body: object;
@@ -341,8 +350,6 @@ export function runConnectionFocusChecks(loadSource: SourceLoader): void {
         effects.forEach((run) => run());
         return begin;
     }
-    const count = () =>
-        [...listeners.values()].reduce((total, handlers) => total + handlers.size, 0);
     function begin(active?: boolean, id = 'remote') {
         const callback = render(false, active, id);
         document.activeElement = source;
@@ -393,16 +400,12 @@ export function runConnectionFocusChecks(loadSource: SourceLoader): void {
     render(true, true, 'other');
     equal(focuses, 1, 'Changing hosts cancels the previous host focus permission');
     begin(true, 'other');
-    for (const handler of listeners.get('focusin') ?? []) {
-        handler({ target: new TestNode(), type: 'focusin' });
-    }
+    dispatch({ target: new TestNode(), type: 'focusin' });
     bodyFocus();
     render(true, true, 'other');
     equal(focuses, 1, 'An explicit DOM focus move still cancels the handoff');
     begin(true, 'other');
-    for (const handler of listeners.get('blur') ?? []) {
-        handler({ target: null, type: 'blur' });
-    }
+    dispatch({ target: null, type: 'blur' });
     bodyFocus();
     render(true, true, 'other');
     equal(focuses, 1, 'Leaving the window still cancels the handoff');
@@ -431,7 +434,7 @@ interface FileActivationProps {
     focusOnActivation(): void;
     containerRef: { current: object };
 }
-type FileActivationRenderer = (props: FileActivationProps) => void;
+export type FileActivationRenderer = (props: FileActivationProps) => void;
 
 /** Two visible Files panes share an activation event but retain one current focus owner. */
 export function runFilePaneActivationChecks(
@@ -447,7 +450,8 @@ export function runFilePaneActivationChecks(
     }
     type EffectSlot = { dependencies: readonly unknown[]; cleanup?: () => void };
     type Pane = { slots: unknown[]; props: FileActivationProps; focuses: number; id: string };
-    const listeners = new Set<() => void>();
+    const { eventTarget, dispatch, count } = createPaneEvents();
+    const panelShow = 'zync:files-panel-show';
     let current!: Pane;
     let cursor = 0;
     let scheduled: Array<() => void> = [];
@@ -477,11 +481,7 @@ export function runFilePaneActivationChecks(
         },
         {
             isFileManagerPanelShown: () => true,
-            window: {
-                addEventListener: (_name: string, callback: () => void) => listeners.add(callback),
-                removeEventListener: (_name: string, callback: () => void) =>
-                    listeners.delete(callback),
-            },
+            window: eventTarget,
         },
     );
     function pane(id: string, focused?: boolean, surface: 'pane' | 'overlay' = 'pane'): Pane {
@@ -520,11 +520,11 @@ export function runFilePaneActivationChecks(
     equal(first.focuses, 1, 'Focused Files pane activates its listing on visibility');
     equal(second.focuses, 0, 'Visible unfocused Files pane never grabs activation focus');
     equal(
-        listeners.size,
+        count(panelShow),
         2,
         'Each visible Files instance owns and cleans up its event subscription',
     );
-    listeners.forEach((listener) => listener());
+    dispatch({ type: panelShow });
     equal(first.focuses, 2, 'Explicit panel-show event still activates the focused Files pane');
     equal(second.focuses, 0, 'Broadcast activation cannot steal focus into a visible sibling');
 
@@ -537,25 +537,25 @@ export function runFilePaneActivationChecks(
         'Focus-only pane transition preserves the explicitly clicked input',
     );
     equal(second.focuses, 0, 'Focus-only rerender does not replay visibility autofocus');
-    listeners.forEach((listener) => listener());
+    dispatch({ type: panelShow });
     equal(first.focuses, 2, 'Existing event handler sees that the former owner lost focus');
     equal(second.focuses, 1, 'Existing event handler reads the newly focused pane without remount');
     update(second, { isFilesSurfaceActive: false });
-    listeners.forEach((listener) => listener());
+    dispatch({ type: panelShow });
     equal(second.focuses, 1, 'A hidden focused Files pane cannot reactivate through the event');
     unmount(first);
     unmount(second);
-    equal(listeners.size, 0, 'Unmount removes both pane activation listeners');
+    equal(count(), 0, 'Unmount removes both pane activation listeners');
 
     const legacy = pane('standalone-listing', undefined, 'overlay');
     update(legacy);
     equal(legacy.focuses, 0, 'Overlay keeps its existing explicit activation trigger');
-    listeners.forEach((listener) => listener());
+    dispatch({ type: panelShow });
     equal(
         legacy.focuses,
         1,
         'Standalone Files retains explicit panel-show focus without renderer focus input',
     );
     unmount(legacy);
-    equal(listeners.size, 0, 'Standalone listener also cleans up');
+    equal(count(), 0, 'Standalone listener also cleans up');
 }
