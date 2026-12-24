@@ -4,8 +4,11 @@ import { disposeTauriListener } from '../tauriListeners.js';
 import { clearTerminalInputQueue } from './inputQueue.js';
 import { disposeTerminalLigatures } from './ligatures.js';
 import { clearTerminalRendererSession } from './rendererSession.js';
-import { clearTerminalPendingInput, terminalCache } from './terminalCache.js';
-import { disposeTerminalImageAddon } from './terminalImage.js';
+import {
+    clearTerminalPendingInput,
+    disposeTerminalImageAddon,
+    terminalCache,
+} from './terminalCache.js';
 import { clearTerminalIoDebug } from './terminalIoDebug.js';
 import { silenceTerminalOutputChannel } from './terminalReloadTeardown.js';
 /** Collect at most the requested recent visible buffer lines without copying scrollback. */

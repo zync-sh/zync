@@ -11,9 +11,17 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { AlertTriangle, CheckCircle2, FolderOpen, Loader2, Sparkles, XCircle } from 'lucide-react';
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import {
+    lazy,
+    memo,
+    Suspense,
+    useCallback,
+    useDeferredValue,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 
 import { respondToCheckpoint, whitelistCommand } from '../../ai/services/aiClient';
 import { useAgentRunStore } from '../../ai/store/agentRunStore';
@@ -55,7 +63,27 @@ interface ConversationThreadProps {
 
 // Stable fallback so the Zustand selector never returns a new [] reference on every snapshot call.
 const NO_MESSAGES: ConversationMessage[] = [];
-const MARKDOWN_PLUGINS = [remarkGfm];
+
+/** Preserve the original message if formatting is still loading or unavailable. */
+function PlainMessage({ children }: { children: string }) {
+    return <span className="whitespace-pre-wrap">{children}</span>;
+}
+
+const ConversationMarkdown = lazy(() =>
+    import('./ConversationMarkdown').catch((error) => {
+        console.warn('[AI] Markdown unavailable, displaying plain text', error);
+        return { default: PlainMessage };
+    }),
+);
+
+/** Keep streamed text visible while the first message loads the Markdown renderer. */
+function MessageText({ text }: { text: string }) {
+    return (
+        <Suspense fallback={<PlainMessage>{text}</PlainMessage>}>
+            <ConversationMarkdown>{text}</ConversationMarkdown>
+        </Suspense>
+    );
+}
 
 // ── Empty state ────────────────────────────────────────────────────────────────
 
@@ -98,20 +126,6 @@ function EmptyState({ isLocal }: { isLocal?: boolean }) {
     );
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-/**
- * Converts technical-looking terms wrapped in single quotes (e.g. 'index.js')
- * into markdown backticks so they render with the proper monospace styling.
- */
-function formatTechnicalTerms(text: string): string {
-    if (!text) {
-        return text;
-    }
-    // Match 'something' where 'something' has no spaces and at least one character
-    return text.replace(/'([^'\s]+)'/g, '`$1`');
-}
-
 // ── Message renderers ──────────────────────────────────────────────────────────
 
 /** Renders streamed reasoning and an activity cursor while its run is active. */
@@ -137,9 +151,7 @@ function ThinkingBubble({ text, isActive }: { text: string; isActive: boolean })
         [&_pre_code]:bg-transparent [&_pre_code]:border-0 [&_pre_code]:p-0 [&_pre_code]:text-app-text/80
         [&_strong]:text-app-text [&_em]:text-app-text/70"
             >
-                <ReactMarkdown remarkPlugins={MARKDOWN_PLUGINS}>
-                    {formatTechnicalTerms(displayedText)}
-                </ReactMarkdown>
+                <MessageText text={displayedText} />
                 {isActive && (
                     <span className="inline-block w-[2px] h-[13px] ml-0.5 bg-app-accent/70 align-bottom animate-pulse" />
                 )}
@@ -232,9 +244,7 @@ function DoneBubble({
               [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/60
               [&_code]:border [&_code]:border-app-border/30 [&_code]:font-mono [&_code]:text-[11px]"
                         >
-                            <ReactMarkdown remarkPlugins={MARKDOWN_PLUGINS}>
-                                {formatTechnicalTerms(summary)}
-                            </ReactMarkdown>
+                            <MessageText text={summary} />
                         </div>
                     )}
                 </div>

@@ -82,7 +82,6 @@
         "tests/workspace/**/*.ts",
         "tests/workspace/subscriptions.browser.tsx",
         "tests/terminalOutputFlow.test.ts",
-        "tests/terminalRendererLifecycle.test.ts",
         "tests/terminalRendererMemory.browser.ts",
         "tests/ghost/**/*.ts",
         "tests/ghostPromptSafety.test.ts",

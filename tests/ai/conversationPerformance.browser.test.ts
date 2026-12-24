@@ -58,6 +58,14 @@ try {
             : route.abort();
     });
     const errors: string[] = [];
+    let releaseMarkdown!: () => void;
+    const markdown = new Promise<void>((resolve) => {
+        releaseMarkdown = resolve;
+    });
+    await page.route('**/ConversationMarkdown.tsx*', async (route) => {
+        await markdown;
+        await route.continue();
+    });
     page.on('pageerror', (error) => {
         errors.push(error.message);
         console.error('Conversation fixture:', error.message);
@@ -72,6 +80,11 @@ try {
         { waitUntil: 'domcontentloaded' },
     );
     await page.getByText('First fragment', { exact: true }).waitFor();
+    const reasoning = page.locator('[data-agent-message-id="fixture-200"]');
+    await reasoning.getByText('Fixture message 200', { exact: true }).waitFor();
+    assert.equal(await reasoning.locator('p').count(), 0);
+    releaseMarkdown();
+    await reasoning.locator('p').filter({ hasText: 'Fixture message 200' }).waitFor();
     assert.equal(await page.locator('[data-agent-message-id]').count(), 100);
     const renders = await page.evaluate(
         () =>
@@ -119,7 +132,10 @@ try {
     );
     await page.getByRole('navigation', { name: 'Conversation pages' }).waitFor({ state: 'hidden' });
     assert.equal(await page.locator('[data-agent-message-id]').count(), 100);
-    const finished = await page.getByText('Finished fixture run', { exact: true }).elementHandle();
+    const finished = await page
+        .locator('p')
+        .filter({ hasText: 'Finished fixture run' })
+        .elementHandle();
     await page.waitForFunction(
         (element) => {
             const { top, bottom } = element.getBoundingClientRect();
@@ -128,6 +144,17 @@ try {
         finished,
         { timeout: 5000 },
     );
+    // A failed optional renderer must leave the live thread usable.
+    await page.route('**/ConversationMarkdown.tsx*', (route) =>
+        route.fulfill({ contentType: 'application/javascript', body: 'throw Error("fixture");' }),
+    );
+    const fallback = page.waitForEvent('console', (message) =>
+        message.text().includes('[AI] Markdown unavailable'),
+    );
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await fallback;
+    await reasoning.getByText('Fixture message 200', { exact: true }).waitFor();
+    await page.getByText('First fragment', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log(
         'PASS bounded pages, full output access, expansion retention, stable Markdown, and resumed auto-scroll',

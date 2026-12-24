@@ -133,6 +133,52 @@ test('legacy index reorder delegates safely and stale drag IDs cannot insert und
     );
 });
 
+test('restoring many tabs reads the host catalog once and drops deleted hosts', () => {
+    const store = connectionStore();
+    let reads = 0;
+    const connections = Array.from(
+        { length: 1000 },
+        (_, index): Connection => ({
+            get id() {
+                reads++;
+                return `host-${index}`;
+            },
+            name: 'Fixture',
+            host: 'localhost',
+            port: 22,
+            username: 'test',
+            status: 'disconnected',
+        }),
+    );
+    store.set({ connections });
+    const snapshots = Array.from(
+        { length: 100 },
+        (_, index): TabSnapshot => ({
+            id: `tab-${index}`,
+            connectionId: `host-${900 + index}`,
+            title: 'Fixture',
+            tabType: 'connection',
+            view: 'terminal',
+        }),
+    );
+    store
+        .get()
+        .restoreTabState(
+            [
+                { ...snapshots[0], id: 'removed', connectionId: 'deleted' },
+                ...snapshots,
+                { ...snapshots[0], id: 'local-tab', connectionId: 'local' },
+            ],
+            'tab-99',
+            'deleted',
+        );
+    assert.equal(reads, connections.length);
+    assert.equal(store.get().tabs.length, 101);
+    assert.equal(store.get().tabs.at(-1)?.connectionId, 'local');
+    assert.equal(store.get().activeConnectionId, 'host-999');
+    assert.equal(store.get().activeTabId, 'tab-99');
+});
+
 test('session snapshot and restore roundtrip aliases independently of canonical titles', () => {
     const store = connectionStore();
     store.set({
