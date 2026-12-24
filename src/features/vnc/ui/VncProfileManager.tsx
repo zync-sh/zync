@@ -181,6 +181,7 @@ function VncProfileEditor({
     };
     const validation = validateVncProfileDraft(profileDraft);
     const errors = showValidation ? validation.errors : undefined;
+    const sshError = showValidation && !ssh ? 'Choose a saved SSH host.' : errors?.ssh;
     const needsCredential = authMode === 'vault' && !credentialId;
     const creatingPassword = authMode === 'new-password';
     const passwordLabel = (vaultLabel ?? draft.name).trim();
@@ -321,7 +322,8 @@ function VncProfileEditor({
                                     description: `${username}@${host}`,
                                 }))}
                                 onChange={setSshId}
-                                ariaDescribedBy={sshErrorId}
+                                ariaDescribedBy={sshError ? sshErrorId : undefined}
+                                ariaInvalid={Boolean(sshError)}
                                 disabled={saving}
                                 portal
                             />
@@ -329,7 +331,7 @@ function VncProfileEditor({
                                 id={sshErrorId}
                                 className="mt-1 text-xs text-control-danger"
                             >
-                                {showValidation && !ssh ? 'Choose a saved SSH host.' : errors?.ssh}
+                                {sshError}
                             </p>
                         </div>
                     ) : (

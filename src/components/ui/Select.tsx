@@ -4,7 +4,7 @@ import { Check, ChevronDown, Search } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '../../lib/utils';
-import { CONTROL_BASE_CLASSES, CONTROL_LABEL_CLASSES } from './controlStyles';
+import { CONTROL_LABEL_CLASSES, fieldControlClasses } from './controlStyles';
 import { MENU_ITEM_CLASSES, POPUP_SURFACE_CLASSES } from './surfaceStyles';
 import { ZPortal } from './ZPortal';
 
@@ -19,6 +19,8 @@ interface SelectProps {
     id?: string;
     ariaLabel?: string;
     ariaDescribedBy?: string;
+    /** Pair an external validation message with the same invalid state as a text field. */
+    ariaInvalid?: boolean;
     title?: string;
     value?: string;
     onChange: (value: string) => void;
@@ -108,6 +110,7 @@ export function Select({
     id,
     ariaLabel,
     ariaDescribedBy,
+    ariaInvalid,
     title,
     value,
     onChange,
@@ -375,6 +378,7 @@ export function Select({
                 role={ariaLabel ? 'combobox' : undefined}
                 aria-label={ariaLabel}
                 aria-describedby={ariaDescribedBy}
+                aria-invalid={ariaInvalid}
                 aria-expanded={isOpen}
                 aria-controls={isOpen ? dropdownId : undefined}
                 aria-haspopup="listbox"
@@ -391,12 +395,8 @@ export function Select({
                     }
                 }}
                 className={cn(
-                    CONTROL_BASE_CLASSES,
-                    'h-[var(--zync-control-height-md)] w-full flex items-center justify-between px-3 py-2 border group',
-                    'bg-app-surface text-app-text',
-                    isOpen
-                        ? 'border-control-focus ring-2 ring-control-focus'
-                        : 'border-app-border hover:border-app-muted',
+                    fieldControlClasses(ariaInvalid, isOpen),
+                    'h-[var(--zync-control-height-md)] flex items-center justify-between group',
                     !disabled && 'cursor-pointer',
                     triggerClassName,
                 )}
@@ -409,9 +409,7 @@ export function Select({
                             {selectedOption.icon}
                         </div>
                     )}
-                    <span
-                        className={cn('truncate font-medium', !selectedOption && 'text-app-muted')}
-                    >
+                    <span className={cn('truncate', !selectedOption && 'text-app-muted')}>
                         {selectedOption ? selectedOption.label : placeholder}
                     </span>
                 </div>

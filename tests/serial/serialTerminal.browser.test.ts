@@ -410,6 +410,7 @@ async function runEmptySidebarChecks(page: Page, baseUrl: string) {
         await editor.getByLabel('Profile name', { exact: true }).fill(`First ${kind} profile`);
         if (kind === 'VNC') {
             await editor.getByLabel('Host or IP address', { exact: true }).fill('127.0.0.1');
+            await editor.getByLabel('VNC username', { exact: true }).fill('fixture');
         }
         await editor.getByRole('button', { name: 'Save profile', exact: true }).click();
         await editor.waitFor({ state: 'hidden' });
@@ -761,27 +762,28 @@ async function runSidebarChecks(page: Page, baseUrl: string, screenshotDirectory
             'Every expanded section header must remain reachable in a short window',
         );
     }
-    const hostList = sidebar
-        .getByText('Host 1', { exact: true })
-        .locator('xpath=ancestor::*[@role="button"][1]/parent::*');
+    const hostList = sidebar.locator('[data-host-viewport]');
+    const firstHost = hostList.locator('[data-host-kind="host"]').filter({
+        has: page.getByText('Host 1', { exact: true }),
+    });
+    const firstRowHeight = await firstHost.evaluate((row) => row.getBoundingClientRect().height);
     const shortHostList = await hostList.evaluate((element) => ({
         visibleHeight: element.clientHeight,
-        firstRowHeight: element.firstElementChild!.getBoundingClientRect().height,
         padding:
             parseFloat(getComputedStyle(element).paddingTop) +
             parseFloat(getComputedStyle(element).paddingBottom),
         scrollHeight: element.scrollHeight,
     }));
     assert.ok(
-        shortHostList.visibleHeight >= shortHostList.firstRowHeight + shortHostList.padding,
-        JSON.stringify(shortHostList),
+        firstRowHeight > 0 && shortHostList.visibleHeight >= firstRowHeight + shortHostList.padding,
+        JSON.stringify({ ...shortHostList, firstRowHeight }),
     );
     assert.ok(
         shortHostList.scrollHeight > shortHostList.visibleHeight,
         'Long host lists keep their own bounded viewport',
     );
     for (const row of [
-        hostList.locator('[role="button"]').first(),
+        firstHost.locator('[role="button"]').first(),
         sidebar.getByRole('button', { name: 'Open VNC profile Desktop 80', exact: true }),
         sidebar.getByRole('button', { name: 'Open Serial profile Console 80', exact: true }),
     ]) {

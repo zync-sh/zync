@@ -2,6 +2,7 @@ import { type ButtonHTMLAttributes, forwardRef, type ReactNode, useId } from 're
 
 import { cn } from '../../lib/utils.js';
 import { CONTROL_BASE_CLASSES } from './controlStyles.js';
+import { fieldDescriptionIds } from './fieldAccessibility.js';
 
 export interface SwitchProps
     extends Omit<
@@ -37,9 +38,10 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
     ) => {
         const descriptionId = useId();
         const hasDescription = showLabel && description != null;
-        const descriptionIds =
-            [describedBy, hasDescription ? descriptionId : undefined].filter(Boolean).join(' ') ||
-            undefined;
+        const descriptionIds = fieldDescriptionIds(
+            describedBy,
+            hasDescription ? descriptionId : undefined,
+        );
         return (
             <button
                 {...props}
@@ -59,8 +61,8 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
                     CONTROL_BASE_CLASSES,
                     'group/switch inline-flex shrink-0 cursor-pointer items-center gap-4 text-left',
                     showLabel
-                        ? 'w-full justify-between px-4 py-3 hover:bg-app-surface/30'
-                        : 'h-8 min-w-11 justify-center p-0',
+                        ? 'w-full justify-between px-4 py-3 enabled:hover:bg-app-surface/30 focus-visible:ring-inset'
+                        : 'h-[var(--zync-control-height-sm)] min-w-11 justify-center p-0',
                     className,
                 )}
             >

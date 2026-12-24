@@ -347,6 +347,18 @@ try {
         .getByRole('alert')
         .filter({ hasText: 'Select a Vault credential for the new address before saving.' })
         .waitFor();
+    const credential = editVnc.getByLabel('Vault credential');
+    assert.equal(await credential.getAttribute('aria-invalid'), 'true');
+    const descriptions = await credential.evaluate((control) =>
+        control
+            .getAttribute('aria-describedby')
+            ?.split(/\s+/)
+            .map((id) => document.getElementById(id)?.textContent),
+    );
+    assert.deepEqual(descriptions, [
+        'Choose a credential again for the new address.',
+        'Select a Vault credential for the new address before saving.',
+    ]);
     await editVnc.getByRole('button', { name: 'Cancel', exact: true }).click();
     await editVnc.waitFor({ state: 'hidden' });
 
