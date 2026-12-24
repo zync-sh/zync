@@ -46,6 +46,10 @@ All notable changes to Zync are documented in this file. The format is based on 
   no longer highlight on hover, and confirmation dialogs use consistent
   buttons and icons that follow your theme.
   ([ad10bf85](https://github.com/zync-sh/zync/commit/ad10bf85))
+- **Startup and workspace restore.** Zync loads the terminal renderer and
+  AI chat Markdown formatting only when needed. Restoring saved tabs now
+  checks the host list once, even with many tabs open.
+  ([d87e5b8a](https://github.com/zync-sh/zync/commit/d87e5b8a))
 
 ### Fixed
 
@@ -56,6 +60,10 @@ All notable changes to Zync are documented in this file. The format is based on 
   off-center. The sidebar and AI panel also stop redrawing when you drag
   past their minimum or maximum width.
   ([d55f8d3d](https://github.com/zync-sh/zync/commit/d55f8d3d))
+- **Startup theme.** The splash screen now uses your saved theme and accent
+  color without flashing the default purple. When you follow the system
+  theme, Zync checks the current light or dark mode at launch.
+  ([d87e5b8a](https://github.com/zync-sh/zync/commit/d87e5b8a))
 
 ## [2.41.6] - 2026-12-09
 
