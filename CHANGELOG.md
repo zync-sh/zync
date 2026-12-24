@@ -41,6 +41,11 @@ All notable changes to Zync are documented in this file. The format is based on 
   with large host lists. The Vault assignment dialog opens faster, and you can
   tab through it without Zync checking the layout of every host row.
   ([51dbbd9f](https://github.com/zync-sh/zync/commit/51dbbd9f))
+- **Form controls and confirmations.** Text fields and dropdowns now share
+  the same spacing, focus indicators, and error colors. Disabled switches
+  no longer highlight on hover, and confirmation dialogs use consistent
+  buttons and icons that follow your theme.
+  ([ad10bf85](https://github.com/zync-sh/zync/commit/ad10bf85))
 
 ### Fixed
 
