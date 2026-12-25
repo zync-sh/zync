@@ -82,7 +82,11 @@ export function WindowedSelect({
         if (event.nativeEvent.isComposing || active < 0) {
             return;
         }
-        const key = event.key;
+        let key = event.key;
+        // Match cmdk's first/last enabled option shortcuts on macOS.
+        if (event.metaKey && (key === 'ArrowDown' || key === 'ArrowUp')) {
+            key = key === 'ArrowDown' ? 'End' : 'Home';
+        }
         if (key === 'Enter') {
             event.preventDefault();
             onSelect(matches[active]);

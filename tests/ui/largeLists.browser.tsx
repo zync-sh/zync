@@ -10,7 +10,7 @@ import '../../src/index.css';
 const options = Array.from({ length: 1000 }, (_, i) => ({
     value: String(i),
     label: 'Option ' + i,
-    disabled: i === 997,
+    disabled: i === 0 || i === 997 || i === 999,
     description: i % 3 ? undefined : 'Detail ' + i,
 }));
 const items: VaultItem[] = options.map(({ value }, i) => ({

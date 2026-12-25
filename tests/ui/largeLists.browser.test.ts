@@ -87,9 +87,14 @@ try {
     assert.equal(await current.getAttribute('aria-posinset'), '999');
     await filter.press('ArrowUp');
     assert.equal(await current.getAttribute('aria-posinset'), '997');
+    await filter.press('Meta+ArrowUp');
+    assert.equal(await current.getAttribute('aria-posinset'), '2');
+    await filter.press('Meta+ArrowDown');
+    assert.equal(await current.getAttribute('aria-posinset'), '999');
     await filter.press('Home');
+    assert.equal(await current.getAttribute('aria-posinset'), '2');
     await filter.press('ArrowUp');
-    assert.equal(await current.getAttribute('aria-posinset'), '1000');
+    assert.equal(await current.getAttribute('aria-posinset'), '999');
     assert.equal(
         await filter.getAttribute('aria-activedescendant'),
         await current.getAttribute('id'),
@@ -104,7 +109,7 @@ try {
     await plain.click();
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');
-    await plain.getByText('Option 999').waitFor();
+    await plain.getByText('Option 998').waitFor();
     await trigger.click();
     await filter.press('Escape');
     await filter.waitFor({ state: 'hidden' });
