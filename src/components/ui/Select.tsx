@@ -6,12 +6,15 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { cn } from '../../lib/utils';
 import { CONTROL_LABEL_CLASSES, fieldControlClasses } from './controlStyles';
 import { MENU_ITEM_CLASSES, POPUP_SURFACE_CLASSES } from './surfaceStyles';
+import { WINDOW_ROWS_ABOVE } from './WindowedRows';
+import { WindowedSelect } from './WindowedSelect';
 import { ZPortal } from './ZPortal';
 
 export interface SelectOption {
     value: string;
     label: string;
     description?: string;
+    disabled?: boolean;
     icon?: React.ReactNode;
 }
 
@@ -143,6 +146,7 @@ export function Select({
         openUpward: false,
     });
 
+    const large = options.length > WINDOW_ROWS_ABOVE;
     const selectedOption = useMemo(
         () => options.find((opt) => opt.value === value),
         [options, value],
@@ -160,7 +164,7 @@ export function Select({
         if (isOpen && !showSearch) {
             commandRef.current?.focus();
         }
-    }, [isOpen, showSearch]);
+    }, [isOpen, showSearch, large]);
 
     useEffect(() => {
         const handleEscClose = (event: KeyboardEvent) => {
@@ -205,9 +209,15 @@ export function Select({
         if (isOpen) {
             window.addEventListener('keydown', handleEscClose, { capture: true });
             document.addEventListener('mousedown', handleClickOutside);
-            let updateCoords: (() => void) | null = null;
+            let updateCoords: ((event: Event) => void) | null = null;
             if (portal && triggerRef.current) {
-                updateCoords = () => {
+                updateCoords = (event) => {
+                    if (
+                        event.target instanceof Node &&
+                        document.getElementById(dropdownId)?.contains(event.target)
+                    ) {
+                        return;
+                    }
                     if (!triggerRef.current) {
                         return;
                     }
@@ -228,6 +238,67 @@ export function Select({
 
         return undefined;
     }, [isOpen, portal, dropdownId]);
+
+    const maxHeight = portal
+        ? Math.max(
+              0,
+              coords.maxHeight - (showSearch ? SEARCH_HEADER_HEIGHT + LIST_PADDING : LIST_PADDING),
+          )
+        : undefined;
+
+    /** Share selection and focus restoration across both list sizes. */
+    function selectOption(option: SelectOption) {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+        onChange(option.value);
+    }
+
+    /** Preserve the same menu theme and disabled treatment for every option. */
+    function optionClass(option: SelectOption) {
+        return cn(
+            MENU_ITEM_CLASSES,
+            'cursor-pointer select-none group/item mb-0.5 last:mb-0 aria-selected:bg-app-accent/10',
+            value === option.value
+                ? 'bg-app-accent/15 font-semibold aria-selected:bg-app-accent/20'
+                : 'hover:bg-app-surface',
+            option.disabled && 'cursor-not-allowed opacity-50',
+            itemClassName,
+        );
+    }
+
+    /** Render the icon, text and committed selection separately from keyboard highlighting. */
+    function renderContent(option: SelectOption) {
+        return (
+            <>
+                {option.icon && (
+                    <div
+                        className={cn(
+                            'flex-none shrink-0',
+                            value !== option.value && 'text-app-muted',
+                        )}
+                    >
+                        {option.icon}
+                    </div>
+                )}
+                <div className="flex-1 overflow-hidden">
+                    <div className="truncate leading-snug font-medium">{option.label}</div>
+                    {option.description && (
+                        <div className="text-xs text-app-muted truncate mt-0.5">
+                            {option.description}
+                        </div>
+                    )}
+                </div>
+                {showCheck && value === option.value && (
+                    <span
+                        className="flex-none"
+                        aria-hidden="true"
+                    >
+                        <Check className="w-3.5 h-3.5 text-current" />
+                    </span>
+                )}
+            </>
+        );
+    }
 
     const dropdownContent = isOpen && (
         <motion.div
@@ -264,95 +335,67 @@ export function Select({
                 'overflow-hidden',
             )}
         >
-            <Command
-                ref={commandRef}
-                defaultValue={selectedOption ? `option:${selectedOption.value}` : undefined}
-                filter={(_value, search, keywords) => defaultFilter('', search, keywords)}
-                loop
-                className="flex flex-col w-full bg-transparent"
-            >
-                {showSearch && (
-                    <div
-                        className="flex items-center border-b border-app-border px-3"
-                        cmdk-input-wrapper=""
-                    >
-                        <Search
-                            aria-hidden="true"
-                            className="w-3.5 h-3.5 text-app-muted"
-                        />
-                        <Command.Input
-                            autoFocus
-                            placeholder="Filter..."
-                            aria-label={`Filter ${label ?? ariaLabel ?? 'options'}`}
-                            className="w-full h-10 bg-transparent text-[length:var(--zync-control-font-size)] text-app-text outline-none px-2.5 placeholder:text-app-muted"
-                        />
-                    </div>
-                )}
-                <Command.List
-                    className="max-h-40 overflow-y-auto custom-scrollbar p-1 scroll-smooth motion-reduce:scroll-auto"
-                    style={
-                        portal
-                            ? {
-                                  maxHeight: `${Math.max(0, coords.maxHeight - (showSearch ? SEARCH_HEADER_HEIGHT + LIST_PADDING : LIST_PADDING))}px`,
-                              }
-                            : undefined
-                    }
+            {large ? (
+                <WindowedSelect
+                    id={dropdownId}
+                    label={label ?? ariaLabel ?? 'options'}
+                    options={options}
+                    selected={selectedOption}
+                    showSearch={showSearch}
+                    commandRef={commandRef}
+                    maxHeight={maxHeight}
+                    onSelect={selectOption}
+                    renderContent={renderContent}
+                    optionClass={optionClass}
+                />
+            ) : (
+                <Command
+                    ref={commandRef}
+                    defaultValue={selectedOption ? `option:${selectedOption.value}` : undefined}
+                    filter={(_value, search, keywords) => defaultFilter('', search, keywords)}
+                    loop
+                    className="flex flex-col w-full bg-transparent"
                 >
-                    <Command.Empty className="py-4 text-center text-xs text-app-muted">
-                        No matches
-                    </Command.Empty>
-
-                    {options.map((option) => (
-                        <Command.Item
-                            key={option.value}
-                            value={`option:${option.value}`}
-                            keywords={[option.label, option.description ?? '']}
-                            onSelect={() => {
-                                setIsOpen(false);
-                                triggerRef.current?.focus();
-                                onChange(option.value);
-                            }}
-                            className={cn(
-                                MENU_ITEM_CLASSES,
-                                'cursor-pointer select-none group/item mb-0.5 last:mb-0 aria-selected:bg-app-accent/10',
-                                value === option.value
-                                    ? 'bg-app-accent/15 font-semibold aria-selected:bg-app-accent/20'
-                                    : 'hover:bg-app-surface',
-                                itemClassName,
-                            )}
+                    {showSearch && (
+                        <div
+                            className="flex items-center border-b border-app-border px-3"
+                            cmdk-input-wrapper=""
                         >
-                            {option.icon && (
-                                <div
-                                    className={cn(
-                                        'flex-none shrink-0',
-                                        value !== option.value && 'text-app-muted',
-                                    )}
-                                >
-                                    {option.icon}
-                                </div>
-                            )}
-                            <div className="flex-1 overflow-hidden">
-                                <div className="truncate leading-snug font-medium">
-                                    {option.label}
-                                </div>
-                                {option.description && (
-                                    <div className="text-xs text-app-muted truncate mt-0.5">
-                                        {option.description}
-                                    </div>
-                                )}
-                            </div>
-                            {showCheck && value === option.value && (
-                                <span
-                                    className="flex-none"
-                                    aria-hidden="true"
-                                >
-                                    <Check className="w-3.5 h-3.5 text-current" />
-                                </span>
-                            )}
-                        </Command.Item>
-                    ))}
-                </Command.List>
-            </Command>
+                            <Search
+                                aria-hidden="true"
+                                className="w-3.5 h-3.5 text-app-muted"
+                            />
+                            <Command.Input
+                                autoFocus
+                                placeholder="Filter..."
+                                aria-label={`Filter ${label ?? ariaLabel ?? 'options'}`}
+                                className="w-full h-10 bg-transparent text-[length:var(--zync-control-font-size)] text-app-text outline-none px-2.5 placeholder:text-app-muted"
+                            />
+                        </div>
+                    )}
+                    <Command.List
+                        className="max-h-40 overflow-y-auto custom-scrollbar p-1 scroll-smooth motion-reduce:scroll-auto"
+                        style={{ maxHeight }}
+                    >
+                        <Command.Empty className="py-4 text-center text-xs text-app-muted">
+                            No matches
+                        </Command.Empty>
+
+                        {options.map((option) => (
+                            <Command.Item
+                                key={option.value}
+                                value={`option:${option.value}`}
+                                keywords={[option.label, option.description ?? '']}
+                                disabled={option.disabled}
+                                onSelect={() => selectOption(option)}
+                                className={optionClass(option)}
+                            >
+                                {renderContent(option)}
+                            </Command.Item>
+                        ))}
+                    </Command.List>
+                </Command>
+            )}
         </motion.div>
     );
 
@@ -380,7 +423,7 @@ export function Select({
                 aria-describedby={ariaDescribedBy}
                 aria-invalid={ariaInvalid}
                 aria-expanded={isOpen}
-                aria-controls={isOpen ? dropdownId : undefined}
+                aria-controls={isOpen ? (large ? dropdownId + '-list' : dropdownId) : undefined}
                 aria-haspopup="listbox"
                 title={title}
                 onClick={() => !disabled && setIsOpen(!isOpen)}
