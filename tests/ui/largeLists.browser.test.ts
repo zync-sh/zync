@@ -140,6 +140,13 @@ try {
     await page.getByText('3 hosts').waitFor();
     await page.getByRole('button', { name: 'Assign', exact: true }).click();
     assert.equal(await page.locator('output').innerText(), 'assign 999');
+    await search.fill('credential 99');
+    const other = vault.getByRole('button', { name: /^Sync Credential 998 / });
+    assert.ok(await other.isEnabled());
+    await vault.getByRole('button', { name: /^Sync Credential 999 / }).click();
+    assert.ok(await vault.getByRole('button', { name: /^Syncing Credential 999 / }).isDisabled());
+    assert.ok(await other.isDisabled());
+    assert.equal(await other.getAttribute('title'), 'Another credential is syncing');
     await search.fill('credential 0');
     assert.equal(await page.getByRole('button', { name: /^Sync Credential/ }).count(), 0);
     await search.fill('no results');

@@ -36,6 +36,7 @@ function Lists() {
     const [query, setQuery] = useState('');
     const [value, setValue] = useState('998');
     const [action, setAction] = useState('');
+    const [syncingItemId, setSyncingItemId] = useState<string | null>(null);
     const filtered = items.filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
     return (
         <main className="p-4">
@@ -72,7 +73,8 @@ function Lists() {
                     onRotate={(id) => setAction('rotate ' + id)}
                     onHistory={(id) => setAction('history ' + id)}
                     onDelete={(id) => setAction('delete ' + id)}
-                    onSyncItem={(id) => setAction('sync ' + id)}
+                    onSyncItem={setSyncingItemId}
+                    syncingItemId={syncingItemId}
                     canSyncItems
                     assignedHostCounts={{ '999': 3 }}
                 />

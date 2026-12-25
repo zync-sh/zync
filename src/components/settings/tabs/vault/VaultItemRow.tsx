@@ -25,6 +25,7 @@ interface VaultItemRowProps {
     showHostAddressesInLists: boolean;
     assignedCount: number;
     canSyncItems: boolean;
+    syncBusy: boolean;
     syncing: boolean;
 }
 
@@ -35,9 +36,17 @@ export const VaultItemRow = memo(function VaultItemRow({
     showHostAddressesInLists,
     assignedCount,
     canSyncItems,
+    syncBusy,
     syncing,
 }: VaultItemRowProps) {
     const displayLabel = formatPrivacyAwareLabel(item.label, showHostAddressesInLists);
+    const syncTitle = syncBusy
+        ? syncing
+            ? 'Syncing to cloud provider'
+            : 'Another credential is syncing'
+        : canSyncItems
+          ? 'Sync credential to cloud provider'
+          : 'Connect provider + set up Google encryption first';
     return (
         <div className="flex items-center justify-between px-4 py-3 group [contain:layout_paint] transition-colors hover:bg-app-surface/20">
             <div className="min-w-0">
@@ -96,15 +105,9 @@ export const VaultItemRow = memo(function VaultItemRow({
                         variant="ghost"
                         size="sm"
                         onClick={() => actions.current.onSyncItem(item.id, item.label)}
-                        disabled={!canSyncItems}
+                        disabled={!canSyncItems || syncBusy}
                         className="h-7 gap-1 px-2 text-[11px]"
-                        title={
-                            syncing
-                                ? 'Syncing to cloud provider'
-                                : canSyncItems
-                                  ? 'Sync credential to cloud provider'
-                                  : 'Connect provider + set up Google encryption first'
-                        }
+                        title={syncTitle}
                         aria-label={syncing ? `Syncing ${displayLabel}` : `Sync ${displayLabel}`}
                     >
                         <Upload size={12} />

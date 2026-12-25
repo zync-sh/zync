@@ -59,7 +59,8 @@ export function VaultItemsPanel({
                 actions={actions}
                 showHostAddressesInLists={showHostAddressesInLists}
                 assignedCount={assignedHostCounts[item.logicalId] ?? 0}
-                canSyncItems={canSyncItems && syncingItemId == null}
+                canSyncItems={canSyncItems}
+                syncBusy={syncingItemId != null}
                 syncing={syncingItemId === item.id}
             />
         );
