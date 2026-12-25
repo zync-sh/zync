@@ -12,6 +12,44 @@ import { runFilesFocusChecks } from './helpers/filesFocusChecks';
 import { runFilesTransferSafetyChecks } from './helpers/filesTransferSafetyChecks';
 import { runFilesWorkspaceMotionChecks } from './helpers/filesWorkspaceMotionChecks';
 
+/** Measure settled results separately from typing without enforcing machine-specific timings. */
+async function checkLargeFolderSearch(page: Page) {
+    await page.getByRole('button', { name: 'Filter this folder', exact: true }).click();
+    const field = page.getByRole('textbox', { name: 'Search this folder', exact: true });
+    const samples = await field.evaluate(async (input: HTMLInputElement) => {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+        const times: number[][] = [[], [], []];
+        for (let trial = 0; trial < 5; trial++) {
+            for (const [index, query] of ['FILE-', 'file-000', 'no-match'].entries()) {
+                const expected = [50000, 10, 0][index];
+                const start = performance.now();
+                set.call(input, query);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                do {
+                    await new Promise(requestAnimationFrame);
+                    if (performance.now() - start > 5000) {
+                        throw new Error('File search did not settle for ' + query);
+                    }
+                } while (
+                    !document
+                        .querySelector('.files-summary-count')
+                        ?.textContent?.trim()
+                        .startsWith(expected + ' of 50000 shown')
+                );
+                times[index].push(performance.now() - start);
+            }
+        }
+        return times.map((samples) => samples.sort((a, b) => a - b)[2]);
+    });
+    console.log('50k file search median ms (all, sparse, none)', samples);
+    assert.ok(await field.evaluate((input) => input === document.activeElement));
+    await field.fill('file-000');
+    await page.locator('[data-file-name="file-0009.ts"]').waitFor();
+    assert.equal(await page.locator('[role="listbox"] [data-file-name]').count(), 10);
+    await field.press('Escape');
+    await page.locator('[role="listbox"] [aria-setsize="50000"]').first().waitFor();
+}
+
 const transferSafetyOnly = process.argv.includes('--transfer-safety-only');
 const listSpacingOnly = process.argv.includes('--list-spacing-only');
 const listControlsOnly = process.argv.includes('--list-controls-only');
@@ -209,6 +247,9 @@ try {
                     view,
                 );
                 await listing.locator(`[aria-setsize="${count}"]`).first().waitFor();
+                if (count === 50000 && view === 'list') {
+                    await checkLargeFolderSearch(page);
+                }
                 await listing.focus();
                 await listing
                     .locator('[data-file-list-viewport], [role="presentation"]')
