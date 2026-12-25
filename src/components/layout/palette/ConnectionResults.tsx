@@ -4,7 +4,7 @@ import { resolveHostIcon } from '../../../features/connections/domain/hostAppear
 import { useConnectionDisplayLabels } from '../../../features/connections/presentation/useConnectionDisplayLabels';
 import type { Connection } from '../../../store/useAppStore';
 import { OSIcon } from '../../icons/OSIcon';
-import { mountedRows } from '../rowWindow';
+import { mountedRows } from '../../ui/rowWindow';
 import type { useConnectionPicker } from './useConnectionPicker';
 
 type Picker = ReturnType<typeof useConnectionPicker>;
