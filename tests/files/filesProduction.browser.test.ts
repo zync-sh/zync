@@ -12,10 +12,59 @@ import { runFilesFocusChecks } from './helpers/filesFocusChecks';
 import { runFilesTransferSafetyChecks } from './helpers/filesTransferSafetyChecks';
 import { runFilesWorkspaceMotionChecks } from './helpers/filesWorkspaceMotionChecks';
 
+/** Exercise both Select all paths while the input is ahead of the rendered listing. */
+async function checkDeferredSelection(page: Page, field: Locator) {
+    const summary = page.locator('.files-summary-count');
+    const listing = page.getByRole('listbox');
+    for (const source of ['menu', 'keyboard']) {
+        await listing.locator('[data-file-name="file-0009.ts"]').click();
+        await page.evaluate(() => {
+            document.documentElement.dataset.heldFileQuery = '';
+        });
+        await field.fill('file-000');
+        assert.match(
+            await summary.innerText(),
+            /50000 of 50000 shown/,
+            'results must still be stale',
+        );
+        await listing.press('Shift+ArrowDown');
+        await listing.locator('[data-file-name="file-0012.ts"]').click({ modifiers: ['Shift'] });
+        assert.match(await summary.innerText(), /^1 selected/, 'stale ranges must be ignored');
+        if (source === 'menu') {
+            await page.getByRole('button', { name: 'Folder actions', exact: true }).click();
+            await page.getByRole('menuitem', { name: 'Select all', exact: true }).click();
+        } else {
+            await listing.press('ControlOrMeta+a');
+        }
+        assert.match(
+            await summary.innerText(),
+            /^10 selected/,
+            source + ' must select only current matches',
+        );
+        await page.evaluate(() => {
+            delete document.documentElement.dataset.heldFileQuery;
+        });
+        await field.fill('FILE-000');
+        await listing.locator('[aria-setsize="10"]').first().waitFor();
+        assert.equal(await listing.locator('[aria-selected="true"]').count(), 10);
+        await field.fill('file-0009.ts');
+        await listing.locator('[aria-setsize="1"][aria-selected="true"]').waitFor();
+        assert.match(
+            await summary.innerText(),
+            /^10 selected/,
+            'later filtering retains the prior selection',
+        );
+        await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
+        await field.fill('');
+        await listing.locator('[aria-setsize="50000"]').first().waitFor();
+    }
+}
+
 /** Measure settled results separately from typing without enforcing machine-specific timings. */
 async function checkLargeFolderSearch(page: Page) {
     await page.getByRole('button', { name: 'Filter this folder', exact: true }).click();
     const field = page.getByRole('textbox', { name: 'Search this folder', exact: true });
+    await checkDeferredSelection(page, field);
     const samples = await field.evaluate(async (input: HTMLInputElement) => {
         const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
         const times: number[][] = [[], [], []];
@@ -80,6 +129,18 @@ const server = await createServer({
             enforce: 'pre',
             // Test-only leaf counters: observe the real memo boundary without shipping instrumentation.
             transform(code, id) {
+                if (
+                    largeListOnly &&
+                    id.replaceAll('\\', '/').endsWith('/src/components/FileManager.tsx')
+                ) {
+                    // Hold the deferred input deterministically without changing selection handlers.
+                    const marker = 'useDeferredValue(searchTerm)';
+                    assert.ok(code.includes(marker));
+                    return code.replace(
+                        marker,
+                        'useDeferredValue(document.documentElement.dataset.heldFileQuery ?? searchTerm)',
+                    );
+                }
                 const probes = [
                     ['FileGrid.tsx', "const isFolder = file.type === 'd';", 'file.name'],
                     ['FileToolbar.tsx', 'const barRef =', "'@toolbar'"],

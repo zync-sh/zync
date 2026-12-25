@@ -13,7 +13,10 @@ function isFileManagerPanelShown(container: HTMLDivElement | null): boolean {
     return container.offsetParent !== null;
 }
 
+/** Route file shortcuts through the same selection and action handlers as the folder controls. */
 export function useFileKeyboard({
+    handleSelectAllFiles,
+    listingPending,
     requestFocusReveal,
     containerRef,
     listingFocusRef,
@@ -52,6 +55,8 @@ export function useFileKeyboard({
     setIsEditingPath,
     openRenameModal,
 }: {
+    handleSelectAllFiles: () => void;
+    listingPending: boolean;
     requestFocusReveal: () => void;
     containerRef: RefObject<HTMLDivElement | null>;
     listingFocusRef: RefObject<HTMLDivElement | null>;
@@ -95,6 +100,7 @@ export function useFileKeyboard({
             return;
         }
 
+        /** Handle shortcuts owned by the active Files pane without taking keys from editors. */
         const handleKeyDown = (e: KeyboardEvent) => {
             // Shared chrome/menu controls own their native keys, not the listing behind them.
             if (e.defaultPrevented || e.isComposing) {
@@ -166,7 +172,7 @@ export function useFileKeyboard({
 
             if (matches('fmSelectAll')) {
                 e.preventDefault();
-                setSelectedFiles(paintedFiles.map((f) => f.name));
+                handleSelectAllFiles();
                 return;
             }
 
@@ -364,6 +370,9 @@ export function useFileKeyboard({
                 e.key === 'ArrowRight'
             ) {
                 e.preventDefault();
+                if (e.shiftKey && listingPending) {
+                    return;
+                }
                 let newIndex = currentIndex;
                 if (viewMode === 'grid') {
                     const gridCols = Math.max(1, gridColumnCount);
@@ -447,6 +456,8 @@ export function useFileKeyboard({
         navigateForward,
         paintedFiles,
         handleRefresh,
+        handleSelectAllFiles,
+        listingPending,
         requestFocusReveal,
         searchTerm,
         selectedFiles,

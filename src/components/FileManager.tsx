@@ -1630,6 +1630,7 @@ export const FileManager = memo(function FileManager({
     );
     const deferredSearch = useDeferredValue(searchTerm);
     const listingQuery = folderFiles.length >= 1000 && searchTerm ? deferredSearch : searchTerm;
+    const listingPending = listingQuery !== searchTerm;
     const paintedFiles = useMemo(
         () => filterFiles(listingQuery, typeFilter),
         [filterFiles, listingQuery, typeFilter],
@@ -2047,9 +2048,21 @@ export const FileManager = memo(function FileManager({
         }
     }, [viewMode, updateFileManagerSettings]);
 
+    /** Select against the current filter even while the listing is rendering an older query. */
     const handleSelectAllFiles = useCallback(() => {
-        handleSelectAll(paintedFiles.map((f) => f.name));
-    }, [handleSelectAll, paintedFiles]);
+        const matches = listingPending ? filterFiles(searchTerm, typeFilter) : paintedFiles;
+        handleSelectAll(matches.map((file) => file.name));
+    }, [filterFiles, handleSelectAll, listingPending, paintedFiles, searchTerm, typeFilter]);
+
+    /** Range and marquee targets depend on row positions, so wait for the current layout. */
+    const handleListingSelection = useCallback(
+        (names: string[], focusName?: string) => {
+            if (!listingPending) {
+                handleSelectMany(names, focusName);
+            }
+        },
+        [handleSelectMany, listingPending],
+    );
 
     const handleOpenProperties = useCallback(() => {
         if (selectedFiles.length === 0 && focusedFile) {
@@ -2654,6 +2667,8 @@ export const FileManager = memo(function FileManager({
     }
 
     useFileKeyboard({
+        handleSelectAllFiles,
+        listingPending,
         requestFocusReveal,
         containerRef,
         listingFocusRef,
@@ -3053,7 +3068,7 @@ export const FileManager = memo(function FileManager({
                                 selectedFiles={selectedFiles}
                                 focusedFile={focusedFile || undefined}
                                 onSelect={handleSelect}
-                                onSelectMany={handleSelectMany}
+                                onSelectMany={handleListingSelection}
                                 onNavigate={handleNavigate}
                                 onContextMenu={handleContextMenu}
                                 viewMode={viewMode}
