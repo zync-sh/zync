@@ -74,6 +74,12 @@ export default defineConfig({
                     ) {
                         return 'codemirror';
                     }
+                    if (hasNodeModulePackage(id, '@xterm/addon-webgl')) {
+                        return 'xterm-webgl';
+                    }
+                    if (hasNodeModulePackage(id, '@xterm/addon-ligatures')) {
+                        return 'xterm-ligatures';
+                    }
                     if (hasNodeModulePackage(id, '@xterm') || hasNodeModulePackage(id, 'xterm')) {
                         return 'xterm';
                     }
@@ -85,7 +91,8 @@ export default defineConfig({
                     ) {
                         return 'react-vendor';
                     }
-                    return 'vendor';
+                    // Let Rollup keep feature-only dependencies with their dynamic entry points.
+                    return undefined;
                 },
             },
         },

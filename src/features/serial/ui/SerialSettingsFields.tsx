@@ -76,6 +76,7 @@ export function SerialSettingsFields({
                     onChange={onPortChange}
                     portal
                     ariaDescribedBy={portError ? portErrorId : undefined}
+                    ariaInvalid={Boolean(portError)}
                 />
                 <IconButton
                     label="Refresh ports"

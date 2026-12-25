@@ -79,6 +79,10 @@ export function connectionTestDependencies(
     draft: ConnectionFormDraft,
     previous: readonly TestConnectionDependency[] = [],
 ): readonly TestConnectionDependency[] {
+    const forwardingId = draft.agentForwardingKeyConnectionId;
+    if (!draft.jumpServerId && (!forwardingId || forwardingId === SELF_AGENT_FORWARDING_KEY)) {
+        return previous.length === 0 ? previous : [];
+    }
     const byId = new Map(connections.map((connection) => [connection.id, connection]));
     const selected = new Set<string>();
     const jumps = new Set<string>();
@@ -92,11 +96,8 @@ export function connectionTestDependencies(
         }
         jumpId = jump?.jumpServerId;
     }
-    if (
-        draft.agentForwardingKeyConnectionId &&
-        draft.agentForwardingKeyConnectionId !== SELF_AGENT_FORWARDING_KEY
-    ) {
-        selected.add(draft.agentForwardingKeyConnectionId);
+    if (forwardingId && forwardingId !== SELF_AGENT_FORWARDING_KEY) {
+        selected.add(forwardingId);
     }
     const next = [...selected].map((id) => {
         const connection = byId.get(id);

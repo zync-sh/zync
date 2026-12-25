@@ -21,7 +21,7 @@ interface UseAutoVaultOptions {
     authMethod: 'password' | 'key' | 'vault' | 'agent';
     keyInputMode: 'file' | 'paste';
     vaultInputMode: 'existing' | 'paste' | 'import';
-    activeEditingConnectionId: string | null;
+    editingConnection?: Connection;
     validationOk: boolean;
     materializeLocalKeyToVault?: boolean;
     materializePasswordToVault?: boolean;
@@ -45,19 +45,26 @@ const PRIVATE_KEY_END_PATTERN = /-----END [A-Z ]*PRIVATE KEY-----/;
 const isValidPrivateKeyFormat = (keyContent: string): boolean =>
     PRIVATE_KEY_BEGIN_PATTERN.test(keyContent) && PRIVATE_KEY_END_PATTERN.test(keyContent);
 
+/** Prepare credentials for the current host, observing the item list only for Vault operations. */
 export function useAutoVault({
     isOpen,
     formData,
     authMethod,
     keyInputMode,
     vaultInputMode,
-    activeEditingConnectionId,
+    editingConnection,
     validationOk,
     materializeLocalKeyToVault = false,
     materializePasswordToVault = false,
     showToast,
 }: UseAutoVaultOptions) {
-    const { status: vaultStatus, items: vaultItems, refreshItems } = useVaultStore();
+    const activeEditingConnectionId = editingConnection?.id ?? null;
+    const needsItems =
+        isOpen &&
+        (authMethod === 'vault' || materializeLocalKeyToVault || materializePasswordToVault);
+    const vaultStatus = useVaultStore((state) => state.status);
+    const vaultItems = useVaultStore((state) => (needsItems ? state.items : undefined));
+    const refreshItems = useVaultStore((state) => state.refreshItems);
 
     const [pastedKeyText, setPastedKeyText] = useState('');
     const [pastedPassphrase, setPastedPassphrase] = useState('');
@@ -96,12 +103,9 @@ export function useAutoVault({
             !!pastedKeyText.trim()) ||
             materializeLocalKeyToVault ||
             materializePasswordToVault) &&
-        vaultItems.some((i) => i.label === effectiveKeyVaultLabel);
+        Boolean(vaultItems?.some((i) => i.label === effectiveKeyVaultLabel));
 
-    const replacedAuthRef = activeEditingConnectionId
-        ? useAppStore.getState().connections.find((c) => c.id === activeEditingConnectionId)
-              ?.authRef
-        : undefined;
+    const replacedAuthRef = editingConnection?.authRef;
 
     const resolveVaultId = async (): Promise<string> => {
         // Always re-read store + IPC so we don't use a stale render closure after unlock.

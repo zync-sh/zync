@@ -8,99 +8,62 @@
   <title>Zync</title>
   <script>
     (function () {
-      const themePalette = {
+      // First paint runs before React and the native theme registry. The appearance
+      // tests compare these four tokens with every bundled theme stylesheet.
+      const palettes = {
         dark: { bg: '#09090b', panel: '#18181b', text: '#e4e4e7', accent: '#797bce' },
-        light: { bg: '#f8fafc', panel: '#ffffff', text: '#111827', accent: '#6366f1' },
-        dracula: { bg: '#282a36', panel: '#2f3140', text: '#f8f8f2', accent: '#bd93f9' },
-        monokai: { bg: '#272822', panel: '#34352d', text: '#f8f8f2', accent: '#a6e22e' },
-        midnight: { bg: '#0b1020', panel: '#111827', text: '#e5e7eb', accent: '#60a5fa' },
+        light: { bg: '#f4f4f5', panel: '#ffffff', text: '#18181b', accent: '#2563eb' },
+        dracula: { bg: '#282a36', panel: '#282a36', text: '#f8f8f2', accent: '#d282af' },
+        oxide: { bg: '#161616', panel: '#222222', text: '#7BD77F', accent: '#ED756E' },
+        monokai: { bg: '#272822', panel: '#272822', text: '#f8f8f2', accent: '#9ebf52' },
+        'monokai-pro': { bg: '#2d2a2e', panel: '#2d2a2e', text: '#fcfcfa', accent: '#ffd866' },
+        midnight: { bg: '#0f111a', panel: '#1a1d2d', text: '#e2e8f0', accent: '#797bce' },
+        synthwave: { bg: '#2b213a', panel: '#241b31', text: '#fff0f5', accent: '#ff7edb' },
+        nordic: { bg: '#2e3440', panel: '#3b4252', text: '#d8dee9', accent: '#88c0d0' },
+        'gruvbox-light': { bg: '#fbf1c7', panel: '#f2e5bc', text: '#3c3836', accent: '#d65d0e' },
+        'solarized-light': { bg: '#fdf6e3', panel: '#eee8d5', text: '#657b83', accent: '#268bd2' },
+        'catppuccin-latte': { bg: '#eff1f5', panel: '#e6e9ef', text: '#4c4f69', accent: '#ea76cb' },
+        'tokyo-light': { bg: '#e1e2e7', panel: '#d5d6db', text: '#343b58', accent: '#3760bf' },
         warm: { bg: '#1f1a17', panel: '#2a221d', text: '#f5e7d9', accent: '#f59e0b' },
         'light-warm': { bg: '#f8f1e8', panel: '#fff8ef', text: '#3c2f2a', accent: '#d97706' }
       };
 
-      function normalizeTheme(themeName) {
-        const t = (themeName || '').toLowerCase();
-        if (t in themePalette) return t;
-        if (t.includes('light') && t.includes('warm')) return 'light-warm';
-        if (t.includes('dracula')) return 'dracula';
-        if (t.includes('monokai')) return 'monokai';
-        if (t.includes('midnight')) return 'midnight';
-        if (t.includes('warm')) return 'warm';
-        if (t.includes('light')) return 'light';
-        return 'dark';
+      /** Limit values read from storage to opaque theme colors. */
+      function isColor(value) {
+        return typeof value === 'string' && /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value);
       }
 
-      function hexToRgba(hex, alpha) {
-        if (!hex || !/^#([0-9a-f]{6}|[0-9a-f]{3})$/i.test(hex)) return null;
-        let h = hex.slice(1);
-        if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
-        const n = parseInt(h, 16);
-        const r = (n >> 16) & 255;
-        const g = (n >> 8) & 255;
-        const b = n & 255;
-        return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
-      }
-
-      function safeGet(key) {
-        try {
-          return localStorage.getItem(key);
-        } catch (_err) {
-          return null;
-        }
-      }
-
-      function parseSavedThemeColors(raw) {
-        if (!raw) return null;
-        try {
-          const parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== 'object') return null;
-
-          const isValidColor = (c) => typeof c === 'string' && c.trim() !== '' && !c.includes(';') && !c.includes('}');
-
-          const bg = isValidColor(parsed.bg) ? parsed.bg.trim() : '';
-          const panel = isValidColor(parsed.panel) ? parsed.panel.trim() : '';
-          const text = isValidColor(parsed.text) ? parsed.text.trim() : '';
-          const accent = isValidColor(parsed.accent) ? parsed.accent.trim() : '';
-          const accentSoft = isValidColor(parsed.accentSoft) ? parsed.accentSoft.trim() : '';
-
-          if (!bg || !panel || !text || !accent) return null;
-          return { bg, panel, text, accent, accentSoft };
-        } catch (_err) {
-          return null;
-        }
-      }
-
-      const themePreference = safeGet('zync-theme') || 'dark';
-      const savedAccent = safeGet('zync-accent-color');
-      const savedThemeColors = parseSavedThemeColors(safeGet('zync-theme-colors'));
-
-      const themePrefLower = (themePreference || '').toLowerCase();
-      const resolvedTheme =
-        themePrefLower === 'system'
-          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-          : normalizeTheme(themePreference);
-
-      const palette = themePalette[resolvedTheme] || themePalette.dark;
-      const fallbackAccent = savedAccent && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(savedAccent) ? savedAccent : palette.accent;
-
-      const bootColors = savedThemeColors || {
-        bg: palette.bg,
-        panel: palette.panel,
-        text: palette.text,
-        accent: fallbackAccent,
-        accentSoft: hexToRgba(fallbackAccent, 0.14) || ('color-mix(in srgb, ' + fallbackAccent + ' 14%, transparent)')
+      /** Apply the same palette before the first paint and when settings become available. */
+      window.__zyncApplyBootTheme = function (id, accent, custom) {
+        const validCustom = id === 'custom' && custom &&
+          [custom.bg, custom.panel, custom.text, custom.accent].every(isColor);
+        const palette = validCustom ? custom :
+          (Object.hasOwn(palettes, id) ? palettes[id] : palettes.dark);
+        const style = document.documentElement.style;
+        style.setProperty('--boot-bg', palette.bg);
+        style.setProperty('--boot-panel', palette.panel);
+        style.setProperty('--boot-text', palette.text);
+        style.setProperty('--boot-accent', isColor(accent) ? accent : palette.accent);
+        style.backgroundColor = palette.bg;
       };
 
-      const rootStyle = document.documentElement.style;
-      rootStyle.setProperty('--boot-bg', bootColors.bg);
-      rootStyle.setProperty('--boot-panel', bootColors.panel);
-      rootStyle.setProperty('--boot-text', bootColors.text);
-      rootStyle.setProperty('--boot-accent', bootColors.accent);
-      rootStyle.setProperty(
-        '--boot-accent-soft',
-        bootColors.accentSoft || ('color-mix(in srgb, ' + bootColors.accent + ' 14%, transparent)')
-      );
-      rootStyle.backgroundColor = bootColors.bg;
+      let theme = 'dark';
+      let accent = null;
+      let custom = null;
+      try {
+        theme = localStorage.getItem('zync-theme') || 'dark';
+        accent = localStorage.getItem('zync-accent-color');
+        // Old built-in snapshots may contain the default colors sampled before registration.
+        if (theme === 'custom') {
+          custom = JSON.parse(localStorage.getItem('zync-theme-colors'));
+        }
+      } catch {
+        // The splash must still render when storage is blocked or damaged.
+      }
+      if (theme === 'system') {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      window.__zyncApplyBootTheme(theme, accent, custom);
 
       window.__zyncHideBootSplash = function () {
         const splash = document.getElementById('boot-splash');
@@ -119,7 +82,14 @@
       --boot-panel: #18181b;
       --boot-text: #e4e4e7;
       --boot-accent: #797bce;
-      --boot-accent-soft: rgba(121, 123, 206, 0.14);
+    }
+
+    /* Bridge the first workspace paint until the more specific theme stylesheet arrives. */
+    :where(body[data-theme]) {
+      --color-app-bg: var(--boot-bg);
+      --color-app-panel: var(--boot-panel);
+      --color-app-text: var(--boot-text);
+      --color-app-accent: var(--boot-accent);
     }
 
     html,

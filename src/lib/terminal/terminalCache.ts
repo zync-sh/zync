@@ -98,6 +98,19 @@ export interface TerminalCache {
 
 export const terminalCache = new Map<string, TerminalCache>();
 
+/** Release the cached overlay synchronously without loading the image renderer at startup. */
+export function disposeTerminalImageAddon(cached: Pick<TerminalCache, 'imageAddon'>): void {
+    if (!cached.imageAddon) {
+        return;
+    }
+    try {
+        cached.imageAddon.dispose();
+    } catch (error) {
+        console.warn('[terminal] Failed to dispose image addon', error);
+    }
+    cached.imageAddon = undefined;
+}
+
 /** Record fresh prompt/OSC 7 evidence without promoting saved or speculative paths. */
 export function confirmTerminalGhostCwd(termId: string, path: string, generation: number): boolean {
     const cached = terminalCache.get(termId);

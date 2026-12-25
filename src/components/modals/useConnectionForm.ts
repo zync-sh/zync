@@ -29,6 +29,7 @@ const EMPTY_FORM: Partial<Connection> = {
 export type KeyInputMode = 'file' | 'paste';
 export type VaultInputMode = 'existing' | 'paste' | 'import';
 
+/** Manage one host draft and validate its endpoint independently of unrelated edits. */
 export function useConnectionForm(isOpen: boolean, editingConnectionId: string | null) {
     const connections = useAppStore((state) => state.connections);
     const folders = useAppStore((state) => state.folders);
@@ -48,13 +49,12 @@ export function useConnectionForm(isOpen: boolean, editingConnectionId: string |
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const [allowDuplicateEndpoint, setAllowDuplicateEndpoint] = useState(false);
 
-    const activeEditingConnectionId = useMemo(
+    const editingConnection = useMemo(
         () =>
-            editingConnectionId && connections.some((c) => c.id === editingConnectionId)
-                ? editingConnectionId
-                : null,
+            editingConnectionId ? connections.find((c) => c.id === editingConnectionId) : undefined,
         [connections, editingConnectionId],
     );
+    const activeEditingConnectionId = editingConnection?.id ?? null;
 
     const authMethodRef = useRef<ConnectionAuthMode>('password');
 
@@ -128,14 +128,15 @@ export function useConnectionForm(isOpen: boolean, editingConnectionId: string |
     const visiblePortError = submitAttempted || touched.port ? portError : '';
     const visibleKeyPathError = submitAttempted || touched.keyPath ? keyPathError : '';
 
+    const { host, username, port } = formData;
     const duplicateConnection = useMemo(
         () =>
             findBlockingDuplicateConnectionByEndpoint(
                 connections,
-                formData,
+                { host, username, port },
                 activeEditingConnectionId,
             ),
-        [activeEditingConnectionId, connections, formData],
+        [activeEditingConnectionId, connections, host, username, port],
     );
     const jumpCycleWarning = useMemo(() => {
         if (!formData.jumpServerId || !activeEditingConnectionId) {
@@ -199,6 +200,7 @@ export function useConnectionForm(isOpen: boolean, editingConnectionId: string |
         setSubmitAttempted,
         allowDuplicateEndpoint,
         setAllowDuplicateEndpoint,
+        editingConnection,
         activeEditingConnectionId,
         validation,
         visibleHostError,

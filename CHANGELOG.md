@@ -22,6 +22,48 @@ All notable changes to Zync are documented in this file. The format is based on 
   accent color when on and a neutral fill when off. The thumb stays centered
   at fractional display scales, and the click area stays the same size.
   ([5ed63f87](https://github.com/zync-sh/zync/commit/5ed63f87))
+- **Appearance settings.** Opening Appearance now loads installed themes
+  without requesting the plugin marketplace catalog.
+  ([a1cceba3](https://github.com/zync-sh/zync/commit/a1cceba3))
+- **Hosts sidebar.** Searching and scrolling through large host lists is
+  faster. Zync keeps the focused host and any host you're dragging available
+  as you scroll.
+  ([5bcb0a64](https://github.com/zync-sh/zync/commit/5bcb0a64))
+- **Command palette.** The palette opens faster and responds more quickly
+  as you type, even with thousands of saved connections. You can still use
+  the keyboard to navigate all matching hosts.
+  ([5511e36e](https://github.com/zync-sh/zync/commit/5511e36e))
+- **Terminal workspaces.** Switching hosts and resizing the sidebar now
+  take less work when several sessions are open. Inactive terminals skip
+  unnecessary updates, and tab bars reuse their lists of visible tabs.
+  ([6dcec2af](https://github.com/zync-sh/zync/commit/6dcec2af))
+- **Connection and Vault dialogs.** Adding or editing a host is more responsive
+  with large host lists. The Vault assignment dialog opens faster, and you can
+  tab through it without Zync checking the layout of every host row.
+  ([51dbbd9f](https://github.com/zync-sh/zync/commit/51dbbd9f))
+- **Form controls and confirmations.** Text fields and dropdowns now share
+  the same spacing, focus indicators, and error colors. Disabled switches
+  no longer highlight on hover, and confirmation dialogs use consistent
+  buttons and icons that follow your theme.
+  ([ad10bf85](https://github.com/zync-sh/zync/commit/ad10bf85))
+- **Startup and workspace restore.** Zync loads the terminal renderer and
+  AI chat Markdown formatting only when needed. Restoring saved tabs now
+  checks the host list once, even with many tabs open.
+  ([d87e5b8a](https://github.com/zync-sh/zync/commit/d87e5b8a))
+
+### Fixed
+
+- **Settings navigation.** Sections now switch immediately. When you
+  switch quickly between sections, your last selection stays active.
+  ([a1cceba3](https://github.com/zync-sh/zync/commit/a1cceba3))
+- **Panel resizing.** Pane dividers no longer jump when you grab them
+  off-center. The sidebar and AI panel also stop redrawing when you drag
+  past their minimum or maximum width.
+  ([d55f8d3d](https://github.com/zync-sh/zync/commit/d55f8d3d))
+- **Startup theme.** The splash screen now uses your saved theme and accent
+  color without flashing the default purple. When you follow the system
+  theme, Zync checks the current light or dark mode at launch.
+  ([d87e5b8a](https://github.com/zync-sh/zync/commit/d87e5b8a))
 
 ## [2.41.6] - 2026-12-09
 

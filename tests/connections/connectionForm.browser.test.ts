@@ -123,6 +123,127 @@ async function checkConnectionChooser(page: Page, dialog: Locator, screenshots?:
     await choices[2].focus();
 }
 
+/** Count idle work and verify that needed options, validation and assignments still update. */
+async function checkModalWork(page: Page, url: string) {
+    await page.goto(`${url}?measureWork`);
+    const takeReads = () => page.evaluate(() => window.takeModalReads());
+    const create = page.getByRole('button', { name: 'Create host' });
+    await create.waitFor({ timeout: 10000 });
+    const closed = await takeReads();
+    await create.click();
+    const ssh = page.getByRole('button', { name: /^SSH connection/ });
+    await ssh.waitFor();
+    const chooser = await takeReads();
+    await ssh.click();
+    const host = page.getByLabel('Host', { exact: true });
+    await host.fill('new.invalid');
+    await page.getByLabel('Username', { exact: true }).fill('demo');
+    const name = page.getByPlaceholder('new.invalid');
+    await name.focus();
+    await takeReads();
+    await name.pressSequentially('Demo');
+    const typing = await takeReads();
+    await page.getByRole('button', { name: /^Advanced/ }).click();
+    await page.getByLabel('Jump host', { exact: true }).waitFor();
+    await name.focus();
+    await takeReads();
+    await name.pressSequentially(' lab');
+    const advanced = await takeReads();
+    console.log('Modal inventory reads', { closed, chooser, typing, advanced });
+    for (const sample of [closed, chooser, typing, advanced]) {
+        assert.deepEqual(sample, { hosts: 0, credentials: 0, options: 0 });
+    }
+
+    await host.fill('lab-499.invalid');
+    const duplicate = page.getByText(/already uses demo@lab-499.invalid/);
+    await duplicate.waitFor();
+    assert.ok((await takeReads()).hosts > 0);
+    await page.getByLabel('Port', { exact: true }).fill('2222');
+    await duplicate.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Saved credential', exact: true }).click();
+    await page.getByLabel('Vault credential').click();
+    await page.getByRole('option', { name: /^Credential 99/ }).click();
+    assert.ok((await takeReads()).credentials > 0);
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Edit routed host' }).click();
+    await page.getByRole('button', { name: /^Advanced.*Via Lab 497/ }).click();
+    const forwarding = page.getByLabel('Key to Forward', { exact: true });
+    assert.equal(await forwarding.innerText(), 'Lab 498');
+    const displayName = page.getByLabel('Display name (optional)', { exact: true });
+    await displayName.focus();
+    await takeReads();
+    await displayName.pressSequentially(' edit');
+    assert.ok((await takeReads()).hosts < 500, 'Editing a routed host must avoid a full host scan');
+    assert.equal(await page.getByLabel('Jump host', { exact: true }).innerText(), 'Lab 497');
+    assert.equal(await forwarding.innerText(), 'Lab 498');
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+
+    const choices = page.getByLabel('Choices', { exact: true });
+    await choices.press('ArrowDown');
+    await page.getByRole('option', { name: /^Choice 19/ }).click();
+    assert.equal(await choices.innerText(), 'Choice 19');
+    assert.ok((await takeReads()).options > 0);
+    assert.ok(await choices.evaluate((element) => document.activeElement === element));
+
+    const assignments = page.getByRole('button', { name: 'Assignments', exact: true });
+    await assignments.click();
+    const search = page.getByLabel('Search hosts');
+    await search.waitFor();
+    await checkAssignmentFocus(page);
+    await search.fill('lab-499.invalid');
+    const boxes = page.getByRole('checkbox');
+    assert.equal(await boxes.count(), 1);
+    await boxes.check();
+    await search.fill('');
+    assert.equal(await boxes.count(), 500);
+    assert.ok(await boxes.last().isChecked());
+    await boxes.last().scrollIntoViewIfNeeded();
+    await boxes.last().press('Space');
+    assert.equal(await boxes.last().isChecked(), false);
+    await page.getByRole('button', { name: 'Select all' }).click();
+    await page.getByText('500 hosts selected').waitFor();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await page.getByText('0 hosts selected', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await search.waitFor({ state: 'hidden' });
+    assert.ok(await assignments.evaluate((element) => document.activeElement === element));
+}
+
+/** Check Tab wrapping without forcing layout on every checkbox in the middle of the dialog. */
+async function checkAssignmentFocus(page: Page) {
+    const close = page.getByRole('button', { name: 'Close', exact: true });
+    const save = page.getByRole('button', { name: 'Save Assignments' });
+    await close.focus();
+    const layoutReads = await close.evaluate((button) => {
+        let reads = 0;
+        const original = Element.prototype.getClientRects;
+        try {
+            Element.prototype.getClientRects = function () {
+                if (this.matches('input[type="checkbox"]')) {
+                    reads++;
+                }
+                return original.call(this);
+            };
+            button.dispatchEvent(
+                new KeyboardEvent('keydown', {
+                    key: 'Tab',
+                    shiftKey: true,
+                    bubbles: true,
+                    cancelable: true,
+                }),
+            );
+        } finally {
+            Element.prototype.getClientRects = original;
+        }
+        return reads;
+    });
+    assert.ok(await save.evaluate((element) => document.activeElement === element));
+    await page.keyboard.press('Tab');
+    assert.ok(await close.evaluate((element) => document.activeElement === element));
+    assert.equal(layoutReads, 0, 'Wrapping focus should skip intermediate checkboxes');
+}
+
 let browser: Browser | undefined;
 try {
     await server?.listen();
@@ -141,6 +262,7 @@ try {
     }, process.env.ZYNC_BROWSER_PLATFORM || 'Linux x86_64');
     const errors: string[] = [];
     page.on('pageerror', (error: Error) => errors.push(error.message));
+    await checkModalWork(page, `${baseUrl}${fixture}`);
     await page.goto(`${baseUrl}${fixture}`, { waitUntil: 'domcontentloaded' });
     const screenshots = process.env.ZYNC_BROWSER_SCREENSHOT_DIR;
     const dialog = page.getByRole('dialog', { name: /^Add (?:connection|host)$/ });
@@ -225,6 +347,18 @@ try {
         .getByRole('alert')
         .filter({ hasText: 'Select a Vault credential for the new address before saving.' })
         .waitFor();
+    const credential = editVnc.getByLabel('Vault credential');
+    assert.equal(await credential.getAttribute('aria-invalid'), 'true');
+    const descriptions = await credential.evaluate((control) =>
+        control
+            .getAttribute('aria-describedby')
+            ?.split(/\s+/)
+            .map((id) => document.getElementById(id)?.textContent),
+    );
+    assert.deepEqual(descriptions, [
+        'Choose a credential again for the new address.',
+        'Select a Vault credential for the new address before saving.',
+    ]);
     await editVnc.getByRole('button', { name: 'Cancel', exact: true }).click();
     await editVnc.waitFor({ state: 'hidden' });
 

@@ -255,13 +255,14 @@ export interface ConnectionSlice {
     // Session Restore
     /**
      * Restore persisted sidebar tabs on app start. Only called by sessionSlice.loadSession().
-     * Filters out tabs whose connections no longer exist.
+     * Share the loaded host index with pane restoration to skip deleted connections in one pass.
      */
     restoreTabState: (
         tabs: TabSnapshot[],
         activeTabId: string | null,
         activeConnectionId: string | null,
         showWelcomeScreen?: boolean,
+        knownConnectionIds?: ReadonlySet<string>,
     ) => void;
 
     // Initialization
@@ -1974,7 +1975,13 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
     },
 
     /** Restore pane inventory and view selection before any transport can open. */
-    restoreTabState: (snapshots, activeTabId, activeConnectionId, showWelcomeScreen = false) => {
+    restoreTabState: (
+        snapshots,
+        activeTabId,
+        activeConnectionId,
+        showWelcomeScreen = false,
+        knownConnectionIds = new Set(get().connections.map((connection) => connection.id)),
+    ) => {
         assertSupportedMainTabPresentations(snapshots);
         set((state) => {
             const seen = new Set<string>();
@@ -1996,7 +2003,8 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
                         if (s.tabType === 'connection') {
                             return (
                                 s.connectionId === 'local' ||
-                                state.connections.some((c) => c.id === s.connectionId)
+                                (typeof s.connectionId === 'string' &&
+                                    knownConnectionIds.has(s.connectionId))
                             );
                         }
                         if (s.tabType === 'vnc') {
@@ -2092,12 +2100,12 @@ export const createConnectionSlice: StateCreator<AppStore, [], [], ConnectionSli
             }
 
             const resolvedActiveId =
-                activeTabId && tabs.some((t) => t.id === activeTabId) ? activeTabId : tabs[0].id;
+                activeTabId && seen.has(activeTabId) ? activeTabId : tabs[0].id;
             const resolvedTab = tabs.find((t) => t.id === resolvedActiveId);
             // Validate activeConnectionId against loaded connections before using as fallback.
             const activeConnectionIdValid =
                 activeConnectionId === 'local' ||
-                state.connections.some((c) => c.id === activeConnectionId);
+                (activeConnectionId !== null && knownConnectionIds.has(activeConnectionId));
             const resolvedConnId =
                 resolvedTab?.type === 'security-audits' ||
                 resolvedTab?.type === 'vnc' ||

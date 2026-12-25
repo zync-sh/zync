@@ -1,5 +1,6 @@
-import { ButtonHTMLAttributes, forwardRef } from 'react';
 import { Loader2 } from 'lucide-react';
+import { ButtonHTMLAttributes, forwardRef } from 'react';
+
 import { cn } from '../../lib/utils.js';
 import { CONTROL_BASE_CLASSES } from './controlStyles.js';
 
@@ -13,7 +14,7 @@ const variants = {
     primary: 'bg-app-accent hover:opacity-90 text-control-on-primary',
     secondary: 'bg-app-surface hover:bg-app-border/50 text-app-text border border-app-border',
     ghost: 'hover:bg-app-surface text-app-muted hover:text-app-text',
-    danger: 'bg-control-danger/10 hover:bg-control-danger/20 text-control-danger border border-control-danger/50',
+    danger: 'bg-control-danger/10 hover:bg-control-danger/20 text-control-danger border border-control-danger/50 focus-visible:ring-control-danger',
 };
 
 const sizes = {
@@ -24,34 +25,44 @@ const sizes = {
 };
 
 /** Theme-aware action control. Native button type and caller overrides are preserved. */
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
-    className,
-    variant = 'primary',
-    size = 'md',
-    isLoading,
-    children,
-    disabled,
-    'aria-busy': ariaBusy,
-    ...props
-}, ref) => {
-    return (
-        <button
-            ref={ref}
-            data-zync-color={variant === 'secondary' ? 'control' : undefined}
-            disabled={disabled || isLoading}
-            aria-busy={isLoading || ariaBusy}
-            className={cn(
-                CONTROL_BASE_CLASSES,
-                'inline-flex items-center justify-center font-medium disabled:pointer-events-none',
-                variants[variant],
-                sizes[size],
-                className
-            )}
-            {...props}
-        >
-            {isLoading && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />}
-            {children}
-        </button>
-    );
-});
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+    (
+        {
+            className,
+            variant = 'primary',
+            size = 'md',
+            isLoading,
+            children,
+            disabled,
+            'aria-busy': ariaBusy,
+            ...props
+        },
+        ref,
+    ) => {
+        return (
+            <button
+                ref={ref}
+                data-zync-color={variant === 'secondary' ? 'control' : undefined}
+                disabled={disabled || isLoading}
+                aria-busy={isLoading || ariaBusy}
+                className={cn(
+                    CONTROL_BASE_CLASSES,
+                    'inline-flex cursor-pointer items-center justify-center font-medium disabled:pointer-events-none',
+                    variants[variant],
+                    sizes[size],
+                    className,
+                )}
+                {...props}
+            >
+                {isLoading && (
+                    <Loader2
+                        aria-hidden="true"
+                        className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none"
+                    />
+                )}
+                {children}
+            </button>
+        );
+    },
+);
 Button.displayName = 'Button';

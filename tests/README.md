@@ -54,6 +54,7 @@ suites automatically before executing them:
 
 ```sh
 node tests/runAllAgentTests.mjs ai --browser
+node tests/runAllAgentTests.mjs ui --browser
 npm run test:git-hooks
 npm run test:files
 npm run test:files:browser

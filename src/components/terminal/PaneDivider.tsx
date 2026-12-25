@@ -66,6 +66,8 @@ export function PaneDivider({
     const wheelHeld = useRef(false);
     const wheelTimer = useRef<ReturnType<Window['setTimeout']> | null>(null);
     const firstRatioRef = useRef(firstRatio);
+    // A delayed controlled preview can lag behind the last ratio sent to the parent.
+    const lastSentRef = useRef(firstRatio);
     const previousRatio = useRef(firstRatio);
     const interactionOrigin = useRef(firstRatio);
     const onDragRef = useRef(onDrag);
@@ -186,6 +188,7 @@ export function PaneDivider({
         };
     }, [stopDrag, finishWheel]);
 
+    /** Keep live input ahead of React previews and skip repeated pointer positions at a limit. */
     const changeRatio = useCallback((ratio: number) => {
         if (!Number.isFinite(ratio)) {
             return;
@@ -194,8 +197,12 @@ export function PaneDivider({
             boundsRef.current.minRatio,
             Math.min(boundsRef.current.maxRatio, ratio),
         );
+        if (dragging.current && bounded === lastSentRef.current) {
+            return;
+        }
         // Wheel/key events may arrive before the coalesced preview render.
         firstRatioRef.current = bounded;
+        lastSentRef.current = bounded;
         onDragRef.current(bounded);
     }, []);
 
@@ -239,6 +246,7 @@ export function PaneDivider({
         return () => node.removeEventListener('wheel', onWheel);
     }, [direction, finishWheel, changeRatio]);
 
+    /** Track displacement from the grab point so the wide hit area never shifts the divider. */
     const onPointerDown = useCallback(
         (event: ReactPointerEvent<HTMLDivElement>) => {
             if (event.button !== 0 || !event.isPrimary) {
@@ -263,6 +271,7 @@ export function PaneDivider({
             finishWheel(false);
             stopDrag(false);
             interactionOrigin.current = firstRatioRef.current;
+            lastSentRef.current = firstRatioRef.current;
             onDragStartRef.current?.();
             dragging.current = true;
             // Keep receiving movement when the pointer crosses a plugin iframe.
@@ -272,7 +281,13 @@ export function PaneDivider({
             dragHold.current = beginPaneDividerDrag();
             const vertical = direction === 'vertical';
             const startSize = vertical ? frame.clientHeight : frame.clientWidth;
-            const startRect = frame.getBoundingClientRect();
+            const startRatio = interactionOrigin.current;
+            const startPosition =
+                (vertical ? event.clientY : event.clientX) ??
+                (vertical
+                    ? frame.getBoundingClientRect().top
+                    : frame.getBoundingClientRect().left) +
+                    startRatio * startSize;
 
             /** Preview the owning pointer's ratio within the captured frame bounds. */
             const onMove = (move: globalThis.PointerEvent) => {
@@ -281,9 +296,7 @@ export function PaneDivider({
                 }
                 move.preventDefault();
                 const pos = vertical ? move.clientY : move.clientX;
-                const origin = vertical ? startRect.top : startRect.left;
-                const ratio = (pos - origin) / startSize;
-                changeRatio(ratio);
+                changeRatio(startRatio + (pos - startPosition) / startSize);
             };
             /** Commit the resize only when its owning pointer is released. */
             const onUp = (up: globalThis.PointerEvent) => {

@@ -11,9 +11,18 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { AlertTriangle, CheckCircle2, FolderOpen, Loader2, Sparkles, XCircle } from 'lucide-react';
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import {
+    lazy,
+    memo,
+    Suspense,
+    useCallback,
+    useDeferredValue,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 
 import { respondToCheckpoint, whitelistCommand } from '../../ai/services/aiClient';
 import { useAgentRunStore } from '../../ai/store/agentRunStore';
@@ -55,7 +64,27 @@ interface ConversationThreadProps {
 
 // Stable fallback so the Zustand selector never returns a new [] reference on every snapshot call.
 const NO_MESSAGES: ConversationMessage[] = [];
-const MARKDOWN_PLUGINS = [remarkGfm];
+
+/** Preserve the original message if formatting is still loading or unavailable. */
+function PlainMessage({ children }: { children: string }) {
+    return <span className="whitespace-pre-wrap">{children}</span>;
+}
+
+const ConversationMarkdown = lazy(() =>
+    import('./ConversationMarkdown').catch((error) => {
+        console.warn('[AI] Markdown unavailable, displaying plain text', error);
+        return { default: PlainMessage };
+    }),
+);
+
+/** Keep streamed text visible while the first message loads the Markdown renderer. */
+function MessageText({ text }: { text: string }) {
+    return (
+        <Suspense fallback={<PlainMessage>{text}</PlainMessage>}>
+            <ConversationMarkdown>{text}</ConversationMarkdown>
+        </Suspense>
+    );
+}
 
 // ── Empty state ────────────────────────────────────────────────────────────────
 
@@ -98,28 +127,44 @@ function EmptyState({ isLocal }: { isLocal?: boolean }) {
     );
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-/**
- * Converts technical-looking terms wrapped in single quotes (e.g. 'index.js')
- * into markdown backticks so they render with the proper monospace styling.
- */
-function formatTechnicalTerms(text: string): string {
-    if (!text) {
-        return text;
-    }
-    // Match 'something' where 'something' has no spaces and at least one character
-    return text.replace(/'([^'\s]+)'/g, '`$1`');
-}
-
 // ── Message renderers ──────────────────────────────────────────────────────────
 
 /** Renders streamed reasoning and an activity cursor while its run is active. */
 function ThinkingBubble({ text, isActive }: { text: string; isActive: boolean }) {
     const deferredText = useDeferredValue(text);
     const displayedText = isActive ? deferredText : text;
+    const bubbleRef = useRef<HTMLDivElement>(null);
+
+    // Markdown can change the live row's height without changing the message count.
+    useLayoutEffect(() => {
+        const bubble = bubbleRef.current;
+        if (!isActive || !bubble) {
+            return;
+        }
+        const scroller = bubble.closest<HTMLElement>('[data-conversation-scroll]');
+        if (!scroller) {
+            return;
+        }
+        // scrollIntoView aligns the end marker just above the container's bottom padding.
+        const padding = parseFloat(getComputedStyle(scroller).paddingBottom);
+        let previousHeight = scroller.scrollHeight;
+        const observer = new ResizeObserver(() => {
+            const height = scroller.scrollHeight;
+            const gap = previousHeight - scroller.scrollTop - scroller.clientHeight;
+            if (previousHeight > 0 && height > previousHeight && gap <= padding + 1) {
+                scroller.scrollTo({ top: height, behavior: 'instant' });
+            }
+            previousHeight = height;
+        });
+        observer.observe(bubble);
+        return () => observer.disconnect();
+    }, [isActive]);
+
     return (
-        <div className="flex items-start gap-2.5">
+        <div
+            ref={bubbleRef}
+            className="flex items-start gap-2.5"
+        >
             <div className="shrink-0 mt-0.5 w-6 h-6 rounded-full bg-gradient-to-br from-purple-500/20 to-app-accent/20 border border-purple-500/30 flex items-center justify-center">
                 <AgentIcon
                     size={12}
@@ -137,9 +182,7 @@ function ThinkingBubble({ text, isActive }: { text: string; isActive: boolean })
         [&_pre_code]:bg-transparent [&_pre_code]:border-0 [&_pre_code]:p-0 [&_pre_code]:text-app-text/80
         [&_strong]:text-app-text [&_em]:text-app-text/70"
             >
-                <ReactMarkdown remarkPlugins={MARKDOWN_PLUGINS}>
-                    {formatTechnicalTerms(displayedText)}
-                </ReactMarkdown>
+                <MessageText text={displayedText} />
                 {isActive && (
                     <span className="inline-block w-[2px] h-[13px] ml-0.5 bg-app-accent/70 align-bottom animate-pulse" />
                 )}
@@ -232,9 +275,7 @@ function DoneBubble({
               [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/60
               [&_code]:border [&_code]:border-app-border/30 [&_code]:font-mono [&_code]:text-[11px]"
                         >
-                            <ReactMarkdown remarkPlugins={MARKDOWN_PLUGINS}>
-                                {formatTechnicalTerms(summary)}
-                            </ReactMarkdown>
+                            <MessageText text={summary} />
                         </div>
                     )}
                 </div>
@@ -548,6 +589,7 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
     return (
         <div
             ref={scrollRef}
+            data-conversation-scroll
             className="flex-1 min-h-0 overflow-y-auto scroll-smooth px-3 py-3 space-y-3"
         >
             {isLocal && <LocalWarningBanner />}
@@ -600,7 +642,7 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
                 <ConversationMessageRow
                     key={msg.id}
                     msg={msg}
-                    isActiveThinking={isRunning && page.start + idx === lastMsgIdx}
+                    isActiveThinking={!pageAnchor && isRunning && page.start + idx === lastMsgIdx}
                     getToolExpansion={getToolExpansion}
                     setToolExpansion={setToolExpansion}
                     handleCheckpointContinue={handleCheckpointContinue}

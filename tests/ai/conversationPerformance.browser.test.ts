@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import react from '@vitejs/plugin-react';
-import type { Browser } from 'playwright-core';
+import type { Browser, Page } from 'playwright-core';
 import { createServer } from 'vite';
 
 const { chromium } = (await import(
@@ -34,9 +34,68 @@ const server = await createServer({
     server: { host: '127.0.0.1', port: 0, watch: { ignored: ['**/src-tauri/**', '**/.tmp*/**'] } },
     optimizeDeps: {
         entries: ['tests/ai/conversationPerformance.browser.html'],
+        include: ['@tauri-apps/api/mocks'],
         exclude: ['@enjoys/context-engine'],
     },
 });
+
+/** Swap a fixed message from plain text to a taller list after the initial scroll settles. */
+async function checkMarkdownScroll(page: Page, url: string, readHistory: boolean) {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await page.route(
+        '**/ConversationMarkdown.tsx*',
+        async (route) => {
+            await gate;
+            await route.continue();
+        },
+        { times: 1 },
+    );
+    await page.goto(url + '?thinking', { waitUntil: 'domcontentloaded' });
+    const message = page.locator('[data-agent-message-id="fixture-204"]');
+    await message.getByText(/Reasoning step 23/).waitFor();
+    const scroller = await message.evaluateHandle((row) => row.parentElement!);
+    await page.waitForFunction(
+        (node) =>
+            node.scrollTop > 0 &&
+            node.scrollHeight - node.scrollTop - node.clientHeight <=
+                parseFloat(getComputedStyle(node).paddingBottom) + 1,
+        scroller,
+    );
+    const before = await scroller.evaluate((node, up) => {
+        if (up) {
+            node.scrollTo({ top: 100, behavior: 'instant' });
+        }
+        return node.scrollHeight;
+    }, readHistory);
+    release();
+    await message.locator('ul').waitFor();
+    await page.evaluate(
+        () =>
+            new Promise<void>((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+            ),
+    );
+    const after = await scroller.evaluate((node) => ({
+        top: node.scrollTop,
+        height: node.scrollHeight,
+        remaining: node.scrollHeight - node.scrollTop - node.clientHeight,
+        padding: parseFloat(getComputedStyle(node).paddingBottom),
+    }));
+    assert.ok(after.height > before + 20, 'Markdown must grow without a stream update');
+    if (readHistory) {
+        assert.equal(after.top, 100, 'keep the reading position in history');
+    } else {
+        assert.ok(
+            after.remaining <= after.padding + 1,
+            `Markdown left ${after.remaining}px below the viewport`,
+        );
+    }
+    await scroller.dispose();
+}
+
 let browser: Browser | undefined;
 try {
     await server.listen();
@@ -58,6 +117,14 @@ try {
             : route.abort();
     });
     const errors: string[] = [];
+    let releaseMarkdown!: () => void;
+    const markdown = new Promise<void>((resolve) => {
+        releaseMarkdown = resolve;
+    });
+    await page.route('**/ConversationMarkdown.tsx*', async (route) => {
+        await markdown;
+        await route.continue();
+    });
     page.on('pageerror', (error) => {
         errors.push(error.message);
         console.error('Conversation fixture:', error.message);
@@ -72,6 +139,11 @@ try {
         { waitUntil: 'domcontentloaded' },
     );
     await page.getByText('First fragment', { exact: true }).waitFor();
+    const reasoning = page.locator('[data-agent-message-id="fixture-200"]');
+    await reasoning.getByText('Fixture message 200', { exact: true }).waitFor();
+    assert.equal(await reasoning.locator('p').count(), 0);
+    releaseMarkdown();
+    await reasoning.locator('p').filter({ hasText: 'Fixture message 200' }).waitFor();
     assert.equal(await page.locator('[data-agent-message-id]').count(), 100);
     const renders = await page.evaluate(
         () =>
@@ -119,7 +191,10 @@ try {
     );
     await page.getByRole('navigation', { name: 'Conversation pages' }).waitFor({ state: 'hidden' });
     assert.equal(await page.locator('[data-agent-message-id]').count(), 100);
-    const finished = await page.getByText('Finished fixture run', { exact: true }).elementHandle();
+    const finished = await page
+        .locator('p')
+        .filter({ hasText: 'Finished fixture run' })
+        .elementHandle();
     await page.waitForFunction(
         (element) => {
             const { top, bottom } = element.getBoundingClientRect();
@@ -128,6 +203,20 @@ try {
         finished,
         { timeout: 5000 },
     );
+    const fixture = page.url();
+    await checkMarkdownScroll(page, fixture, false);
+    await checkMarkdownScroll(page, fixture, true);
+    // A failed optional renderer must leave the live thread usable.
+    await page.route('**/ConversationMarkdown.tsx*', (route) =>
+        route.fulfill({ contentType: 'application/javascript', body: 'throw Error("fixture");' }),
+    );
+    const fallback = page.waitForEvent('console', (message) =>
+        message.text().includes('[AI] Markdown unavailable'),
+    );
+    await page.goto(fixture, { waitUntil: 'domcontentloaded' });
+    await fallback;
+    await reasoning.getByText('Fixture message 200', { exact: true }).waitFor();
+    await page.getByText('First fragment', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log(
         'PASS bounded pages, full output access, expansion retention, stable Markdown, and resumed auto-scroll',

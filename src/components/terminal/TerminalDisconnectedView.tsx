@@ -2,6 +2,7 @@ import { AlertCircle, FolderOpen, KeyRound, PlugZap, RefreshCw, Terminal } from 
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { connectionUsesVaultAuth } from '../../features/connections/domain/connectionConfig';
+import { createConnectionListSelector } from '../../features/connections/presentation/connectionSelectors';
 import { useConnectionDisplayLabels } from '../../features/connections/presentation/useConnectionDisplayLabels';
 import { formatLastConnectedLabel } from '../../lib/relativeTime';
 import { type Connection, useAppStore } from '../../store/useAppStore';
@@ -109,11 +110,15 @@ export const TerminalDisconnectedView = memo(function TerminalDisconnectedView({
     );
 
     const terminalCount = useAppStore((state) => state.terminals[activeConnectionId]?.length ?? 0);
-    const connections = useAppStore((state) => state.connections);
-    const usesVault = useMemo(
-        () => Boolean(connection && connectionUsesVaultAuth(connections, connection.id)),
-        [connection, connections],
+    const connectionId = connection?.id;
+    const selectUsesVault = useMemo(
+        () =>
+            createConnectionListSelector((connections) =>
+                Boolean(connectionId && connectionUsesVaultAuth(connections, connectionId)),
+            ),
+        [connectionId],
     );
+    const usesVault = useAppStore(selectUsesVault);
 
     const lastConnectedLabel = formatLastConnectedLabel(connection?.lastConnected);
     const errorDetail = kind === 'error' ? connection?.lastError?.trim() : undefined;

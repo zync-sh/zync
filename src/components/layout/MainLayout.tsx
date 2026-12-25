@@ -15,6 +15,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 
 import { usePlugins } from '../../context/PluginContext';
+import { syncBootTheme } from '../../features/appearance/presentation/bootTheme';
 import { useCustomThemeStyle } from '../../features/appearance/presentation/useCustomThemeStyle';
 import { useElementColorStyle } from '../../features/appearance/presentation/useElementColorStyle';
 import {
@@ -23,6 +24,7 @@ import {
 } from '../../features/connections/application/tabService';
 import { resolveHostIcon } from '../../features/connections/domain/hostAppearance';
 import type { CoreTabView } from '../../features/connections/domain/types';
+import { createHostSelector } from '../../features/connections/presentation/connectionSelectors';
 import { FeedbackInbox } from '../../features/feedbackInbox/FeedbackInbox';
 import { listenWorkspacePresentationActions } from '../../features/shortcuts/workspacePresentation';
 import {
@@ -346,10 +348,8 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
         (state) => state.settings.enableVibrancy && (state.settings.windowOpacity ?? 1) < 1,
     );
 
-    // Connection Selectors - Optimized
-    const connection = useAppStore(
-        useShallow((state) => state.connections.find((c) => c.id === tab.connectionId)),
-    );
+    const selectHost = useMemo(() => createHostSelector(tab.connectionId), [tab.connectionId]);
+    const connection = useAppStore(useShallow(selectHost));
 
     // Plugin panels
     const { panels: pluginPanels, plugins: installedPlugins } = usePlugins();
@@ -365,7 +365,11 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
 
     // Feature Pinning
     const toggleConnectionFeature = useAppStore((state) => state.toggleConnectionFeature);
-    const localPinnedFeatures = useAppStore((state) => state.settings.localTerm?.pinnedFeatures);
+    const localPinnedFeatures = useAppStore((state) =>
+        tab.connectionId === LOCAL_TERMINAL_CONNECTION_ID
+            ? state.settings.localTerm?.pinnedFeatures
+            : undefined,
+    );
 
     // Selection is local chrome state; the canonical pane tree owns open instances.
     const [activeFeatureTabId, setActiveFeatureTabId] = useState<string | null>(null);
@@ -1850,68 +1854,17 @@ export function MainLayout({ children }: { children: ReactNode }) {
         (state) => state.settings.enableVibrancy && (state.settings.windowOpacity ?? 1) < 1,
     );
 
-    const persistBootThemeColors = useCallback(() => {
-        try {
-            const style = getComputedStyle(document.body);
-            const bg = style.getPropertyValue('--color-app-bg').trim();
-            const panel = style.getPropertyValue('--color-app-panel').trim();
-            const text = style.getPropertyValue('--color-app-text').trim();
-            const accent = style.getPropertyValue('--color-app-accent').trim();
-
-            if (!bg || !panel || !text || !accent) {
-                return;
-            }
-
-            const accentSoft = `color-mix(in srgb, ${accent} 14%, transparent)`;
-            localStorage.setItem(
-                'zync-theme-colors',
-                JSON.stringify({ bg, panel, text, accent, accentSoft }),
-            );
-        } catch (error) {
-            console.warn('Failed to persist boot theme colors', error);
-        }
-    }, []);
-
     useLayoutEffect(() => {
         if (isLoadingSettings) {
             return;
         }
 
-        // Persist for splash screen
-        localStorage.setItem('zync-theme', theme);
-
-        // Remove old theme classes (Legacy support)
-        document.body.classList.remove(
-            'light',
-            'dark',
-            'custom',
-            'dracula',
-            'monokai',
-            'midnight',
-            'warm',
-            'light-warm',
-        );
-
-        if (theme === 'system') {
-            const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light';
-            document.body.classList.add(systemTheme);
-            document.body.setAttribute('data-theme', systemTheme);
-        } else {
-            document.body.classList.add(theme); // Keep class for backward compatibility
-            document.body.setAttribute('data-theme', theme); // Set attribute for new plugin system
-        }
-
-        // Apply custom accent override, or clear inline overrides so theme CSS wins.
         if (accentColor) {
             document.body.style.setProperty('--color-app-accent', accentColor);
             document.documentElement.style.setProperty('--color-app-accent', accentColor);
-            localStorage.setItem('zync-accent-color', accentColor);
         } else {
             document.body.style.removeProperty('--color-app-accent');
             document.documentElement.style.removeProperty('--color-app-accent');
-            localStorage.removeItem('zync-accent-color');
         }
 
         if (globalFontFamily?.trim()) {
@@ -1929,33 +1882,32 @@ export function MainLayout({ children }: { children: ReactNode }) {
             document.documentElement.style.removeProperty('font-size');
         }
 
-        refreshAllCachedTerminalThemes();
+        const system =
+            theme === 'system' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        let frame = 0;
 
-        window.requestAnimationFrame(() => {
-            persistBootThemeColors();
+        /** Resolve the app and splash together, including live OS appearance changes. */
+        const applyTheme = () => {
+            const resolved = system ? (system.matches ? 'dark' : 'light') : theme;
+            const previous = document.body.dataset.theme;
+            if (previous) {
+                document.body.classList.remove(previous);
+            }
+            document.body.classList.add(resolved);
+            document.body.dataset.theme = resolved;
+            syncBootTheme(window, theme, resolved, accentColor ?? null, customTheme);
             refreshAllCachedTerminalThemes();
-        });
-        const persistTimer = window.setTimeout(() => {
-            persistBootThemeColors();
-        }, 120);
-
-        // This is a bit tricky. The theme sets --color-app-bg. We want that color but with alpha.
-        // We can't easily modify the variable itself without knowing its value.
-        // However, we can set the root div's background to be the theme color with forced opacity if we use color-mix (modern browsers)
-        // or we rely on the user to pick a theme and we apply opacity to the main container.
-
-        return () => {
-            window.clearTimeout(persistTimer);
+            window.cancelAnimationFrame(frame);
+            frame = window.requestAnimationFrame(refreshAllCachedTerminalThemes);
         };
-    }, [
-        theme,
-        customTheme,
-        accentColor,
-        globalFontFamily,
-        globalFontSize,
-        isLoadingSettings,
-        persistBootThemeColors,
-    ]);
+
+        applyTheme();
+        system?.addEventListener('change', applyTheme);
+        return () => {
+            system?.removeEventListener('change', applyTheme);
+            window.cancelAnimationFrame(frame);
+        };
+    }, [theme, customTheme, accentColor, globalFontFamily, globalFontSize, isLoadingSettings]);
 
     useEffect(() => {
         const refreshAfterRegistry = () => {

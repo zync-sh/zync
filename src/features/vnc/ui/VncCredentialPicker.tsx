@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Button } from '../../../components/ui/Button';
+import { fieldDescriptionIds } from '../../../components/ui/fieldAccessibility';
 import { Select } from '../../../components/ui/Select';
 import { isPasswordCredentialKind } from '../../../vault/credentialTypes';
 import { useVaultStore } from '../../../vault/useVaultStore';
@@ -31,6 +32,7 @@ export function VncCredentialPicker({
     const refresh = useVaultStore((state) => state.refresh);
     const requestUnlock = useVaultStore((state) => state.requestUnlock);
     const descriptionId = useId();
+    const errorId = `${descriptionId}-error`;
     const pendingUnlock = useRef(false);
     const [unlocking, setUnlocking] = useState(false);
     const unlocked = status?.status === 'unlocked';
@@ -81,7 +83,8 @@ export function VncCredentialPicker({
         <div className="space-y-1.5">
             <Select
                 label="Vault credential"
-                ariaDescribedBy={descriptionId}
+                ariaDescribedBy={fieldDescriptionIds(descriptionId, error ? errorId : undefined)}
+                ariaInvalid={Boolean(error)}
                 placeholder="Select a saved password"
                 value={credentialId}
                 options={options}
@@ -97,6 +100,7 @@ export function VncCredentialPicker({
             </p>
             {error && (
                 <p
+                    id={errorId}
                     role="alert"
                     className="text-xs text-control-danger"
                 >

@@ -10,7 +10,6 @@ import {
     useRef,
     useState,
 } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 
 import { SHORTCUT_CATALOG } from '../../features/shortcuts/catalog';
 import { shortcutHint } from '../../features/shortcuts/labels';
@@ -373,12 +372,11 @@ export const CombinedTabBar = memo(function CombinedTabBar({
         },
         [connectionId, fileDragActive, onTabSelect],
     );
-    const terminals = useAppStore(
-        useShallow((state) =>
-            (state.terminals[connectionId] || []).filter((term) => term.tabVisible !== false),
-        ),
-    );
     const allTerminals = useAppStore((state) => state.terminals[connectionId]);
+    const terminals = useMemo(
+        () => allTerminals?.filter((term) => term.tabVisible !== false) ?? [],
+        [allTerminals],
+    );
     const paneGroups = useAppStore((state) => state.paneLayouts[connectionId]);
     const presentationScope = useAppStore((state) => state.contentPresentation[connectionId]);
     const dockingRaw = useAppStore((state) => state.workspaceDocking);

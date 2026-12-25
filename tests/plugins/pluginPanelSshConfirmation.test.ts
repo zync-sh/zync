@@ -591,7 +591,7 @@ assert.match(
 );
 assert.match(
     settingsPluginsSource,
-    /plugins: appearanceOnly[\s\S]{0,100}filterUnsupportedHostThemes\(plugins\)\.filter\(plugin => plugin\.enabled\)/,
+    /plugins: appearanceOnly[\s\S]{0,100}filterUnsupportedHostThemes\(plugins\)\.filter\(\(plugin\) => plugin\.enabled\)/,
     'Appearance must advertise only enabled trusted themes',
 );
 assert.match(
