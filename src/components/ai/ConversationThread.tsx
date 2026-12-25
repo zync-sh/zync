@@ -133,38 +133,9 @@ function EmptyState({ isLocal }: { isLocal?: boolean }) {
 function ThinkingBubble({ text, isActive }: { text: string; isActive: boolean }) {
     const deferredText = useDeferredValue(text);
     const displayedText = isActive ? deferredText : text;
-    const bubbleRef = useRef<HTMLDivElement>(null);
-
-    // Markdown can change the live row's height without changing the message count.
-    useLayoutEffect(() => {
-        const bubble = bubbleRef.current;
-        if (!isActive || !bubble) {
-            return;
-        }
-        const scroller = bubble.closest<HTMLElement>('[data-conversation-scroll]');
-        if (!scroller) {
-            return;
-        }
-        // scrollIntoView aligns the end marker just above the container's bottom padding.
-        const padding = parseFloat(getComputedStyle(scroller).paddingBottom);
-        let previousHeight = scroller.scrollHeight;
-        const observer = new ResizeObserver(() => {
-            const height = scroller.scrollHeight;
-            const gap = previousHeight - scroller.scrollTop - scroller.clientHeight;
-            if (previousHeight > 0 && height > previousHeight && gap <= padding + 1) {
-                scroller.scrollTo({ top: height, behavior: 'instant' });
-            }
-            previousHeight = height;
-        });
-        observer.observe(bubble);
-        return () => observer.disconnect();
-    }, [isActive]);
 
     return (
-        <div
-            ref={bubbleRef}
-            className="flex items-start gap-2.5"
-        >
+        <div className="flex items-start gap-2.5">
             <div className="shrink-0 mt-0.5 w-6 h-6 rounded-full bg-gradient-to-br from-purple-500/20 to-app-accent/20 border border-purple-500/30 flex items-center justify-center">
                 <AgentIcon
                     size={12}
@@ -378,6 +349,7 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
     const messages = useAgentRunStore((s) => s.conversations[scope] ?? NO_MESSAGES);
     const bottomRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
     const [pageAnchor, setPageAnchor] = useState<ConversationPageAnchor | null>(null);
     const hasMultiplePages = messages.length > CONVERSATION_PAGE_SIZE;
     const page = resolveConversationPage(messages, pageAnchor);
@@ -405,6 +377,43 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
 
     // Helper: access store actions without subscribing (avoids re-render loops).
     const act = useAgentRunStore.getState;
+
+    // Lazy Markdown can grow both streamed reasoning and completed summaries in place.
+    useLayoutEffect(() => {
+        const scroller = scrollRef.current;
+        const content = contentRef.current;
+        if (pageAnchor || !scroller || !content) {
+            return;
+        }
+
+        // scrollIntoView aligns the end marker just above the container's bottom padding.
+        const padding = parseFloat(getComputedStyle(scroller).paddingBottom);
+        let previousHeight = scroller.scrollHeight;
+        /** Track the reader's position before browser scroll anchoring can move it. */
+        const atBottom = () =>
+            previousHeight - scroller.scrollTop - scroller.clientHeight <= padding + 1;
+        let following = atBottom();
+        /** Leave scroll adjustments from a pending content resize to the observer. */
+        const rememberPosition = () => {
+            if (scroller.scrollHeight === previousHeight) {
+                following = atBottom();
+            }
+        };
+        const observer = new ResizeObserver(() => {
+            const height = scroller.scrollHeight;
+            if (following && previousHeight > 0 && height > previousHeight && atBottom()) {
+                scroller.scrollTo({ top: height, behavior: 'instant' });
+            }
+            previousHeight = height;
+            following = atBottom();
+        });
+        scroller.addEventListener('scroll', rememberPosition, { passive: true });
+        observer.observe(content);
+        return () => {
+            scroller.removeEventListener('scroll', rememberPosition);
+            observer.disconnect();
+        };
+    }, [scope, messages.length, pageAnchor]);
 
     // Auto-scroll to bottom on new messages
     useEffect(() => {
@@ -638,20 +647,27 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
                     )}
                 </nav>
             )}
-            {messages.slice(page.start, page.end).map((msg, idx) => (
-                <ConversationMessageRow
-                    key={msg.id}
-                    msg={msg}
-                    isActiveThinking={!pageAnchor && isRunning && page.start + idx === lastMsgIdx}
-                    getToolExpansion={getToolExpansion}
-                    setToolExpansion={setToolExpansion}
-                    handleCheckpointContinue={handleCheckpointContinue}
-                    handleCheckpointStop={handleCheckpointStop}
-                    handleCheckpointAlwaysAllow={handleCheckpointAlwaysAllow}
-                    handlePlanApprove={handlePlanApprove}
-                    handlePlanReject={handlePlanReject}
-                />
-            ))}
+            <div
+                ref={contentRef}
+                className="space-y-3"
+            >
+                {messages.slice(page.start, page.end).map((msg, idx) => (
+                    <ConversationMessageRow
+                        key={msg.id}
+                        msg={msg}
+                        isActiveThinking={
+                            !pageAnchor && isRunning && page.start + idx === lastMsgIdx
+                        }
+                        getToolExpansion={getToolExpansion}
+                        setToolExpansion={setToolExpansion}
+                        handleCheckpointContinue={handleCheckpointContinue}
+                        handleCheckpointStop={handleCheckpointStop}
+                        handleCheckpointAlwaysAllow={handleCheckpointAlwaysAllow}
+                        handlePlanApprove={handlePlanApprove}
+                        handlePlanReject={handlePlanReject}
+                    />
+                ))}
+            </div>
             {isRunning && <RunningStatusBar messages={messages} />}
             <div ref={bottomRef} />
         </div>
