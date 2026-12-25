@@ -26,7 +26,12 @@ export async function runRendererLifecycleChecks(
     ) => { useTerminalLifecycle: Hook },
 ): Promise<void> {
     let checks = 0;
-    function fixture() {
+    function fixture(includeActivation = false) {
+        let focuses = 0;
+        let activations = 0;
+        let measurable = true;
+        let onResize: (() => void) | undefined;
+        let inputFocused = false;
         const frames = new Map<number, FrameRequestCallback>();
         let frameId = 0;
         const refs: { current: unknown }[] = [];
@@ -42,6 +47,11 @@ export async function runRendererLifecycleChecks(
         const term = {
             options: {},
             rows: 24,
+            element: { ownerDocument: { activeElement: { matches: () => inputFocused } } },
+            textarea: {},
+            focus() {
+                focuses++;
+            },
             refresh() {},
         } as unknown as Props['termRef']['current'];
         const owner = { term };
@@ -105,7 +115,14 @@ export async function runRendererLifecycleChecks(
                 '../../lib/terminal': {
                     terminalCache: cache,
                     getTerminalRendererState: () => renderer,
-                    createResizeScheduler: () => ({ cancel() {}, schedule() {} }),
+                    isPaneSizeTransient: () => false,
+                    isTerminalDomMeasurable: () => measurable,
+                    createResizeScheduler: () => ({
+                        cancel() {},
+                        schedule() {
+                            activations++;
+                        },
+                    }),
                     buildEffectiveRendererSettings: (settings: unknown) => settings,
                     needsTerminalRendererSetup: () =>
                         renderer.kind !== 'webgl' || !renderer.webglAddon,
@@ -140,6 +157,15 @@ export async function runRendererLifecycleChecks(
                     return frameId;
                 },
                 cancelAnimationFrame: (id: number) => frames.delete(id),
+                ResizeObserver: class {
+                    constructor(private readonly callback: () => void) {}
+                    observe() {
+                        onResize = this.callback;
+                    }
+                    disconnect() {
+                        onResize = undefined;
+                    }
+                },
             },
         );
         function render(changes: Partial<Props> = {}) {
@@ -147,8 +173,7 @@ export async function runRendererLifecycleChecks(
             effects = [];
             cursor = 0;
             hook(props);
-            // Only commit through the renderer effect. Later effects own DOM, PTY and
-            // resize integration, which are independent boundaries in this regression.
+            // Activation immediately follows renderer setup. Exclude PTY and native mount effects.
             const rendererIndex = effects.findIndex(
                 (effect) =>
                     effect.deps[0] === props.sessionId &&
@@ -158,7 +183,7 @@ export async function runRendererLifecycleChecks(
             if (rendererIndex < 0) {
                 throw new Error('Production renderer effect not registered');
             }
-            const current = effects.slice(0, rendererIndex + 1);
+            const current = effects.slice(0, rendererIndex + (includeActivation ? 2 : 1));
             current.forEach((effect, i) => {
                 const previous = previousEffects[i];
                 if (
@@ -187,6 +212,15 @@ export async function runRendererLifecycleChecks(
             owner,
             props,
             requestedFonts,
+            activation: () => ({ focuses, activations }),
+            resize: () => onResize?.(),
+            waitingForSize: () => Boolean(onResize),
+            measure: (ready: boolean) => {
+                measurable = ready;
+            },
+            edit: () => {
+                inputFocused = true;
+            },
             frames: () => frames.size,
             disposals: () => disposals,
             setups: () => setups,
@@ -198,6 +232,92 @@ export async function runRendererLifecycleChecks(
                 previousEffects = [];
             },
         };
+    }
+    {
+        const f = fixture(true);
+        f.render({ isTerminalView: false });
+        f.paint();
+        equal(f.activation().activations, 0, 'inactive views do not fit');
+        f.render({ isTerminalView: true });
+        f.paint();
+        equal(f.activation().focuses, 1, 'return focuses on the first measurable frame');
+        f.paint();
+        equal(f.activation().activations, 1, 'scrollback redraw needs no extra fit');
+        f.render({ isWorkspaceActive: false });
+        f.render({ isWorkspaceActive: true });
+        f.render({ isWorkspaceActive: false });
+        f.paint();
+        equal(f.activation().activations, 1, 'switching away cancels pending activation');
+        f.measure(false);
+        f.render({ isWorkspaceActive: true, isFocused: false });
+        f.paint();
+        equal(f.activation().activations, 1, 'zero-sized panes wait for layout');
+        f.measure(true);
+        f.paint();
+        equal(f.activation().activations, 2, 'visible split fits once measurable');
+        equal(f.activation().focuses, 1, 'a sibling pane cannot take focus');
+        f.render({ isVisible: false });
+        f.render({ isVisible: true, isFocused: true });
+        f.edit();
+        f.paint();
+        equal(f.activation().focuses, 1, 'switching cannot steal an input focus');
+        f.unmount();
+        equal(f.frames(), 0, 'unmount cancels pending redraw');
+        checks++;
+    }
+    {
+        const f = fixture(true);
+        const search = { current: true };
+        f.render({ isSearchOpenRef: search });
+        f.paint();
+        equal(f.activation().focuses, 0, 'search retains keyboard ownership on mount');
+        f.paint();
+        f.finishSetup();
+        await Promise.resolve();
+        f.render({ isTerminalView: false });
+        f.render({ isTerminalView: true });
+        f.paint();
+        equal(f.restores(), 0, 'a ready renderer leaves the switch fit to activation');
+        equal(f.activation().activations, 2, 'mount and return each schedule a single fit');
+        search.current = false;
+        f.render({ isVisible: false });
+        f.measure(false);
+        f.render({ isVisible: true });
+        for (let i = 0; i < 15; i++) {
+            f.paint();
+        }
+        equal(f.frames(), 0, 'a collapsed pane does not leave a frame loop running');
+        f.resize();
+        equal(f.frames(), 0, 'zero-size notifications do not restart the frame loop');
+        f.measure(true);
+        f.resize();
+        f.paint();
+        equal(
+            f.activation().activations,
+            3,
+            'late resize resumes activation after the frame limit',
+        );
+        equal(f.activation().focuses, 1, 'the measurable keyboard owner regains focus once');
+        equal(f.waitingForSize(), false, 'successful activation releases its resize listener');
+        f.unmount();
+        checks++;
+    }
+    {
+        const f = fixture(true);
+        f.measure(false);
+        f.render();
+        for (let i = 0; i < 15; i++) {
+            f.paint();
+        }
+        equal(f.waitingForSize(), true, 'a collapsed pane waits for a resize');
+        f.render({ isWorkspaceActive: false });
+        equal(f.waitingForSize(), false, 'switching away cancels pending activation');
+        f.measure(true);
+        f.resize();
+        f.paint();
+        equal(f.activation().focuses, 0, 'late resize cannot refocus an inactive pane');
+        f.unmount();
+        checks++;
     }
     for (const paintedFrames of [0, 1]) {
         const f = fixture();

@@ -39,8 +39,51 @@ const server = await createServer({
     },
 });
 
-/** Swap a fixed message from plain text to a taller list after the initial scroll settles. */
-async function checkMarkdownScroll(page: Page, url: string, readHistory: boolean) {
+/** Opening output should keep its header in place. Following resumes at the bottom. */
+async function checkToolExpansion(page: Page) {
+    const scroller = page.locator('[data-conversation-scroll]');
+    const tool = page.locator('[data-agent-message-id="fixture-203"]');
+    const before = await scroller.evaluate(async (node) => {
+        node.scrollTo({ top: node.scrollHeight, behavior: 'instant' });
+        await new Promise(requestAnimationFrame);
+        return { top: node.scrollTop, height: node.scrollHeight };
+    });
+    await tool.getByRole('button').click();
+    await tool.locator('pre').waitFor();
+    const after = await scroller.evaluate(async (node) => {
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        return { top: node.scrollTop, height: node.scrollHeight };
+    });
+    assert.ok(after.height > before.height + 100);
+    assert.equal(after.top, before.top, 'manual tool expansion must not scroll to the end');
+    await scroller.evaluate(async (node) => {
+        node.scrollTo({ top: node.scrollHeight, behavior: 'instant' });
+        await new Promise(requestAnimationFrame);
+        (
+            window as unknown as { conversationFixture: { append(chunk: string): void } }
+        ).conversationFixture.append('\nStreaming more output'.repeat(6));
+    });
+    await page.waitForFunction(
+        (height) => {
+            const node = document.querySelector('[data-conversation-scroll]')!;
+            return (
+                node.scrollHeight > height &&
+                node.scrollHeight - node.clientHeight - node.scrollTop <= 1
+            );
+        },
+        after.height,
+        { timeout: 5000 },
+    );
+}
+
+/** Release taller Markdown after the initial scroll settles, without sending another message. */
+async function checkMarkdownScroll(
+    page: Page,
+    url: string,
+    kind: 'thinking' | 'done',
+    readHistory: boolean,
+) {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
         release = resolve;
@@ -53,10 +96,12 @@ async function checkMarkdownScroll(page: Page, url: string, readHistory: boolean
         },
         { times: 1 },
     );
-    await page.goto(url + '?thinking', { waitUntil: 'domcontentloaded' });
+    await page.goto(url + '?' + kind, { waitUntil: 'domcontentloaded' });
     const message = page.locator('[data-agent-message-id="fixture-204"]');
-    await message.getByText(/Reasoning step 23/).waitFor();
-    const scroller = await message.evaluateHandle((row) => row.parentElement!);
+    await message.getByText(/(Reasoning|Summary) step 23/).waitFor();
+    const scroller = await message.evaluateHandle(
+        (row) => row.closest<HTMLElement>('[data-conversation-scroll]')!,
+    );
     await page.waitForFunction(
         (node) =>
             node.scrollTop > 0 &&
@@ -64,14 +109,18 @@ async function checkMarkdownScroll(page: Page, url: string, readHistory: boolean
                 parseFloat(getComputedStyle(node).paddingBottom) + 1,
         scroller,
     );
-    const before = await scroller.evaluate((node, up) => {
-        if (up) {
-            node.scrollTo({ top: 100, behavior: 'instant' });
-        }
-        return node.scrollHeight;
-    }, readHistory);
+    const before = await scroller.evaluate(
+        (node, { readHistory, kind }) => {
+            if (readHistory) {
+                const top = kind === 'done' ? node.scrollHeight - node.clientHeight - 150 : 100;
+                node.scrollTo({ top, behavior: 'instant' });
+            }
+            return node.scrollHeight;
+        },
+        { readHistory, kind },
+    );
     release();
-    await message.locator('ul').waitFor();
+    await message.locator(kind === 'thinking' ? 'ul' : 'table').waitFor();
     await page.evaluate(
         () =>
             new Promise<void>((resolve) =>
@@ -85,12 +134,17 @@ async function checkMarkdownScroll(page: Page, url: string, readHistory: boolean
         padding: parseFloat(getComputedStyle(node).paddingBottom),
     }));
     assert.ok(after.height > before + 20, 'Markdown must grow without a stream update');
-    if (readHistory) {
+    if (readHistory && kind === 'done') {
+        assert.ok(
+            after.remaining >= 149,
+            'growth above the reader must not resume bottom following',
+        );
+    } else if (readHistory) {
         assert.equal(after.top, 100, 'keep the reading position in history');
     } else {
         assert.ok(
             after.remaining <= after.padding + 1,
-            `Markdown left ${after.remaining}px below the viewport`,
+            `${kind} Markdown left ${after.remaining}px below the viewport`,
         );
     }
     await scroller.dispose();
@@ -172,6 +226,7 @@ try {
     await page.getByText('Complete historical output', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Latest', exact: true }).click();
     await page.getByText('First fragment and final fragment', { exact: true }).waitFor();
+    await checkToolExpansion(page);
     await page.getByRole('button', { name: 'Older messages', exact: true }).click();
     await page.getByText('Complete historical output', { exact: true }).waitFor();
     assert.equal(await page.locator('[data-agent-message-id]').count(), 100);
@@ -204,8 +259,10 @@ try {
         { timeout: 5000 },
     );
     const fixture = page.url();
-    await checkMarkdownScroll(page, fixture, false);
-    await checkMarkdownScroll(page, fixture, true);
+    for (const kind of ['thinking', 'done'] as const) {
+        await checkMarkdownScroll(page, fixture, kind, false);
+        await checkMarkdownScroll(page, fixture, kind, true);
+    }
     // A failed optional renderer must leave the live thread usable.
     await page.route('**/ConversationMarkdown.tsx*', (route) =>
         route.fulfill({ contentType: 'application/javascript', body: 'throw Error("fixture");' }),

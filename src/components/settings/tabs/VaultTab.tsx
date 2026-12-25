@@ -31,6 +31,7 @@ interface VaultTabProps {
     focusedProfileId?: VaultProfileId;
 }
 
+/** Search and manage credentials within the selected vault profile. */
 export function VaultTab({ focusedProfileId = DEFAULT_VAULT_PROFILE_ID }: VaultTabProps) {
     const {
         status,
@@ -253,10 +254,12 @@ export function VaultTab({ focusedProfileId = DEFAULT_VAULT_PROFILE_ID }: VaultT
         );
     }, [connections, detailItem]);
 
-    const filteredItems = useMemo(() => {
-        const q = panel.itemSearch.trim().toLowerCase();
-        return q ? items.filter((item) => item.label.toLowerCase().includes(q)) : items;
-    }, [items, panel.itemSearch]);
+    const searchLabels = useMemo(() => items.map((item) => item.label.toLowerCase()), [items]);
+    const query = panel.itemSearch.trim().toLowerCase();
+    const filteredItems = useMemo(
+        () => (query ? items.filter((_, index) => searchLabels[index].includes(query)) : items),
+        [items, query, searchLabels],
+    );
 
     const openCredentialDetails = useCallback(
         async (itemId: string) => {

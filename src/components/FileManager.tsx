@@ -17,7 +17,16 @@ import {
     Upload,
     Zap,
 } from 'lucide-react';
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+    memo,
+    useCallback,
+    useDeferredValue,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 
 import { useFileActionAccess } from '../features/files/application/useFileActionAccess';
 import { useFilePermissionEditor } from '../features/files/application/useFilePermissionEditor';
@@ -65,7 +74,7 @@ import {
     normalizeFilePath,
     parentFilePath,
 } from './file-manager/filePathNav';
-import { fileMatchesQuery, fileMatchesSearchType } from './file-manager/fileSearchFilter';
+import { createFileFilter } from './file-manager/fileSearchFilter';
 import { filePropertiesEntries, fileSelectionSummary } from './file-manager/fileSelectionSummary';
 import { type FileVolume, loadLocalFileVolumes } from './file-manager/fileVolumes';
 import { PropertiesPanel } from './file-manager/PropertiesPanel';
@@ -1607,28 +1616,24 @@ export const FileManager = memo(function FileManager({
         () => (showHiddenFiles ? files : files.filter((file) => !file.name.startsWith('.'))),
         [files, showHiddenFiles],
     );
-    const filteredFiles = useMemo(
+    const filterFiles = useMemo(
         () =>
-            folderFiles.filter((f) => {
-                if (!fileMatchesQuery(f, searchTerm)) {
-                    return false;
-                }
-                if (!fileMatchesSearchType(f, typeFilter)) {
-                    return false;
-                }
-                return true;
-            }),
-        [folderFiles, searchTerm, typeFilter],
-    );
-    const paintedFiles = useMemo(
-        () =>
-            sortFileEntries(
-                filteredFiles,
-                sortColumn,
-                sortDirection,
-                settings.fileManager.sortFoldersFirst !== false,
+            createFileFilter(
+                sortFileEntries(
+                    folderFiles,
+                    sortColumn,
+                    sortDirection,
+                    settings.fileManager.sortFoldersFirst !== false,
+                ),
             ),
-        [filteredFiles, sortColumn, sortDirection, settings.fileManager.sortFoldersFirst],
+        [folderFiles, sortColumn, sortDirection, settings.fileManager.sortFoldersFirst],
+    );
+    const deferredSearch = useDeferredValue(searchTerm);
+    const listingQuery = folderFiles.length >= 1000 && searchTerm ? deferredSearch : searchTerm;
+    const listingPending = listingQuery !== searchTerm;
+    const paintedFiles = useMemo(
+        () => filterFiles(listingQuery, typeFilter),
+        [filterFiles, listingQuery, typeFilter],
     );
     const selectionSummary = useMemo(
         () => fileSelectionSummary(files, selectedFiles),
@@ -2043,9 +2048,21 @@ export const FileManager = memo(function FileManager({
         }
     }, [viewMode, updateFileManagerSettings]);
 
+    /** Select against the current filter even while the listing is rendering an older query. */
     const handleSelectAllFiles = useCallback(() => {
-        handleSelectAll(paintedFiles.map((f) => f.name));
-    }, [handleSelectAll, paintedFiles]);
+        const matches = listingPending ? filterFiles(searchTerm, typeFilter) : paintedFiles;
+        handleSelectAll(matches.map((file) => file.name));
+    }, [filterFiles, handleSelectAll, listingPending, paintedFiles, searchTerm, typeFilter]);
+
+    /** Range and marquee targets depend on row positions, so wait for the current layout. */
+    const handleListingSelection = useCallback(
+        (names: string[], focusName?: string) => {
+            if (!listingPending) {
+                handleSelectMany(names, focusName);
+            }
+        },
+        [handleSelectMany, listingPending],
+    );
 
     const handleOpenProperties = useCallback(() => {
         if (selectedFiles.length === 0 && focusedFile) {
@@ -2650,6 +2667,8 @@ export const FileManager = memo(function FileManager({
     }
 
     useFileKeyboard({
+        handleSelectAllFiles,
+        listingPending,
         requestFocusReveal,
         containerRef,
         listingFocusRef,
@@ -2950,6 +2969,7 @@ export const FileManager = memo(function FileManager({
                             onPaste={handlePaste}
                             canPaste={Boolean(clipboard) && !actionBlocked('receive')}
                             onSelectAll={handleSelectAllFiles}
+                            canSelectAll={listingPending || paintedFiles.length > 0}
                             onClearSelection={() => {
                                 setSelectedFiles([]);
                                 listingFocusRef.current?.focus({ preventScroll: true });
@@ -3049,7 +3069,7 @@ export const FileManager = memo(function FileManager({
                                 selectedFiles={selectedFiles}
                                 focusedFile={focusedFile || undefined}
                                 onSelect={handleSelect}
-                                onSelectMany={handleSelectMany}
+                                onSelectMany={handleListingSelection}
                                 onNavigate={handleNavigate}
                                 onContextMenu={handleContextMenu}
                                 viewMode={viewMode}

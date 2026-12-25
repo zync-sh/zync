@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { FileEditorHost } from '../FileEditorHost';
-import { CODEMIRROR_EDITOR_ID } from '../editor/providers';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+
 import { useAppStore } from '../../store/useAppStore';
+import { CODEMIRROR_EDITOR_ID } from '../editor/providers';
+import { FileEditorHost } from '../FileEditorHost';
 import { Button } from '../ui/Button';
 import { PanelHeader } from '../ui/PanelHeader';
 import { Toolbar } from '../ui/Toolbar';
@@ -14,10 +15,12 @@ interface SettingsFilePayload {
 }
 
 interface SettingsJsonEditorPanelProps {
+    active?: boolean;
     onClose?: () => void;
 }
 
-const NOOP_CLOSE = () => { };
+/** The retained workspace tab owns its close action. */
+const NOOP_CLOSE = () => {};
 const SETTINGS_CHANGED_ON_DISK_ERROR_CODE = 'SETTINGS_CHANGED_ON_DISK';
 
 interface NormalizedSettingsError {
@@ -39,16 +42,20 @@ function normalizeSettingsError(error: unknown): NormalizedSettingsError {
         if (typeof maybeCode === 'string' || typeof maybeMessage === 'string') {
             return {
                 code: typeof maybeCode === 'string' ? maybeCode : undefined,
-                message: typeof maybeMessage === 'string' ? maybeMessage : 'Failed to save settings.json',
+                message:
+                    typeof maybeMessage === 'string'
+                        ? maybeMessage
+                        : 'Failed to save settings.json',
             };
         }
     }
 
-    const rawMessage = typeof error === 'string'
-        ? error
-        : (error as { message?: string; toString?: () => string } | undefined)?.message
-            ?? (error as { toString?: () => string } | undefined)?.toString?.()
-            ?? 'Failed to save settings.json';
+    const rawMessage =
+        typeof error === 'string'
+            ? error
+            : ((error as { message?: string; toString?: () => string } | undefined)?.message ??
+              (error as { toString?: () => string } | undefined)?.toString?.() ??
+              'Failed to save settings.json');
 
     const normalizedRaw = rawMessage.startsWith('Error: ')
         ? rawMessage.slice('Error: '.length)
@@ -59,7 +66,10 @@ function normalizeSettingsError(error: unknown): NormalizedSettingsError {
         if (typeof parsed?.message === 'string' || typeof parsed?.code === 'string') {
             return {
                 code: typeof parsed.code === 'string' ? parsed.code : undefined,
-                message: typeof parsed.message === 'string' ? parsed.message : 'Failed to save settings.json',
+                message:
+                    typeof parsed.message === 'string'
+                        ? parsed.message
+                        : 'Failed to save settings.json',
             };
         }
     } catch {
@@ -77,67 +87,122 @@ function normalizeSettingsError(error: unknown): NormalizedSettingsError {
  * - Provide safe write flow with conflict detection + recovery.
  * - Surface external-file changes while editing.
  */
-export function SettingsJsonEditorPanel({ onClose }: SettingsJsonEditorPanelProps) {
+export function SettingsJsonEditorPanel({ onClose, active = true }: SettingsJsonEditorPanelProps) {
     const showToast = useAppStore((state) => state.showToast);
     const loadSettings = useAppStore((state) => state.loadSettings);
     const [settingsJsonContent, setSettingsJsonContent] = useState('{}\n');
-    const [settingsJsonModifiedMs, setSettingsJsonModifiedMs] = useState<number | undefined>(undefined);
-    const [isLoadingSettingsJson, setIsLoadingSettingsJson] = useState(false);
+    const [settingsJsonModifiedMs, setSettingsJsonModifiedMs] = useState<number | undefined>(
+        undefined,
+    );
+    const [isLoadingSettingsJson, setIsLoadingSettingsJson] = useState(true);
     const [settingsJsonError, setSettingsJsonError] = useState<string | null>(null);
     const [hasExternalChange, setHasExternalChange] = useState(false);
-    const settingsJsonModifiedMsRef = useRef<number | undefined>(undefined);
-    const platform = typeof navigator !== 'undefined'
-        ? ((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.userAgent)
-        : '';
+    const pendingRead = useRef<{
+        revision: number;
+        promise: Promise<SettingsFilePayload>;
+    } | null>(null);
+    const revision = useRef(0);
+    const resume = useRef(false);
+    const platform =
+        typeof navigator !== 'undefined'
+            ? ((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData
+                  ?.platform ?? navigator.userAgent)
+            : '';
     const isMac = /mac/i.test(platform);
     const modKey = isMac ? 'Cmd' : 'Ctrl';
 
-    const loadSettingsJson = useCallback(async () => {
+    /** Serialize native reads and ignore replies from before a reload, write or suspension. */
+    const readSettings = useCallback(async (cancelled: () => boolean) => {
+        while (!cancelled()) {
+            const read = (pendingRead.current ??= {
+                revision: revision.current,
+                promise: invoke<SettingsFilePayload>('settings_read_raw').finally(() => {
+                    pendingRead.current = null;
+                }),
+            });
+            try {
+                const payload = await read.promise;
+                if (read.revision === revision.current) {
+                    return payload;
+                }
+            } catch (error) {
+                if (read.revision === revision.current) {
+                    throw error;
+                }
+            }
+        }
+    }, []);
+
+    /** Mark the load pending so only the visible panel can start or resume it. */
+    const requestReload = () => {
+        revision.current++;
         setIsLoadingSettingsJson(true);
         setSettingsJsonError(null);
-        try {
-            const payload = await invoke<SettingsFilePayload>('settings_read_raw');
-            setSettingsJsonContent(payload.content);
-            setSettingsJsonModifiedMs(payload.modifiedMs);
-            setHasExternalChange(false);
-        } catch (error: unknown) {
-            const normalized = normalizeSettingsError(error);
-            setSettingsJsonError(normalized.message);
-            if (normalized.code === SETTINGS_CHANGED_ON_DISK_ERROR_CODE) {
-                setHasExternalChange(true);
-            }
-            showToast('error', normalized.message);
-        } finally {
-            setIsLoadingSettingsJson(false);
-        }
-    }, [showToast]);
+    };
 
-    const saveSettingsJson = useCallback(async (content: string) => {
-        setSettingsJsonError(null);
-        try {
-            const payload = await invoke<SettingsFilePayload>('settings_write_raw', {
-                content,
-                expectedModifiedMs: settingsJsonModifiedMs
-            });
-            setSettingsJsonModifiedMs(payload.modifiedMs);
-            setHasExternalChange(false);
-            await loadSettings();
-            showToast('success', 'settings.json saved');
-        } catch (error: unknown) {
-            const normalized = normalizeSettingsError(error);
-            setSettingsJsonError(normalized.message);
-            if (normalized.code === SETTINGS_CHANGED_ON_DISK_ERROR_CODE) {
-                setHasExternalChange(true);
+    /** Replace editor content only for initial load or an explicit reload. */
+    const loadSettingsJson = useCallback(
+        async (cancelled: () => boolean) => {
+            try {
+                const payload = await readSettings(cancelled);
+                if (cancelled() || !payload) {
+                    return;
+                }
+                setSettingsJsonContent(payload.content);
+                setSettingsJsonModifiedMs(payload.modifiedMs);
+                setHasExternalChange(false);
+            } catch (error: unknown) {
+                if (cancelled()) {
+                    return;
+                }
+                const normalized = normalizeSettingsError(error);
+                setSettingsJsonError(normalized.message);
+                if (normalized.code === SETTINGS_CHANGED_ON_DISK_ERROR_CODE) {
+                    setHasExternalChange(true);
+                }
+                showToast('error', normalized.message);
+            } finally {
+                if (!cancelled()) {
+                    setIsLoadingSettingsJson(false);
+                }
             }
-            showToast('error', normalized.message);
-            throw error;
-        }
-    }, [loadSettings, settingsJsonModifiedMs, showToast]);
+        },
+        [showToast, readSettings],
+    );
 
+    /** Preserve optimistic conflict detection and invalidate checks from before the write. */
+    const saveSettingsJson = useCallback(
+        async (content: string) => {
+            setSettingsJsonError(null);
+            try {
+                const payload = await invoke<SettingsFilePayload>('settings_write_raw', {
+                    content,
+                    expectedModifiedMs: settingsJsonModifiedMs,
+                });
+                revision.current++;
+                setSettingsJsonModifiedMs(payload.modifiedMs);
+                setHasExternalChange(false);
+                await loadSettings();
+                showToast('success', 'settings.json saved');
+            } catch (error: unknown) {
+                const normalized = normalizeSettingsError(error);
+                setSettingsJsonError(normalized.message);
+                if (normalized.code === SETTINGS_CHANGED_ON_DISK_ERROR_CODE) {
+                    setHasExternalChange(true);
+                }
+                showToast('error', normalized.message);
+                throw error;
+            }
+        },
+        [loadSettings, settingsJsonModifiedMs, showToast],
+    );
+
+    /** Publish restored contents and restart change detection at the restored timestamp. */
     const restoreLastKnownGoodSettings = useCallback(async () => {
         setSettingsJsonError(null);
         try {
             const payload = await invoke<SettingsFilePayload>('settings_restore_last_known_good');
+            revision.current++;
             setSettingsJsonContent(payload.content);
             setSettingsJsonModifiedMs(payload.modifiedMs);
             setHasExternalChange(false);
@@ -153,33 +218,83 @@ export function SettingsJsonEditorPanel({ onClose }: SettingsJsonEditorPanelProp
         }
     }, [loadSettings, showToast]);
 
-    // Poll for external mutations (manual edits / other process writes).
-    useEffect(() => {
-        loadSettingsJson();
-    }, [loadSettingsJson]);
+    // Keep the editor mounted for dirty buffers, but suspend native work while hidden.
+    useLayoutEffect(() => {
+        let timer: number | undefined;
+        let generation = 0;
 
-    useEffect(() => {
-        settingsJsonModifiedMsRef.current = settingsJsonModifiedMs;
-    }, [settingsJsonModifiedMs]);
-
-    useEffect(() => {
-        const timer = window.setInterval(async () => {
-            try {
-                const payload = await invoke<SettingsFilePayload>('settings_read_raw');
-                if (
-                    settingsJsonModifiedMsRef.current !== undefined &&
-                    payload.modifiedMs !== undefined &&
-                    payload.modifiedMs !== settingsJsonModifiedMsRef.current
-                ) {
-                    setHasExternalChange(true);
-                }
-            } catch {
-                // ignore background poll errors
+        /** Cancel the previous schedule and compare timestamps immediately on return. */
+        const syncVisibility = () => {
+            window.clearTimeout(timer);
+            const id = ++generation;
+            /** A tab switch, visibility event or cleanup retires this schedule. */
+            const cancelled = () => id !== generation || !active || document.hidden;
+            if (cancelled()) {
+                // Let an in-flight read settle, but never reuse its snapshot on return.
+                revision.current++;
+                resume.current = true;
+                return;
             }
-        }, 3000);
+            if (isLoadingSettingsJson) {
+                resume.current = false;
+                void loadSettingsJson(cancelled);
+                return;
+            }
+            if (hasExternalChange || settingsJsonModifiedMs === undefined) {
+                return;
+            }
 
-        return () => window.clearInterval(timer);
-    }, []);
+            /** Schedule from completion so slow reads never accumulate. */
+            const check = async () => {
+                const version = revision.current;
+                try {
+                    const payload = await readSettings(
+                        () => cancelled() || version !== revision.current,
+                    );
+                    if (cancelled()) {
+                        return;
+                    }
+                    const modifiedMs = payload?.modifiedMs;
+                    if (
+                        version === revision.current &&
+                        modifiedMs !== undefined &&
+                        modifiedMs !== settingsJsonModifiedMs
+                    ) {
+                        setHasExternalChange(true);
+                        return;
+                    }
+                } catch {
+                    // Retry transient read errors at the normal interval.
+                }
+                if (!cancelled()) {
+                    timer = window.setTimeout(check, 3000);
+                }
+            };
+            if (resume.current) {
+                resume.current = false;
+                void check();
+            } else {
+                timer = window.setTimeout(check, 3000);
+            }
+        };
+        syncVisibility();
+        if (!active) {
+            return;
+        }
+        document.addEventListener('visibilitychange', syncVisibility);
+        return () => {
+            generation++;
+            window.clearTimeout(timer);
+            document.removeEventListener('visibilitychange', syncVisibility);
+        };
+    }, [
+        active,
+        hasExternalChange,
+        isLoadingSettingsJson,
+        loadSettingsJson,
+        readSettings,
+        settingsJsonModifiedMs,
+    ]);
 
     return (
         <div className="h-full flex flex-col animate-in fade-in duration-300 bg-app-bg">
@@ -187,7 +302,7 @@ export function SettingsJsonEditorPanel({ onClose }: SettingsJsonEditorPanelProp
                 title="settings.json"
                 titleClassName="font-semibold"
                 className="min-h-9 px-3 py-1"
-                actions={(
+                actions={
                     <Toolbar label="Settings JSON actions">
                         <span className="rounded border border-app-border bg-app-surface/40 px-2 py-0.5 text-[10px] font-medium text-app-muted">
                             {modKey}+S
@@ -199,7 +314,7 @@ export function SettingsJsonEditorPanel({ onClose }: SettingsJsonEditorPanelProp
                             type="button"
                             variant="secondary"
                             size="sm"
-                            onClick={loadSettingsJson}
+                            onClick={requestReload}
                         >
                             Reload
                         </Button>
@@ -212,7 +327,7 @@ export function SettingsJsonEditorPanel({ onClose }: SettingsJsonEditorPanelProp
                             Restore
                         </Button>
                     </Toolbar>
-                )}
+                }
             />
             {(hasExternalChange || settingsJsonError) && (
                 <div className="border-b border-app-border px-3 py-1.5 text-[11px] text-app-muted space-y-1">
@@ -221,11 +336,7 @@ export function SettingsJsonEditorPanel({ onClose }: SettingsJsonEditorPanelProp
                             settings.json changed externally. Reload before saving.
                         </div>
                     )}
-                    {settingsJsonError && (
-                        <div className="text-red-400">
-                            {settingsJsonError}
-                        </div>
-                    )}
+                    {settingsJsonError && <div className="text-red-400">{settingsJsonError}</div>}
                 </div>
             )}
             <div className="relative flex-1 min-h-0 overflow-hidden">

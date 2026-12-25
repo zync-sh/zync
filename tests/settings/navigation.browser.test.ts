@@ -52,6 +52,107 @@ async function checkNavigation(page: Page) {
     );
 }
 
+/** Verify idle suspension and immediate conflict checks without waiting for real polling intervals. */
+async function checkEditorPolling(page: Page, base: string) {
+    await page.clock.install();
+    await page.goto(new URL(fixture + '?editor', base).href);
+    const toggle = page.getByRole('button', { name: 'Switch workspace' });
+    const reads = () =>
+        page.evaluate(
+            () =>
+                window.settingsCommands.filter((command) => command === 'settings_read_raw').length,
+        );
+    await toggle.waitFor();
+    await page.clock.fastForward(10000);
+    assert.equal(await reads(), 0);
+    await toggle.click();
+    const editor = page.locator('textarea');
+    await editor.waitFor();
+    await editor.click();
+    await page.keyboard.press('End');
+    await page.keyboard.insertText('dirty');
+    assert.equal(await reads(), 1);
+    await page.clock.fastForward(3100);
+    assert.equal(await reads(), 2);
+    await toggle.click();
+    await page.clock.fastForward(10000);
+    assert.equal(await reads(), 2);
+    await toggle.click();
+    await editor.waitFor();
+    assert.equal(await reads(), 3);
+    await setHidden(true);
+    await page.evaluate(() => {
+        window.settingsStamp++;
+    });
+    await page.clock.fastForward(10000);
+    assert.equal(await reads(), 3);
+    await setHidden(false);
+    await page.getByText(/changed externally/).waitFor();
+    assert.equal(await reads(), 4);
+    assert.match(await editor.inputValue(), /dirty/);
+
+    /** Simulate window visibility separately from workspace activation. */
+    async function setHidden(hidden: boolean) {
+        await page.evaluate((hidden) => {
+            if (hidden) {
+                Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+            } else {
+                Reflect.deleteProperty(document, 'hidden');
+            }
+            document.dispatchEvent(new Event('visibilitychange'));
+        }, hidden);
+    }
+
+    /** Keep the old timestamp in flight while a newer file becomes available. */
+    async function holdPoll() {
+        await page.reload();
+        await toggle.click();
+        await editor.waitFor();
+        await page.evaluate(() => {
+            window.holdNextRead = true;
+        });
+        await page.clock.fastForward(3100);
+        await page.waitForFunction(() => !!window.releaseRead);
+        await page.evaluate(() => {
+            window.settingsStamp++;
+        });
+    }
+
+    for (const suspend of [false, true]) {
+        await holdPoll();
+        await page.getByRole('button', { name: 'Reload', exact: true }).click();
+        await page.getByText('Loading settings.json...').waitFor();
+        assert.equal(await reads(), 2, 'reload must wait for the pending poll');
+        if (suspend) {
+            await setHidden(true);
+        }
+        await page.evaluate(() => window.releaseRead!());
+        if (suspend) {
+            await page.clock.fastForward(10000);
+            assert.equal(await reads(), 2, 'reload must stay pending while hidden');
+            await setHidden(false);
+        }
+        await editor.waitFor();
+        assert.equal(
+            await editor.inputValue(),
+            '{"modifiedMs":2}',
+            'reload must discard the stale poll',
+        );
+        assert.equal(await reads(), 3, 'reload must issue one fresh read');
+    }
+
+    await holdPoll();
+    await editor.fill('unsaved');
+    await toggle.click();
+    await toggle.click();
+    await editor.waitFor();
+    assert.equal(await reads(), 2, 'resume must wait for the suspended read');
+    await page.evaluate(() => window.releaseRead!());
+    await page.getByText(/changed externally/).waitFor({ timeout: 2000 });
+    assert.equal(await reads(), 3, 'resume must check the new timestamp exactly once');
+    assert.equal(await editor.inputValue(), 'unsaved');
+}
+
 const server = await createServer({
     configFile: false,
     plugins: [react()],
@@ -76,7 +177,9 @@ try {
         await checkNavigation(page);
         assert.deepEqual(errors, []);
     }
-    console.log('Settings navigation and plugin loading checks passed.');
+    await checkEditorPolling(page, base);
+    assert.deepEqual(errors, []);
+    console.log('Settings navigation, plugin loading and idle polling checks passed.');
 } finally {
     await browser?.close();
     await server.close();

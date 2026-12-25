@@ -682,7 +682,7 @@ const TabContent = memo(function TabContent({ tab, isActive }: { tab: Tab; isAct
         return (
             <div className={cn('absolute inset-0 z-10 bg-app-bg', !isActive && 'hidden')}>
                 <Suspense fallback={<TabLoading />}>
-                    <SettingsJsonEditorPanel />
+                    <SettingsJsonEditorPanel active={isActive} />
                 </Suspense>
             </div>
         );

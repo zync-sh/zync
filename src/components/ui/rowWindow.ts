@@ -1,4 +1,4 @@
-/** Locate a viewport edge without scanning the inventory on scroll. */
+/** Locate a viewport edge in cumulative row offsets without scanning the inventory on scroll. */
 function rowAt(offsets: number[], pixel: number) {
     let low = 0;
     let high = offsets.length - 1;

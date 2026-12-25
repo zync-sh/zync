@@ -20,6 +20,15 @@ messages[5] = {
     output: 'Complete historical output',
     status: 'done',
 };
+messages[203] = {
+    type: 'tool-call',
+    id: 'fixture-203',
+    toolCallId: 'completed-tool',
+    toolName: 'read_file',
+    input: { path: '/fixture/recent' },
+    output: 'A line of completed output\n'.repeat(30),
+    status: 'done',
+};
 messages[204] = {
     type: 'tool-call',
     id: 'fixture-204',
@@ -29,7 +38,9 @@ messages[204] = {
     output: 'First fragment',
     status: 'running',
 };
-const thinking = new URLSearchParams(location.search).has('thinking');
+const params = new URLSearchParams(location.search);
+const thinking = params.has('thinking');
+const done = params.has('done');
 if (thinking) {
     mockIPC(() => {}, { shouldMockEvents: true });
     messages[204] = {
@@ -37,17 +48,34 @@ if (thinking) {
         type: 'thinking',
         text: Array.from({ length: 24 }, (_, i) => `- Reasoning step ${i}`).join('\n'),
     };
+} else if (done) {
+    // A wide first column forces the remaining cells to wrap after Markdown loads.
+    messages[204] = {
+        id: 'fixture-204',
+        type: 'done',
+        success: true,
+        summary: [
+            '| Step | Result |',
+            '| --- | --- |',
+            `| ${'W'.repeat(50)} | Complete |`,
+            ...Array.from(
+                { length: 24 },
+                (_, i) =>
+                    `| Summary step ${i} | Successfully completed the requested operation without errors. |`,
+            ),
+        ].join('\n'),
+    };
+    // A previous summary can grow above the viewport and shift the browser's scroll anchor.
+    messages[110] = { ...messages[204], id: 'fixture-110' };
 }
 useAgentRunStore.setState({
     conversations: { fixture: messages },
-    activeRunIds: { fixture: 'fixture-run' },
+    activeRunIds: { fixture: done ? null : 'fixture-run' },
 });
 Object.assign(window, {
     conversationFixture: {
-        append() {
-            useAgentRunStore
-                .getState()
-                .appendToolOutput('fixture', 'live-tool', ' and final fragment');
+        append(chunk = ' and final fragment') {
+            useAgentRunStore.getState().appendToolOutput('fixture', 'live-tool', chunk);
         },
         count() {
             return useAgentRunStore.getState().conversations.fixture.length;

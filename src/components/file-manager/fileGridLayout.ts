@@ -210,12 +210,31 @@ export function fileGridInlineOffset(
     return Math.max(0, (width - count * track - (count - 1) * gap) / 2);
 }
 
+/** Sort one immutable listing, computing expensive display keys only once per entry. */
 export function sortFileEntries(
     files: FileEntry[],
     column: FileSortColumn,
     direction: FileSortDirection,
     foldersFirst = true,
 ): FileEntry[] {
+    if (column === 'type' || column === 'owner') {
+        return files
+            .map((file) => ({
+                file,
+                key:
+                    column === 'type'
+                        ? formatFileListType(file)
+                        : formatFileIdentity(file.owner || '', file.group || ''),
+            }))
+            .sort((a, b) => {
+                if (foldersFirst && (a.file.type === 'd') !== (b.file.type === 'd')) {
+                    return a.file.type === 'd' ? -1 : 1;
+                }
+                const comparison = a.key.localeCompare(b.key);
+                return direction === 'asc' ? comparison : -comparison;
+            })
+            .map((entry) => entry.file);
+    }
     return [...files].sort((a, b) => {
         if (foldersFirst) {
             if (a.type === 'd' && b.type !== 'd') {
@@ -234,17 +253,8 @@ export function sortFileEntries(
             case 'size':
                 comparison = a.size - b.size;
                 break;
-            case 'owner': {
-                const left = formatFileIdentity(a.owner || '', a.group || '');
-                const right = formatFileIdentity(b.owner || '', b.group || '');
-                comparison = left.localeCompare(right);
-                break;
-            }
             case 'modified':
                 comparison = a.lastModified - b.lastModified;
-                break;
-            case 'type':
-                comparison = formatFileListType(a).localeCompare(formatFileListType(b));
                 break;
         }
         return direction === 'asc' ? comparison : -comparison;

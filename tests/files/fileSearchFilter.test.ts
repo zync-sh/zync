@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import {
+    createFileFilter,
     fileMatchesQuery,
     fileMatchesSearchType,
 } from '../../src/components/file-manager/fileSearchFilter';
@@ -37,6 +38,28 @@ runTest('type filter folders', () => {
 runTest('query matches name case-insensitively', () => {
     assert.equal(fileMatchesQuery(file('README.md'), 'read'), true);
     assert.equal(fileMatchesQuery(file('README.md'), 'zzz'), false);
+});
+
+runTest('filtering a sorted listing preserves identity, order, whitespace and type rules', () => {
+    const entries = [
+        file('Read me', 'd'),
+        file('READ ME.pdf'),
+        file('readme.txt'),
+        file('.hidden'),
+    ];
+    const filter = createFileFilter(entries);
+    assert.equal(filter('', 'all'), entries);
+    assert.equal(filter('e', 'all'), entries);
+    for (const query of ['read', ' ME', 'README', '.hidden', 'missing', '']) {
+        for (const type of ['all', 'documents', 'text', 'folders'] as const) {
+            const expected = entries.filter(
+                (entry) => fileMatchesQuery(entry, query) && fileMatchesSearchType(entry, type),
+            );
+            const result = filter(query, type);
+            assert.deepEqual(result, expected);
+            assert.ok(result.every((item, index) => item === expected[index]));
+        }
+    }
 });
 
 console.log('fileSearchFilter tests passed.');

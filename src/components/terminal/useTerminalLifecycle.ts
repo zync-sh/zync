@@ -80,6 +80,7 @@ export interface UseTerminalLifecycleOptions {
     isActiveTab?: boolean;
     /** Keyboard owner among split panes. Defaults to isActiveTab. */
     isFocused?: boolean;
+    isSearchOpenRef?: RefObject<boolean>;
     remoteReady: boolean;
     terminalSettings: TerminalSettingsSlice & {
         padding?: number;
@@ -107,6 +108,7 @@ export function useTerminalLifecycle({
     isTerminalView = true,
     isActiveTab = true,
     isFocused,
+    isSearchOpenRef,
     remoteReady,
     terminalSettings,
     resolveInitialTheme,
@@ -371,9 +373,8 @@ export function useTerminalLifecycle({
                     }
                     restoreTerminalDisplay(term, fitAddonRef.current);
                 });
-            } else {
-                restoreTerminalDisplay(term, fitAddonRef.current);
             }
+            // Ordinary switches share one fit with the activation effect below.
             return cleanup;
         }
 
@@ -415,113 +416,85 @@ export function useTerminalLifecycle({
         syncTerminalTheme,
     ]);
 
-    const prevIsVisibleRef = useRef(isVisible);
-    const prevIsTerminalViewRef = useRef(isTerminalView);
-
     useEffect(() => {
-        if (!isVisible || !isConnected || !isTerminalView) {
-            prevIsVisibleRef.current = isVisible;
-            prevIsTerminalViewRef.current = isTerminalView;
+        if (
+            !isVisible ||
+            !isConnected ||
+            !isWorkspaceActive ||
+            !isTerminalView ||
+            !activeConnectionId
+        ) {
             return;
         }
 
-        const shellTabSwitch =
-            prevIsTerminalViewRef.current && prevIsVisibleRef.current !== isVisible;
-        const returningFromFeatureView = !prevIsTerminalViewRef.current && isTerminalView;
-        prevIsVisibleRef.current = isVisible;
-        prevIsTerminalViewRef.current = isTerminalView;
-
-        if (shellTabSwitch && !returningFromFeatureView) {
-            let cancelled = false;
-            const frame = requestAnimationFrame(() => {
-                if (cancelled) {
-                    return;
-                }
-                try {
-                    resizeSchedulerRef.current?.schedule({ forceSync: true, immediate: true });
-                    const term = termRef.current;
-                    if (term) {
-                        refreshTerminalScreen(term);
-                    }
-                    if (isKeyboardOwnerRef.current) {
-                        term?.focus();
-                    }
-                } catch (e) {
-                    console.warn('Fit/Focus failed on shell tab switch', e);
-                }
-            });
-
-            return () => {
-                cancelled = true;
-                cancelAnimationFrame(frame);
-            };
-        }
-
+        let retries = 0;
+        const maxFrames = 12;
+        let pendingSize: ResizeObserver | undefined;
         let cancelled = false;
-        let timer: ReturnType<typeof setTimeout>;
-        let frame2 = 0;
-
-        const frame1 = requestAnimationFrame(() => {
-            frame2 = requestAnimationFrame(() => {
-                if (cancelled) {
-                    return;
+        /** Fit on the first measurable frame and leave later layout changes to ResizeObserver. */
+        const activate = () => {
+            const term = termRef.current;
+            if (cancelled || !term || terminalCache.get(sessionId)?.term !== term) {
+                pendingSize?.disconnect();
+                return;
+            }
+            if (!isTerminalDomMeasurable(term)) {
+                if (++retries < maxFrames) {
+                    frame = requestAnimationFrame(activate);
+                } else if (!pendingSize && term.element) {
+                    // The xterm host can stay collapsed longer than the surrounding pane.
+                    pendingSize = new ResizeObserver(activate);
+                    pendingSize.observe(term.element);
                 }
-                timer = setTimeout(() => {
-                    if (cancelled) {
-                        return;
-                    }
-                    try {
-                        resizeSchedulerRef.current?.schedule({ forceSync: true, immediate: true });
-                        const term = termRef.current;
-                        if (term) {
-                            refreshTerminalScreen(term);
-                        }
-                        if (isKeyboardOwnerRef.current) {
-                            term?.focus();
-                        }
-                    } catch (e) {
-                        console.warn('Fit/Focus failed on visibility change', e);
-                    }
-                }, 100);
+                return;
+            }
+            pendingSize?.disconnect();
+            resizeSchedulerRef.current?.schedule({
+                forceSync: true,
+                immediate: true,
+                syncBackend: !isPaneSizeTransient(),
             });
-        });
 
+            const focused = term.element?.ownerDocument.activeElement;
+            if (
+                isKeyboardOwnerRef.current &&
+                !isSearchOpenRef?.current &&
+                focused !== term.textarea &&
+                !focused?.matches(
+                    'input, select, [contenteditable="true"], textarea:not(.xterm-helper-textarea), [role="dialog"] *',
+                )
+            ) {
+                term.focus();
+            }
+
+            // Redraw scrollback after the fitted layout settles without a second fit.
+            frame = requestAnimationFrame(() => {
+                if (termRef.current === term && isTerminalDomMeasurable(term)) {
+                    refreshTerminalScreen(term);
+                }
+            });
+        };
+        let frame = requestAnimationFrame(activate);
         return () => {
             cancelled = true;
-            cancelAnimationFrame(frame1);
-            if (frame2) {
-                cancelAnimationFrame(frame2);
-            }
-            if (timer) {
-                clearTimeout(timer);
-            }
+            cancelAnimationFrame(frame);
+            pendingSize?.disconnect();
         };
-    }, [isVisible, isConnected, isTerminalView, refitTerminal, refreshTerminalScreen, termRef]);
-
-    useEffect(() => {
-        if (!isTerminalView || !isConnected || !isVisible) {
-            return;
-        }
-
-        let cancelled = false;
-        let frame2 = 0;
-        const frame1 = requestAnimationFrame(() => {
-            frame2 = requestAnimationFrame(() => {
-                if (cancelled) {
-                    return;
-                }
-                restoreTerminalDisplay(termRef.current, fitAddonRef.current);
-            });
-        });
-
-        return () => {
-            cancelled = true;
-            cancelAnimationFrame(frame1);
-            if (frame2) {
-                cancelAnimationFrame(frame2);
-            }
-        };
-    }, [isTerminalView, isConnected, sessionId, isVisible, termRef, fitAddonRef]);
+    }, [
+        activeConnectionId,
+        isVisible,
+        isConnected,
+        isTerminalView,
+        isWorkspaceActive,
+        sessionId,
+        terminalKey,
+        remoteReady,
+        spawnConnectionId,
+        terminalRendererSettingsKey,
+        termRef,
+        isSearchOpenRef,
+        refreshTerminalScreen,
+    ]);
 
     useEffect(() => {
         if (!isConnected || !sessionId || !termRef.current) {
@@ -665,7 +638,6 @@ export function useTerminalLifecycle({
         let fitAddon: FitAddon;
         let searchAddon: SearchAddon;
         let isNewTerminal = false;
-        let focusTimer: ReturnType<typeof setTimeout> | undefined;
 
         const cached = terminalCache.get(sessionId);
         if (cached) {
@@ -679,19 +651,6 @@ export function useTerminalLifecycle({
                     }
                 } else {
                     term.open(containerRef.current);
-                }
-                if (isVisibleRef.current && isKeyboardOwnerRef.current) {
-                    focusTimer = setTimeout(() => {
-                        if (
-                            !isVisibleRef.current ||
-                            !isKeyboardOwnerRef.current ||
-                            !isWorkspaceActiveRef.current ||
-                            !isTerminalViewRef.current
-                        ) {
-                            return;
-                        }
-                        term.focus();
-                    }, 50);
                 }
             }
         } else {
@@ -765,20 +724,6 @@ export function useTerminalLifecycle({
             });
 
             onCreateTerminalRef.current?.(term);
-
-            if (isVisibleRef.current && isKeyboardOwnerRef.current) {
-                focusTimer = setTimeout(() => {
-                    if (
-                        !isVisibleRef.current ||
-                        !isKeyboardOwnerRef.current ||
-                        !isWorkspaceActiveRef.current ||
-                        !isTerminalViewRef.current
-                    ) {
-                        return;
-                    }
-                    term.focus();
-                }, 100);
-            }
         }
 
         const unbindMount =
@@ -825,8 +770,8 @@ export function useTerminalLifecycle({
                 sessionId,
                 terminalRendererSettingsKey,
             );
+            // Establish cell geometry before spawning. Activation handles the visible redraw.
             safeFitTerminal(fitAddon, term);
-            restoreTerminalDisplay(term, fitAddon);
         }
 
         const cachedEntry = terminalCache.get(sessionId);
@@ -880,9 +825,6 @@ export function useTerminalLifecycle({
         }
 
         return () => {
-            if (focusTimer !== undefined) {
-                clearTimeout(focusTimer);
-            }
             resizeObserver.disconnect();
             resizeSchedulerRef.current?.cancel();
 

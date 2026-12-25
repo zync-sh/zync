@@ -12,6 +12,113 @@ import { runFilesFocusChecks } from './helpers/filesFocusChecks';
 import { runFilesTransferSafetyChecks } from './helpers/filesTransferSafetyChecks';
 import { runFilesWorkspaceMotionChecks } from './helpers/filesWorkspaceMotionChecks';
 
+/** Exercise both Select all paths while the input is ahead of the rendered listing. */
+async function checkDeferredSelection(page: Page, field: Locator) {
+    const summary = page.locator('.files-summary-count');
+    const listing = page.getByRole('listbox');
+    for (const source of ['menu', 'keyboard']) {
+        await listing.locator('[data-file-name="file-0009.ts"]').click();
+        await page.evaluate(() => {
+            document.documentElement.dataset.heldFileQuery = '';
+        });
+        await field.fill('file-000');
+        assert.match(
+            await summary.innerText(),
+            /50000 of 50000 shown/,
+            'results must still be stale',
+        );
+        await listing.press('Shift+ArrowDown');
+        await listing.locator('[data-file-name="file-0012.ts"]').click({ modifiers: ['Shift'] });
+        assert.match(await summary.innerText(), /^1 selected/, 'stale ranges must be ignored');
+        if (source === 'menu') {
+            await page.getByRole('button', { name: 'Folder actions', exact: true }).click();
+            await page.getByRole('menuitem', { name: 'Select all', exact: true }).click();
+        } else {
+            await listing.press('ControlOrMeta+a');
+        }
+        assert.match(
+            await summary.innerText(),
+            /^10 selected/,
+            source + ' must select only current matches',
+        );
+        await page.evaluate(() => {
+            delete document.documentElement.dataset.heldFileQuery;
+        });
+        await field.fill('FILE-000');
+        await listing.locator('[aria-setsize="10"]').first().waitFor();
+        assert.equal(await listing.locator('[aria-selected="true"]').count(), 10);
+        await field.fill('file-0009.ts');
+        await listing.locator('[aria-setsize="1"][aria-selected="true"]').waitFor();
+        assert.match(
+            await summary.innerText(),
+            /^10 selected/,
+            'later filtering retains the prior selection',
+        );
+        await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
+        await field.fill('');
+        await listing.locator('[aria-setsize="50000"]').first().waitFor();
+    }
+}
+
+/** Measure settled results separately from typing without enforcing machine-specific timings. */
+async function checkLargeFolderSearch(page: Page) {
+    await page.getByRole('button', { name: 'Filter this folder', exact: true }).click();
+    const field = page.getByRole('textbox', { name: 'Search this folder', exact: true });
+    await checkDeferredSelection(page, field);
+    const samples = await field.evaluate(async (input: HTMLInputElement) => {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+        const times: number[][] = [[], [], []];
+        for (let trial = 0; trial < 5; trial++) {
+            for (const [index, query] of ['FILE-', 'file-000', 'no-match'].entries()) {
+                const expected = [50000, 10, 0][index];
+                const start = performance.now();
+                set.call(input, query);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                do {
+                    await new Promise(requestAnimationFrame);
+                    if (performance.now() - start > 5000) {
+                        throw new Error('File search did not settle for ' + query);
+                    }
+                } while (
+                    !document
+                        .querySelector('.files-summary-count')
+                        ?.textContent?.trim()
+                        .startsWith(expected + ' of 50000 shown')
+                );
+                times[index].push(performance.now() - start);
+            }
+        }
+        return times.map((samples) => samples.sort((a, b) => a - b)[2]);
+    });
+    console.log('50k file search median ms (all, sparse, none)', samples);
+    assert.ok(await field.evaluate((input) => input === document.activeElement));
+
+    // The last search settled with no matches. Hold it while the next query catches up.
+    const actions = page.getByRole('button', { name: 'Folder actions', exact: true });
+    const selectAll = page.getByRole('menuitem', { name: 'Select all', exact: true });
+    await actions.click();
+    assert.ok(await selectAll.isDisabled(), 'settled empty results must disable Select all');
+    await page.keyboard.press('Escape');
+    await field.evaluate((input: HTMLInputElement) => {
+        document.documentElement.dataset.heldFileQuery = input.value;
+    });
+    await field.fill('file-000');
+    assert.match(await page.locator('.files-summary-count').innerText(), /^0 of 50000 shown/);
+    await actions.click();
+    assert.ok(await selectAll.isEnabled(), 'previous empty results must not block Select all');
+    await selectAll.click();
+    assert.match(await page.locator('.files-summary-count').innerText(), /^10 selected/);
+    await page.evaluate(() => {
+        delete document.documentElement.dataset.heldFileQuery;
+    });
+    await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
+    await field.fill('FILE-000');
+    await page.locator('[data-file-name="file-0009.ts"]').waitFor();
+    assert.equal(await page.locator('[role="listbox"] [data-file-name]').count(), 10);
+    await field.press('Escape');
+    await page.locator('[role="listbox"] [aria-setsize="50000"]').first().waitFor();
+}
+
 const transferSafetyOnly = process.argv.includes('--transfer-safety-only');
 const listSpacingOnly = process.argv.includes('--list-spacing-only');
 const listControlsOnly = process.argv.includes('--list-controls-only');
@@ -42,6 +149,18 @@ const server = await createServer({
             enforce: 'pre',
             // Test-only leaf counters: observe the real memo boundary without shipping instrumentation.
             transform(code, id) {
+                if (
+                    largeListOnly &&
+                    id.replaceAll('\\', '/').endsWith('/src/components/FileManager.tsx')
+                ) {
+                    // Hold the deferred input deterministically without changing selection handlers.
+                    const marker = 'useDeferredValue(searchTerm)';
+                    assert.ok(code.includes(marker));
+                    return code.replace(
+                        marker,
+                        'useDeferredValue(document.documentElement.dataset.heldFileQuery ?? searchTerm)',
+                    );
+                }
                 const probes = [
                     ['FileGrid.tsx', "const isFolder = file.type === 'd';", 'file.name'],
                     ['FileToolbar.tsx', 'const barRef =', "'@toolbar'"],
@@ -209,6 +328,9 @@ try {
                     view,
                 );
                 await listing.locator(`[aria-setsize="${count}"]`).first().waitFor();
+                if (count === 50000 && view === 'list') {
+                    await checkLargeFolderSearch(page);
+                }
                 await listing.focus();
                 await listing
                     .locator('[data-file-list-viewport], [role="presentation"]')
