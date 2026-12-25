@@ -1,12 +1,18 @@
 import { Provider as TooltipProvider } from '@radix-ui/react-tooltip';
+import { mockIPC } from '@tauri-apps/api/mocks';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { SettingsJsonEditorPanel } from '../../src/components/settings/SettingsJsonEditorPanel';
 import { SettingsModal } from '../../src/components/settings/SettingsModal';
 import '../../src/index.css';
 
 declare global {
     interface Window {
         settingsCommands: string[];
+        settingsStamp: number;
+        holdNextRead?: boolean;
+        releaseRead?: () => void;
     }
 }
 
@@ -32,11 +38,54 @@ Object.assign(window, {
     ipcRenderer: { invoke, on: () => () => {}, off() {}, send() {} },
 });
 
+/** Retain the real editor across workspace switches without accessing a settings file. */
+function EditorFixture() {
+    const [active, setActive] = useState(false);
+    return (
+        <>
+            <button
+                type="button"
+                onClick={() => setActive(!active)}
+            >
+                Switch workspace
+            </button>
+            <div
+                className="h-96"
+                hidden={!active}
+            >
+                <SettingsJsonEditorPanel active={active} />
+            </div>
+        </>
+    );
+}
+
+const editor = location.search === '?editor';
+if (editor) {
+    window.settingsStamp = 1;
+    mockIPC(async (command) => {
+        if (command === 'settings_read_raw') {
+            window.settingsCommands.push(command);
+            const modifiedMs = window.settingsStamp;
+            if (window.holdNextRead) {
+                window.holdNextRead = false;
+                await new Promise<void>((resolve) => {
+                    window.releaseRead = resolve;
+                });
+            }
+            return { path: 'settings.json', content: JSON.stringify({ modifiedMs }), modifiedMs };
+        }
+        return undefined;
+    });
+}
 createRoot(document.getElementById('root')!).render(
     <TooltipProvider>
-        <SettingsModal
-            isOpen
-            onClose={() => {}}
-        />
+        {editor ? (
+            <EditorFixture />
+        ) : (
+            <SettingsModal
+                isOpen
+                onClose={() => {}}
+            />
+        )}
     </TooltipProvider>,
 );
