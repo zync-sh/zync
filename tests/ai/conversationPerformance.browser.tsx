@@ -20,6 +20,15 @@ messages[5] = {
     output: 'Complete historical output',
     status: 'done',
 };
+messages[203] = {
+    type: 'tool-call',
+    id: 'fixture-203',
+    toolCallId: 'completed-tool',
+    toolName: 'read_file',
+    input: { path: '/fixture/recent' },
+    output: 'A line of completed output\n'.repeat(30),
+    status: 'done',
+};
 messages[204] = {
     type: 'tool-call',
     id: 'fixture-204',
@@ -65,10 +74,8 @@ useAgentRunStore.setState({
 });
 Object.assign(window, {
     conversationFixture: {
-        append() {
-            useAgentRunStore
-                .getState()
-                .appendToolOutput('fixture', 'live-tool', ' and final fragment');
+        append(chunk = ' and final fragment') {
+            useAgentRunStore.getState().appendToolOutput('fixture', 'live-tool', chunk);
         },
         count() {
             return useAgentRunStore.getState().conversations.fixture.length;

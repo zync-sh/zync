@@ -354,9 +354,14 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
     const hasMultiplePages = messages.length > CONVERSATION_PAGE_SIZE;
     const page = resolveConversationPage(messages, pageAnchor);
     const toolExpansions = useMemo(() => new Map<string, boolean>(), [scope]);
+    const recordToolExpansion = useRef<(() => void) | null>(null);
     const getToolExpansion = useCallback((id: string) => toolExpansions.get(id), [toolExpansions]);
     const setToolExpansion = useCallback(
         (id: string, expanded: boolean) => {
+            // Initial and restored rows already have their intended height.
+            if (expanded && toolExpansions.get(id) === false) {
+                recordToolExpansion.current?.();
+            }
             toolExpansions.set(id, expanded);
         },
         [toolExpansions],
@@ -393,6 +398,11 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
         const atBottom = () =>
             previousHeight - scroller.scrollTop - scroller.clientHeight <= padding + 1;
         let following = atBottom();
+        /** Include manually revealed output in the baseline before the resize notification. */
+        recordToolExpansion.current = () => {
+            previousHeight = scroller.scrollHeight;
+            following = atBottom();
+        };
         /** Leave scroll adjustments from a pending content resize to the observer. */
         const rememberPosition = () => {
             if (scroller.scrollHeight === previousHeight) {
@@ -410,6 +420,7 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
         scroller.addEventListener('scroll', rememberPosition, { passive: true });
         observer.observe(content);
         return () => {
+            recordToolExpansion.current = null;
             scroller.removeEventListener('scroll', rememberPosition);
             observer.disconnect();
         };

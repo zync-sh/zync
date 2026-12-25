@@ -19,7 +19,7 @@ import {
     Terminal,
     XCircle,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 import type { ToolCallMessage } from '../../ai/types/agent';
 import { cn } from '../../lib/utils';
@@ -133,7 +133,8 @@ interface ToolCallBlockProps {
 export function ToolCallBlock({ message, initialExpanded, onExpansionChange }: ToolCallBlockProps) {
     const { toolName, input, output, diff, status } = message;
     const [expanded, setExpanded] = useState(initialExpanded ?? status === 'running');
-    useEffect(() => onExpansionChange?.(expanded), [expanded, onExpansionChange]);
+    // Let the thread account for a manual expansion before its ResizeObserver runs.
+    useLayoutEffect(() => onExpansionChange?.(expanded), [expanded, onExpansionChange]);
     const summary = inputSummary(toolName, input);
     const hasOutput = (output ?? '').length > 0;
     const hasDiff = diff != null;
