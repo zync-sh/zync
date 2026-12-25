@@ -10,6 +10,9 @@ All notable changes to Zync are documented in this file. The format is based on 
   `ssh-mldsa44-ed25519` and `ssh-mldsa87-p384` keys through `russh` 0.66.2.
   The SSH server must also accept the selected key algorithm.
   ([f8d25511](https://github.com/zync-sh/zync/commit/f8d25511))
+- **Large-list performance tests.** Browser tests now measure Vault and
+  File Manager searches and check keyboard navigation in large dropdowns.
+  ([88898f30](https://github.com/zync-sh/zync/commit/88898f30))
 
 ### Changed
 
@@ -50,6 +53,25 @@ All notable changes to Zync are documented in this file. The format is based on 
   AI chat Markdown formatting only when needed. Restoring saved tabs now
   checks the host list once, even with many tabs open.
   ([d87e5b8a](https://github.com/zync-sh/zync/commit/d87e5b8a))
+- **Vault credentials.** Searching and scrolling through large vaults is
+  faster. Zync renders a small set of rows around the visible credentials
+  and keeps the focused credential available for keyboard navigation.
+  ([e7c76e8d](https://github.com/zync-sh/zync/commit/e7c76e8d))
+- **Dropdowns.** Long menus open faster while search and keyboard navigation
+  still cover the full list of options.
+  ([71509e4c](https://github.com/zync-sh/zync/commit/71509e4c))
+- **File Manager search.** Filtering a large folder now reuses its sort order
+  and filename index as you type. Clearing the search restores the full list
+  in the same order.
+  ([be775ffd](https://github.com/zync-sh/zync/commit/be775ffd))
+- **Settings editor.** Zync pauses file checks while the `settings.json` tab
+  or window is hidden. Returning checks for external changes without replacing
+  unsaved edits. A pending Reload waits until the editor is visible again.
+  ([2fad8877](https://github.com/zync-sh/zync/commit/2fad8877))
+- **Terminal switching.** Visible panes now resize and regain keyboard focus
+  as soon as their size is available. Switching away cancels pending focus
+  changes, and terminal search keeps focus while open.
+  ([7196c03d](https://github.com/zync-sh/zync/commit/7196c03d))
 
 ### Fixed
 
@@ -60,6 +82,14 @@ All notable changes to Zync are documented in this file. The format is based on 
   off-center. The sidebar and AI panel also stop redrawing when you drag
   past their minimum or maximum width.
   ([d55f8d3d](https://github.com/zync-sh/zync/commit/d55f8d3d))
+- **Pane dividers.** Quickly reversing a drag now leaves the divider where
+  you release it, even when a previous resize is still being drawn.
+  ([8b06e09a](https://github.com/zync-sh/zync/commit/8b06e09a))
+- **AI conversation scrolling.** The latest message stays in view when
+  Markdown formatting expands live reasoning or a completed summary.
+  Scrolling up to read earlier messages pauses this behavior.
+  ([8b06e09a](https://github.com/zync-sh/zync/commit/8b06e09a),
+  [e8619b7f](https://github.com/zync-sh/zync/commit/e8619b7f))
 - **Startup theme.** The splash screen now uses your saved theme and accent
   color without flashing the default purple. When you follow the system
   theme, Zync checks the current light or dark mode at launch.
