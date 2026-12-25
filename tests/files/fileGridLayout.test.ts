@@ -39,6 +39,36 @@ function entry(
     return { name, type, size, lastModified, permissions: '', path: `/${name}`, owner, group };
 }
 
+runTest('derived sort keys preserve ties and folder policy in either direction', () => {
+    const files = [
+        entry('z.txt', '-', 0, 0, ' user '),
+        entry('folder', 'd', 0, 0, 'root'),
+        entry('a.txt', '-', 0, 0, 'user'),
+        entry('image.png', '-', 0, 0, 'admin'),
+    ];
+    for (const column of ['type', 'owner'] as const) {
+        const key = (file: FileEntry) =>
+            column === 'type'
+                ? formatFileListType(file)
+                : formatFileIdentity(file.owner || '', file.group || '');
+        for (const foldersFirst of [true, false]) {
+            for (const direction of ['asc', 'desc'] as const) {
+                const expected = [...files].sort((left, right) => {
+                    const priority = foldersFirst
+                        ? Number(right.type === 'd') - Number(left.type === 'd')
+                        : 0;
+                    return (
+                        priority ||
+                        key(left).localeCompare(key(right)) * (direction === 'asc' ? 1 : -1)
+                    );
+                });
+                assert.deepEqual(sortFileEntries(files, column, direction, foldersFirst), expected);
+            }
+        }
+    }
+    assert.equal(files[0].name, 'z.txt');
+});
+
 runTest('sortFileEntries puts directories first then name', () => {
     const sorted = sortFileEntries(
         [entry('b.txt'), entry('a', 'd'), entry('c.txt')],

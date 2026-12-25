@@ -17,7 +17,16 @@ import {
     Upload,
     Zap,
 } from 'lucide-react';
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+    memo,
+    useCallback,
+    useDeferredValue,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 
 import { useFileActionAccess } from '../features/files/application/useFileActionAccess';
 import { useFilePermissionEditor } from '../features/files/application/useFilePermissionEditor';
@@ -65,7 +74,7 @@ import {
     normalizeFilePath,
     parentFilePath,
 } from './file-manager/filePathNav';
-import { fileMatchesQuery, fileMatchesSearchType } from './file-manager/fileSearchFilter';
+import { createFileFilter } from './file-manager/fileSearchFilter';
 import { filePropertiesEntries, fileSelectionSummary } from './file-manager/fileSelectionSummary';
 import { type FileVolume, loadLocalFileVolumes } from './file-manager/fileVolumes';
 import { PropertiesPanel } from './file-manager/PropertiesPanel';
@@ -1607,28 +1616,23 @@ export const FileManager = memo(function FileManager({
         () => (showHiddenFiles ? files : files.filter((file) => !file.name.startsWith('.'))),
         [files, showHiddenFiles],
     );
-    const filteredFiles = useMemo(
+    const filterFiles = useMemo(
         () =>
-            folderFiles.filter((f) => {
-                if (!fileMatchesQuery(f, searchTerm)) {
-                    return false;
-                }
-                if (!fileMatchesSearchType(f, typeFilter)) {
-                    return false;
-                }
-                return true;
-            }),
-        [folderFiles, searchTerm, typeFilter],
-    );
-    const paintedFiles = useMemo(
-        () =>
-            sortFileEntries(
-                filteredFiles,
-                sortColumn,
-                sortDirection,
-                settings.fileManager.sortFoldersFirst !== false,
+            createFileFilter(
+                sortFileEntries(
+                    folderFiles,
+                    sortColumn,
+                    sortDirection,
+                    settings.fileManager.sortFoldersFirst !== false,
+                ),
             ),
-        [filteredFiles, sortColumn, sortDirection, settings.fileManager.sortFoldersFirst],
+        [folderFiles, sortColumn, sortDirection, settings.fileManager.sortFoldersFirst],
+    );
+    const deferredSearch = useDeferredValue(searchTerm);
+    const listingQuery = folderFiles.length >= 1000 && searchTerm ? deferredSearch : searchTerm;
+    const paintedFiles = useMemo(
+        () => filterFiles(listingQuery, typeFilter),
+        [filterFiles, listingQuery, typeFilter],
     );
     const selectionSummary = useMemo(
         () => fileSelectionSummary(files, selectedFiles),
