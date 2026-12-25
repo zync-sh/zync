@@ -185,6 +185,7 @@ export const TerminalComponent = memo(function TerminalComponent({
         isTerminalView,
         isActiveTab,
         isFocused,
+        isSearchOpenRef,
         remoteReady,
         terminalSettings: settings.terminal,
         resolveInitialTheme,
