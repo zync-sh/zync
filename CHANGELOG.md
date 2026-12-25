@@ -96,8 +96,10 @@ All notable changes to Zync are documented in this file. The format is based on 
   ([d87e5b8a](https://github.com/zync-sh/zync/commit/d87e5b8a))
 - **File Manager selection.** In large folders, **Select all** now selects
   only files matching your current filter, even while results are updating.
-  Changing the filter afterward keeps your selection.
-  ([29d88c34](https://github.com/zync-sh/zync/commit/29d88c34))
+  It stays available during the update even if the previous search found
+  no matches. Changing the filter afterward keeps your selection.
+  ([29d88c34](https://github.com/zync-sh/zync/commit/29d88c34),
+  [21027130](https://github.com/zync-sh/zync/commit/21027130))
 - **AI tool output.** Expanding a tool's output keeps your reading position.
   Scroll back to the bottom to follow new output automatically.
   ([bd04785c](https://github.com/zync-sh/zync/commit/bd04785c))
