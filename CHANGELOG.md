@@ -94,6 +94,19 @@ All notable changes to Zync are documented in this file. The format is based on 
   color without flashing the default purple. When you follow the system
   theme, Zync checks the current light or dark mode at launch.
   ([d87e5b8a](https://github.com/zync-sh/zync/commit/d87e5b8a))
+- **File Manager selection.** In large folders, **Select all** now selects
+  only files matching your current filter, even while results are updating.
+  Changing the filter afterward keeps your selection.
+  ([29d88c34](https://github.com/zync-sh/zync/commit/29d88c34))
+- **AI tool output.** Expanding a tool's output keeps your reading position.
+  Scroll back to the bottom to follow new output automatically.
+  ([bd04785c](https://github.com/zync-sh/zync/commit/bd04785c))
+- **Dropdown shortcuts on macOS.** In long dropdowns, Command + Up Arrow
+  now moves to the first enabled option and Command + Down Arrow to the last.
+  ([221d76c8](https://github.com/zync-sh/zync/commit/221d76c8))
+- **Vault sync.** When one credential is syncing, the other Sync buttons
+  stay disabled and their tooltips now explain that a sync is in progress.
+  ([12011d0a](https://github.com/zync-sh/zync/commit/12011d0a))
 
 ## [2.41.6] - 2026-12-09
 
