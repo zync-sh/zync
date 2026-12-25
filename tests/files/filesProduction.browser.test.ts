@@ -92,7 +92,27 @@ async function checkLargeFolderSearch(page: Page) {
     });
     console.log('50k file search median ms (all, sparse, none)', samples);
     assert.ok(await field.evaluate((input) => input === document.activeElement));
+
+    // The last search settled with no matches. Hold it while the next query catches up.
+    const actions = page.getByRole('button', { name: 'Folder actions', exact: true });
+    const selectAll = page.getByRole('menuitem', { name: 'Select all', exact: true });
+    await actions.click();
+    assert.ok(await selectAll.isDisabled(), 'settled empty results must disable Select all');
+    await page.keyboard.press('Escape');
+    await field.evaluate((input: HTMLInputElement) => {
+        document.documentElement.dataset.heldFileQuery = input.value;
+    });
     await field.fill('file-000');
+    assert.match(await page.locator('.files-summary-count').innerText(), /^0 of 50000 shown/);
+    await actions.click();
+    assert.ok(await selectAll.isEnabled(), 'previous empty results must not block Select all');
+    await selectAll.click();
+    assert.match(await page.locator('.files-summary-count').innerText(), /^10 selected/);
+    await page.evaluate(() => {
+        delete document.documentElement.dataset.heldFileQuery;
+    });
+    await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
+    await field.fill('FILE-000');
     await page.locator('[data-file-name="file-0009.ts"]').waitFor();
     assert.equal(await page.locator('[role="listbox"] [data-file-name]').count(), 10);
     await field.press('Escape');

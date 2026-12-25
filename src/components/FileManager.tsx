@@ -2969,6 +2969,7 @@ export const FileManager = memo(function FileManager({
                             onPaste={handlePaste}
                             canPaste={Boolean(clipboard) && !actionBlocked('receive')}
                             onSelectAll={handleSelectAllFiles}
+                            canSelectAll={listingPending || paintedFiles.length > 0}
                             onClearSelection={() => {
                                 setSelectedFiles([]);
                                 listingFocusRef.current?.focus({ preventScroll: true });
