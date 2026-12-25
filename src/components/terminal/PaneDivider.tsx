@@ -66,6 +66,8 @@ export function PaneDivider({
     const wheelHeld = useRef(false);
     const wheelTimer = useRef<ReturnType<Window['setTimeout']> | null>(null);
     const firstRatioRef = useRef(firstRatio);
+    // A delayed controlled preview can lag behind the last ratio sent to the parent.
+    const lastSentRef = useRef(firstRatio);
     const previousRatio = useRef(firstRatio);
     const interactionOrigin = useRef(firstRatio);
     const onDragRef = useRef(onDrag);
@@ -195,11 +197,12 @@ export function PaneDivider({
             boundsRef.current.minRatio,
             Math.min(boundsRef.current.maxRatio, ratio),
         );
-        if (dragging.current && bounded === firstRatioRef.current) {
+        if (dragging.current && bounded === lastSentRef.current) {
             return;
         }
         // Wheel/key events may arrive before the coalesced preview render.
         firstRatioRef.current = bounded;
+        lastSentRef.current = bounded;
         onDragRef.current(bounded);
     }, []);
 
@@ -268,6 +271,7 @@ export function PaneDivider({
             finishWheel(false);
             stopDrag(false);
             interactionOrigin.current = firstRatioRef.current;
+            lastSentRef.current = firstRatioRef.current;
             onDragStartRef.current?.();
             dragging.current = true;
             // Keep receiving movement when the pointer crosses a plugin iframe.

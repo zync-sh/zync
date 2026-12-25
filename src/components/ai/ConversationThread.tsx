@@ -18,6 +18,7 @@ import {
     useCallback,
     useDeferredValue,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -132,8 +133,38 @@ function EmptyState({ isLocal }: { isLocal?: boolean }) {
 function ThinkingBubble({ text, isActive }: { text: string; isActive: boolean }) {
     const deferredText = useDeferredValue(text);
     const displayedText = isActive ? deferredText : text;
+    const bubbleRef = useRef<HTMLDivElement>(null);
+
+    // Markdown can change the live row's height without changing the message count.
+    useLayoutEffect(() => {
+        const bubble = bubbleRef.current;
+        if (!isActive || !bubble) {
+            return;
+        }
+        const scroller = bubble.closest<HTMLElement>('[data-conversation-scroll]');
+        if (!scroller) {
+            return;
+        }
+        // scrollIntoView aligns the end marker just above the container's bottom padding.
+        const padding = parseFloat(getComputedStyle(scroller).paddingBottom);
+        let previousHeight = scroller.scrollHeight;
+        const observer = new ResizeObserver(() => {
+            const height = scroller.scrollHeight;
+            const gap = previousHeight - scroller.scrollTop - scroller.clientHeight;
+            if (previousHeight > 0 && height > previousHeight && gap <= padding + 1) {
+                scroller.scrollTo({ top: height, behavior: 'instant' });
+            }
+            previousHeight = height;
+        });
+        observer.observe(bubble);
+        return () => observer.disconnect();
+    }, [isActive]);
+
     return (
-        <div className="flex items-start gap-2.5">
+        <div
+            ref={bubbleRef}
+            className="flex items-start gap-2.5"
+        >
             <div className="shrink-0 mt-0.5 w-6 h-6 rounded-full bg-gradient-to-br from-purple-500/20 to-app-accent/20 border border-purple-500/30 flex items-center justify-center">
                 <AgentIcon
                     size={12}
@@ -558,6 +589,7 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
     return (
         <div
             ref={scrollRef}
+            data-conversation-scroll
             className="flex-1 min-h-0 overflow-y-auto scroll-smooth px-3 py-3 space-y-3"
         >
             {isLocal && <LocalWarningBanner />}
@@ -610,7 +642,7 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
                 <ConversationMessageRow
                     key={msg.id}
                     msg={msg}
-                    isActiveThinking={isRunning && page.start + idx === lastMsgIdx}
+                    isActiveThinking={!pageAnchor && isRunning && page.start + idx === lastMsgIdx}
                     getToolExpansion={getToolExpansion}
                     setToolExpansion={setToolExpansion}
                     handleCheckpointContinue={handleCheckpointContinue}

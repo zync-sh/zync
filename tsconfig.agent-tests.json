@@ -80,6 +80,7 @@
         "tests/changedFunctionDocs.test.ts",
         "tests/tooling/**/*.ts",
         "tests/workspace/**/*.ts",
+        "tests/workspace/dividerPreview.browser.tsx",
         "tests/workspace/subscriptions.browser.tsx",
         "tests/terminalOutputFlow.test.ts",
         "tests/terminalRendererMemory.browser.ts",

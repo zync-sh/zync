@@ -1,3 +1,4 @@
+import { mockIPC } from '@tauri-apps/api/mocks';
 import { createRoot } from 'react-dom/client';
 
 import { useAgentRunStore } from '../../src/ai/store/agentRunStore';
@@ -28,6 +29,15 @@ messages[204] = {
     output: 'First fragment',
     status: 'running',
 };
+const thinking = new URLSearchParams(location.search).has('thinking');
+if (thinking) {
+    mockIPC(() => {}, { shouldMockEvents: true });
+    messages[204] = {
+        id: 'fixture-204',
+        type: 'thinking',
+        text: Array.from({ length: 24 }, (_, i) => `- Reasoning step ${i}`).join('\n'),
+    };
+}
 useAgentRunStore.setState({
     conversations: { fixture: messages },
     activeRunIds: { fixture: 'fixture-run' },
@@ -55,7 +65,7 @@ createRoot(document.getElementById('root')!).render(
     <div className="flex h-full flex-col">
         <ConversationThread
             scope="fixture"
-            activeRunId={null}
+            activeRunId={thinking ? 'fixture-run' : null}
         />
     </div>,
 );

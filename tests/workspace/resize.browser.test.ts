@@ -9,6 +9,27 @@ const { chromium } = (await import(
 )) as typeof import('playwright-core');
 const sidebar = 'tests/sidebarResize.browser.html';
 const regions = 'tests/paneRegions.browser.html';
+const divider = 'tests/workspace/dividerPreview.browser.html';
+
+/** Returning to an older preview must replace the pending ratio before pointer release. */
+async function checkDelayedPreview(page: Page) {
+    const handle = page.getByRole('separator', { name: 'Resize panes' });
+    await handle.waitFor();
+    const box = await handle.boundingBox();
+    assert.ok(box);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 40, y);
+    await page.mouse.move(x + 80, y);
+    await page.locator('[role="separator"][aria-valuenow="60"]').waitFor();
+    await page.mouse.move(x + 40, y);
+    await page.mouse.move(x + 40, y + 1);
+    await page.mouse.up();
+    await page.locator('output').filter({ hasText: '0.6' }).waitFor();
+    assert.deepEqual(JSON.parse(await page.locator('output').innerText()), [0.6, 0.7, 0.6]);
+}
 
 /** Wait for the batched preview and its layout observers to finish. */
 async function settle(page: Page) {
@@ -83,7 +104,7 @@ const server = await createServer({
     plugins: [react()],
     cacheDir: 'node_modules/.vite-resize-tests',
     server: { host: '127.0.0.1', port: 0, watch: null },
-    optimizeDeps: { entries: [sidebar, regions], exclude: ['@enjoys/context-engine'] },
+    optimizeDeps: { entries: [sidebar, regions, divider], exclude: ['@enjoys/context-engine'] },
 });
 let browser: Browser | undefined;
 try {
@@ -96,6 +117,8 @@ try {
     await page.route('**/*', (route) =>
         route.request().url().startsWith(base) ? route.continue() : route.abort(),
     );
+    await page.goto(new URL(divider, base).href);
+    await checkDelayedPreview(page);
     await page.goto(new URL(regions, base).href);
     await checkGrabOffset(page, 'primary-sidebar', false);
     await checkGrabOffset(page, 'secondary-sidebar', false);
