@@ -3,7 +3,7 @@
 use super::Receipt;
 use redb::{Database, ReadableTable, ReadableTableMetadata, TableDefinition};
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex};
 
 const RECORDS: TableDefinition<&str, &[u8]> = TableDefinition::new("file_transfers_v1");
 const MAX_RECORDS: u64 = 256;
@@ -13,43 +13,58 @@ const MAX_RECORD_BYTES: usize = 32 * 1024;
 
 pub struct Journal {
     path: PathBuf,
-    database: OnceLock<Result<Arc<Database>, String>>,
+    database: Mutex<Option<Arc<Database>>>,
     #[cfg(test)]
-    pub(super) fail_phase: std::sync::Mutex<Option<super::Phase>>,
+    pub(super) fail_phase: Mutex<Option<super::Phase>>,
 }
 
 impl Journal {
+    /// Defer opening the recovery store until the first blocking journal operation.
     pub fn new(path: PathBuf) -> Self {
         Self {
             path,
-            database: OnceLock::new(),
+            database: Mutex::new(None),
             #[cfg(test)]
-            fail_phase: std::sync::Mutex::new(None),
+            fail_phase: Mutex::new(None),
         }
     }
 
-    // Only called on blocking workers; a failed/corrupt journal disables staged
-    // mutations instead of silently discarding the previous recovery state.
+    /// Serialize opens on blocking workers. A failed open leaves the next request
+    /// free to retry. Callers read or write receipts after releasing this lock.
     fn database(&self) -> Result<Arc<Database>, String> {
-        self.database
-            .get_or_init(|| {
-                if let Some(parent) = self.path.parent() {
-                    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-                }
-                let database = Database::create(&self.path).map_err(|e| e.to_string())?;
-                #[cfg(unix)]
-                {
-                    use std::os::unix::fs::PermissionsExt;
-                    std::fs::set_permissions(&self.path, std::fs::Permissions::from_mode(0o600))
-                        .map_err(|e| e.to_string())?;
-                }
-                let transaction = database.begin_write().map_err(|e| e.to_string())?;
-                transaction.open_table(RECORDS).map_err(|e| e.to_string())?;
-                transaction.commit().map_err(|e| e.to_string())?;
-                Ok(Arc::new(database))
-            })
-            .clone()
-            .map_err(|e| format!("Transfer recovery history unavailable: {e}"))
+        let mut cached = self
+            .database
+            .lock()
+            .map_err(|_| "Transfer recovery history unavailable: journal lock poisoned")?;
+        if let Some(database) = cached.as_ref() {
+            return Ok(Arc::clone(database));
+        }
+
+        let database = self
+            .open_database()
+            .map_err(|e| format!("Transfer recovery history unavailable: {e}"))?;
+        let database = Arc::new(database);
+        *cached = Some(Arc::clone(&database));
+        Ok(database)
+    }
+
+    /// Initialize the recovery table before sharing the handle. Propagate errors
+    /// so transfers cannot stage changes without durable recovery metadata.
+    fn open_database(&self) -> Result<Database, String> {
+        if let Some(parent) = self.path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let database = Database::create(&self.path).map_err(|e| e.to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&self.path, std::fs::Permissions::from_mode(0o600))
+                .map_err(|e| e.to_string())?;
+        }
+        let transaction = database.begin_write().map_err(|e| e.to_string())?;
+        transaction.open_table(RECORDS).map_err(|e| e.to_string())?;
+        transaction.commit().map_err(|e| e.to_string())?;
+        Ok(database)
     }
 
     pub async fn save(self: &Arc<Self>, receipt: &Receipt) -> Result<(), String> {

@@ -975,11 +975,40 @@ async fn implicit_overwrite_and_reused_job_ids_are_rejected_before_mutation() {
         .contains("already exists"));
 }
 
+/// A temporary lock must not poison a running service or discard prior receipts.
+#[tokio::test]
+async fn journal_reopens_after_lock_release_without_restarting_service() {
+    let dir = tempfile::tempdir().unwrap();
+    let owner = Service::new(dir.path().into());
+    let endpoint = FakeEndpoint::new(true);
+    let receipt = execute(&owner, &endpoint, Arc::new(AtomicBool::new(false))).await;
+    let service = Service::new(dir.path().into());
+
+    assert!(service
+        .history()
+        .await
+        .unwrap_err()
+        .contains("Cannot acquire lock"));
+    assert!(service.dismiss(receipt.id.clone()).await.is_err());
+    drop(owner);
+
+    // Both callers must be able to read through the same newly opened journal.
+    let (first, second) = tokio::join!(service.history(), service.history());
+    for result in [first, second] {
+        let history = result.unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].id, receipt.id);
+    }
+    service.dismiss(receipt.id).await.unwrap();
+    assert!(service.history().await.unwrap().is_empty());
+}
+
 #[tokio::test]
 async fn corrupt_or_unwritable_journal_fails_closed_before_staging() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("file-transfers.redb"), b"not a database").unwrap();
     let service = Service::new(dir.path().into());
+    assert!(service.history().await.is_err());
     let endpoint = FakeEndpoint::new(true);
     assert!(service
         .execute(
