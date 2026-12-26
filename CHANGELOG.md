@@ -6,6 +6,12 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Added
 
+- **Google backup encryption controls.** Change the backup passphrase without
+  replacing backed-up records or the recovery key. Setup and unlock dialogs
+  now offer remembered or session-only unlock, and Forget this device clears
+  both local unlock caches. The existing unlock expiry still applies.
+  ([0669f121](https://github.com/zync-sh/zync/commit/0669f121),
+  [a3cf904c](https://github.com/zync-sh/zync/commit/a3cf904c))
 - **Post-quantum SSH authentication.** Zync now supports hybrid
   `ssh-mldsa44-ed25519` and `ssh-mldsa87-p384` keys through `russh` 0.66.2.
   The SSH server must also accept the selected key algorithm.
