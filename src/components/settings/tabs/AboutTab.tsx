@@ -81,7 +81,11 @@ export function AboutTab({
                 </div>
                 <Button
                     size="custom"
-                    variant="primary"
+                    variant={
+                        updateStatus === 'available' || updateStatus === 'ready'
+                            ? 'primary'
+                            : 'ghost'
+                    }
                     onClick={onUpdateAction}
                     disabled={updateStatus === 'checking' || updateStatus === 'downloading'}
                     className={`

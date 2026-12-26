@@ -633,7 +633,7 @@ export function AiSidebar({
                             ) : (
                                 <IconButton
                                     size="custom"
-                                    variant="ghost"
+                                    variant={isLoading || !query.trim() ? 'ghost' : 'primary'}
                                     onClick={handleSubmit}
                                     disabled={isLoading || !query.trim()}
                                     className={cn(
