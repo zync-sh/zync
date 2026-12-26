@@ -107,10 +107,11 @@ All notable changes to Zync are documented in this file. The format is based on 
   ([9c1f11d2](https://github.com/zync-sh/zync/commit/9c1f11d2),
   [139bad7a](https://github.com/zync-sh/zync/commit/139bad7a))
 - **Google backup action state.** Upload and Restore stay disabled while
-  Forget this device is pending. Failed passphrase changes refresh unlock
-  availability, and an unavailable status refresh preserves the last backup
-  timestamp after a successful change.
-  ([139bad7a](https://github.com/zync-sh/zync/commit/139bad7a))
+  Forget this device is pending. Failed passphrase changes, setup and unlock
+  refresh unlock availability while preserving the original error. An unavailable
+  status refresh preserves the last backup timestamp after a successful change.
+  ([139bad7a](https://github.com/zync-sh/zync/commit/139bad7a),
+  [655f8485](https://github.com/zync-sh/zync/commit/655f8485))
 - **Transfer recovery.** If another process briefly locks the transfer
   history at startup, Zync retries up to three times. Once the lock clears,
   Zync can load interrupted transfers without a restart and keeps any live
