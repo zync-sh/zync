@@ -15,6 +15,8 @@ import { SyncDomainsGrouped } from './SyncDomainsGrouped';
 import { SyncProviderSetupSteps } from './SyncProviderSetupSteps';
 
 interface VaultSyncCardProps {
+    /** Security mutations block domain actions independently of OAuth connection progress. */
+    isCollectionSecurityBusy?: boolean;
     googleSync: SyncProviderStatus | null;
     googleCollection: SyncCollectionStatus | null;
     isSyncing: boolean;
@@ -213,6 +215,7 @@ function CollectionManagementSection({
 
 /** Render provider connection, collection setup and domain backup controls. */
 export function VaultSyncCard({
+    isCollectionSecurityBusy = false,
     googleSync,
     googleCollection,
     isSyncing,
@@ -283,9 +286,13 @@ export function VaultSyncCard({
         isLockingCollection ||
         isRegeneratingCollectionRecoveryKey ||
         isSyncing;
-    const isCollectionActionBlocked = isDomainActionInFlight || isCollectionLifecycleBlocked;
+    const isCollectionActionBlocked =
+        isCollectionSecurityBusy || isDomainActionInFlight || isCollectionLifecycleBlocked;
     const isProviderDomainActionDisabled =
-        isDomainActionInFlight || !googleCollection?.configured || !googleCollection?.keyCached;
+        isCollectionSecurityBusy ||
+        isDomainActionInFlight ||
+        !googleCollection?.configured ||
+        !googleCollection?.keyCached;
     const providerReadiness = getProviderReadiness(googleSync, googleCollection);
     // Only show setup/unlock guidance here — not "finish current action" (that was blocking
     // restore when encryption was already ready and confused users).

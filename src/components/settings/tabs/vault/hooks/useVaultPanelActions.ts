@@ -16,6 +16,7 @@ import { parseSyncInvokeError } from '../../../../../vault/syncError';
 import {
     notifySyncStatusChanged,
     type SyncCollectionSetupArgs,
+    type SyncCollectionStatus,
     type SyncCollectionUnlockArgs,
     type SyncDomainPolicy,
     type SyncRestoreConflictItem,
@@ -402,6 +403,12 @@ export function useVaultPanelActions({
         }
     }, [refreshSyncReadiness]);
 
+    /** Apply an authoritative security result before a best-effort provider refresh. */
+    const handleCollectionSecurityChanged = async (status: SyncCollectionStatus) => {
+        setGoogleCollection(status);
+        await loadGoogleCollection();
+    };
+
     /** Configure Google backup encryption and show any new recovery key. */
     const handleSetupGoogleCollection = async (args: SyncCollectionSetupArgs) => {
         setIsSettingUpCollection(true);
@@ -444,20 +451,28 @@ export function useVaultPanelActions({
         try {
             const result = await syncIpc.collectionRegenerateRecoveryKey('google');
             setGoogleCollection(result.status);
+            const warning = result.incompleteRotation?.warning;
             if (result.recoveryKey) {
                 setRecoveryState({
                     key: result.recoveryKey,
-                    title: 'Google Encryption Recovery Key',
+                    title: warning
+                        ? 'Recovery-key Rotation Incomplete'
+                        : 'Google Encryption Recovery Key',
                     subtitle:
+                        warning ??
                         'Recovery key regenerated. Save this new key safely — older Google encryption recovery keys no longer unlock Google sync records.',
                     fileTitle: 'Zync Google Encryption Recovery Key',
                     fileDescription:
+                        warning ??
                         'This key can unlock your encrypted Google Drive records if you forget the encryption passphrase.',
                     downloadFileName: 'zync-google-sync-recovery-key.txt',
                 });
                 setIsRecoveryModalOpen(true);
             }
-            showToast('success', 'Google encryption recovery key regenerated.');
+            showToast(
+                warning ? 'warning' : 'success',
+                warning ?? 'Google encryption recovery key regenerated.',
+            );
         } catch (e: unknown) {
             const msg = extractErrorMessage(e);
             showToast('error', `Failed to regenerate Google encryption recovery key: ${msg}`);
@@ -1196,6 +1211,7 @@ export function useVaultPanelActions({
         handleSetupGoogleCollection,
         handleUnlockGoogleCollection,
         handleLockGoogleCollection,
+        handleCollectionSecurityChanged,
         handleRegenerateGoogleCollectionRecoveryKey,
         handleGoogleConnect,
         handleGoogleDisconnect,

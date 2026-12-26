@@ -6,6 +6,12 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Added
 
+- **Google backup encryption controls.** Change the backup passphrase without
+  replacing backed-up records or the recovery key. Setup and unlock dialogs
+  now offer remembered or session-only unlock, and Forget this device clears
+  both local unlock caches. The existing unlock expiry still applies.
+  ([0669f121](https://github.com/zync-sh/zync/commit/0669f121),
+  [a3cf904c](https://github.com/zync-sh/zync/commit/a3cf904c))
 - **Post-quantum SSH authentication.** Zync now supports hybrid
   `ssh-mldsa44-ed25519` and `ssh-mldsa87-p384` keys through `russh` 0.66.2.
   The SSH server must also accept the selected key algorithm.
@@ -93,6 +99,19 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **Google backup encryption recovery.** Recovery-key regeneration preserves
+  the current Drive passphrase. Failed metadata saves reconcile local and
+  remote state before rollback, and device unlock storage follows the saved
+  policy. If rotation cannot be confirmed, Zync shows an explicit warning and
+  keeps the generated recovery key available to save.
+  ([9c1f11d2](https://github.com/zync-sh/zync/commit/9c1f11d2),
+  [139bad7a](https://github.com/zync-sh/zync/commit/139bad7a))
+- **Google backup action state.** Upload and Restore stay disabled while
+  Forget this device is pending. Failed passphrase changes, setup and unlock
+  refresh unlock availability while preserving the original error. An unavailable
+  status refresh preserves the last backup timestamp after a successful change.
+  ([139bad7a](https://github.com/zync-sh/zync/commit/139bad7a),
+  [655f8485](https://github.com/zync-sh/zync/commit/655f8485))
 - **Transfer recovery.** If another process briefly locks the transfer
   history at startup, Zync retries up to three times. Once the lock clears,
   Zync can load interrupted transfers without a restart and keeps any live

@@ -51,11 +51,13 @@ export interface SyncCollectionStatus {
     hasRecoveryKey: boolean;
     keyCached: boolean;
     keyCacheTtlSecs?: number;
+    rememberOnDevice?: boolean;
 }
 
 export interface SyncCollectionSetupResult {
     status: SyncCollectionStatus;
     recoveryKey?: string;
+    incompleteRotation?: { code: string; warning: string };
 }
 
 export interface SyncRemoteCollectionSummary {
@@ -68,6 +70,7 @@ export interface SyncCollectionDiscoverResult {
 }
 
 export interface SyncCollectionSetupArgs {
+    rememberOnDevice?: boolean;
     keyPolicyMode: SyncKeyPolicyMode;
     passphrase?: string | null;
     recoveryKey?: string | null;
@@ -76,8 +79,14 @@ export interface SyncCollectionSetupArgs {
 }
 
 export interface SyncCollectionUnlockArgs {
+    rememberOnDevice?: boolean;
     passphrase?: string;
     recoveryKey?: string;
+}
+
+export interface SyncCollectionChangePassphraseArgs {
+    currentPassphrase: string;
+    newPassphrase: string;
 }
 
 export interface SyncUploadCredentialArgs {
@@ -437,11 +446,12 @@ async function runStatusRefreshingMutation<T>(
         try {
             providerStatus = await refreshProviderStatus(provider);
         } catch (error) {
+            const lastSync = resultLastSync(result);
             providerStatus = fallbackStatus(
                 provider,
                 {
                     connected: true,
-                    lastSync: resultLastSync(result),
+                    ...(lastSync === undefined ? {} : { lastSync }),
                 },
                 error,
             );
@@ -455,6 +465,20 @@ async function runStatusRefreshingMutation<T>(
 }
 
 export const syncIpc = {
+    /** Change the Google collection passphrase without replacing backup records or recovery keys. */
+    collectionChangePassphrase: async (
+        provider: SyncProvider,
+        args: SyncCollectionChangePassphraseArgs,
+    ): Promise<SyncCollectionStatus> => {
+        return runStatusRefreshingMutation<SyncCollectionStatus>(
+            provider,
+            'sync_collection_change_passphrase',
+            {
+                provider,
+                args,
+            },
+        );
+    },
     /** Read the collection key and recovery setup status on this device. */
     collectionStatus: async (provider: SyncProvider): Promise<SyncCollectionStatus> =>
         invokeCore<SyncCollectionStatus>('sync_collection_status', { provider }),
@@ -465,31 +489,41 @@ export const syncIpc = {
     ): Promise<SyncCollectionDiscoverResult> =>
         invokeCore<SyncCollectionDiscoverResult>('sync_collection_discover_remote', { provider }),
 
-    /** Configure or adopt a collection key and notify dependent backup views. */
+    /** Configure or adopt a key, refreshing dependent views even after a native write error. */
     collectionSetup: async (
         provider: SyncProvider,
         args: SyncCollectionSetupArgs,
     ): Promise<SyncCollectionSetupResult> => {
-        const result = await invokeCore<SyncCollectionSetupResult>('sync_collection_setup', {
-            provider,
-            args,
-        });
-        // Sidebar host inventory listens for this — without it, All Hosts stays on "Unlock…".
-        notifySyncStatusChanged(provider);
-        return result;
+        try {
+            const result = await invokeCore<SyncCollectionSetupResult>('sync_collection_setup', {
+                provider,
+                args,
+            });
+            // Sidebar host inventory listens for this — without it, All Hosts stays on "Unlock…".
+            notifySyncStatusChanged(provider);
+            return result;
+        } catch (error) {
+            await notifySyncStatusOnMutationError(provider, error);
+            throw error;
+        }
     },
 
-    /** Unlock the provider collection key and refresh dependent views. */
+    /** Unlock a key, refreshing dependent views even when native persistence reports failure. */
     collectionUnlock: async (
         provider: SyncProvider,
         args: SyncCollectionUnlockArgs,
     ): Promise<SyncCollectionStatus> => {
-        const result = await invokeCore<SyncCollectionStatus>('sync_collection_unlock', {
-            provider,
-            args,
-        });
-        notifySyncStatusChanged(provider);
-        return result;
+        try {
+            const result = await invokeCore<SyncCollectionStatus>('sync_collection_unlock', {
+                provider,
+                args,
+            });
+            notifySyncStatusChanged(provider);
+            return result;
+        } catch (error) {
+            await notifySyncStatusOnMutationError(provider, error);
+            throw error;
+        }
     },
 
     /** Replace the collection recovery key and return the new recovery material. */

@@ -246,6 +246,9 @@ pub struct SyncCollectionManifest {
     pub key_cache_unlocked_at: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key_cache_ttl_secs: Option<u64>,
+    /// Missing on older manifests preserves the existing OS-keyring cache policy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remember_on_device: Option<bool>,
     pub has_recovery_key: bool,
     pub created_at: u64,
     pub updated_at: u64,
@@ -265,6 +268,8 @@ pub struct SyncCollectionStatus {
     pub key_cached: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key_cache_ttl_secs: Option<u64>,
+    #[serde(default)]
+    pub remember_on_device: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -273,11 +278,23 @@ pub struct SyncCollectionSetupResult {
     pub status: SyncCollectionStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incomplete_rotation: Option<IncompleteRecoveryRotation>,
+}
+
+/// Non-secret warning accompanying recovery material that may already be active after an uncertain write.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IncompleteRecoveryRotation {
+    pub code: &'static str,
+    pub warning: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncCollectionSetupArgs {
+    #[serde(default)]
+    pub remember_on_device: Option<bool>,
     pub key_policy_mode: SyncKeyPolicyMode,
     #[serde(default)]
     pub passphrase: Option<String>,
@@ -306,9 +323,19 @@ pub struct SyncCollectionDiscoverResult {
 #[serde(rename_all = "camelCase")]
 pub struct SyncCollectionUnlockArgs {
     #[serde(default)]
+    pub remember_on_device: Option<bool>,
+    #[serde(default)]
     pub passphrase: Option<String>,
     #[serde(default)]
     pub recovery_key: Option<String>,
+}
+
+/// Explicit authentication and replacement secret for a Google collection passphrase change.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncCollectionChangePassphraseArgs {
+    pub current_passphrase: String,
+    pub new_passphrase: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
