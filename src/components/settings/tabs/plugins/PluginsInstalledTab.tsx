@@ -10,6 +10,7 @@ import type {
 import type { InstalledPlugin } from '../../../../features/plugins/types';
 import { iconThemeOptions } from '../../../../lib/icons/iconTheme';
 import { getPluginCategory, getPluginCategoryLabel } from '../../../editor/providers';
+import { Button } from '../../../ui/Button.js';
 import type { IconResolverProps } from '../../common/IconResolver';
 import type { RegistryPlugin } from '../../hooks/useSettingsPlugins';
 import { PluginDetailsDialog } from './PluginDetailsDialog';
@@ -151,12 +152,14 @@ export function PluginsInstalledTab({
                             </p>
                         </div>
                     </div>
-                    <button
+                    <Button
+                        size="custom"
+                        variant="primary"
                         onClick={() => openBuiltinThemePicker(plugins)}
                         className="px-3 py-1 bg-[var(--color-app-accent)] enabled:hover:bg-control-primary-hover text-control-on-primary rounded text-[10px] font-medium transition-colors"
                     >
                         Select Theme
-                    </button>
+                    </Button>
                 </div>
 
                 <div className="p-3 bg-[var(--color-app-surface)]/50 rounded-lg border border-[var(--color-app-border)]/50 flex items-center justify-between">
@@ -173,7 +176,9 @@ export function PluginsInstalledTab({
                             </p>
                         </div>
                     </div>
-                    <button
+                    <Button
+                        size="custom"
+                        variant="primary"
                         onClick={() => {
                             const themes = iconThemeOptions(plugins);
 
@@ -192,7 +197,7 @@ export function PluginsInstalledTab({
                         className="px-3 py-1 bg-[var(--color-app-accent)] enabled:hover:bg-control-primary-hover text-control-on-primary rounded text-[10px] font-medium transition-colors"
                     >
                         Select Icon Set
-                    </button>
+                    </Button>
                 </div>
             </div>
 

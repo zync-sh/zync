@@ -29,6 +29,8 @@ import { cn } from '../../lib/utils';
 import { useAppStore } from '../../store/useAppStore';
 import { OSIcon } from '../icons/OSIcon';
 import { Button } from '../ui/Button';
+import { InputControl, TextareaControl } from '../ui/FieldControl.js';
+import { IconButton } from '../ui/IconButton.js';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
 
@@ -190,7 +192,7 @@ function ImportSummaryBar({
                     {isSearchOpen || searchQuery ? (
                         <div className="relative w-52">
                             <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-muted/70" />
-                            <input
+                            <InputControl
                                 autoFocus
                                 value={searchQuery}
                                 onChange={(event) => onSearchChange(event.target.value)}
@@ -208,24 +210,34 @@ function ImportSummaryBar({
                                 placeholder="Search name, host, user"
                                 className="h-7 w-full rounded-md border border-app-border bg-app-bg pl-7 pr-7 text-xs text-app-text outline-none focus:border-app-accent/60"
                             />
-                            <button
+                            <IconButton
+                                size="custom"
+                                variant="ghost"
                                 type="button"
                                 onClick={onSearchClose}
                                 className="absolute right-1.5 top-1/2 -translate-y-1/2 text-app-muted hover:text-app-text"
-                                aria-label="Close search"
-                            >
-                                <X className="h-3.5 w-3.5" />
-                            </button>
+                                label="Close search"
+                                icon={
+                                    <>
+                                        <X className="h-3.5 w-3.5" />
+                                    </>
+                                }
+                            />
                         </div>
                     ) : (
-                        <button
+                        <IconButton
+                            size="custom"
+                            variant="ghost"
                             type="button"
                             onClick={onSearchOpen}
                             className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-app-border bg-app-bg text-app-muted transition-colors"
-                            aria-label="Search imported connections"
-                        >
-                            <Search className="h-3 w-3" />
-                        </button>
+                            label="Search imported connections"
+                            icon={
+                                <>
+                                    <Search className="h-3 w-3" />
+                                </>
+                            }
+                        />
                     )}
                 </div>
             </div>
@@ -338,7 +350,7 @@ function ImportSourceBar({
 
             {sourceType === 'file' && (
                 <div className="flex items-center gap-2">
-                    <input
+                    <InputControl
                         value={filePath}
                         onChange={(event) => onFilePathChange(event.target.value)}
                         placeholder="Select SSH config file path..."
@@ -356,7 +368,7 @@ function ImportSourceBar({
             )}
 
             {sourceType === 'text' && (
-                <textarea
+                <TextareaControl
                     value={textContent}
                     onChange={(event) => onTextContentChange(event.target.value)}
                     placeholder="Paste SSH config text here..."

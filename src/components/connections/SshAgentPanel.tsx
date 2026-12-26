@@ -5,6 +5,7 @@ import type {
     SshAgentDiscoveryIssue,
     SshAgentKeyInfo,
 } from '../../features/connections/infrastructure/connectionIpc';
+import { Button } from '../ui/Button.js';
 import { IconButton } from '../ui/IconButton';
 import { Select } from '../ui/Select';
 import { Tooltip } from '../ui/Tooltip';
@@ -144,7 +145,9 @@ export function SshAgentPanel({
                                 ? `${keys.length} key${keys.length === 1 ? '' : 's'} found`
                                 : 'Not checked'}
                     </span>
-                    <button
+                    <Button
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         aria-label="Refresh local SSH agent keys"
                         disabled={status === 'loading'}
@@ -164,7 +167,7 @@ export function SshAgentPanel({
                             />
                         )}
                         Refresh
-                    </button>
+                    </Button>
                 </div>
             </div>
             {(issue || (status === 'ready' && keys.length === 0)) && (

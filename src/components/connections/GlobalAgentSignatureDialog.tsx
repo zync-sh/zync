@@ -7,6 +7,7 @@ import {
     type AgentSignatureRequestPayload,
     respondAgentSignatureIpc,
 } from '../../features/connections/infrastructure/connectionIpc';
+import { Button } from '../ui/Button.js';
 
 /** Prompt for a pending signing request from the local SSH agent. */
 export function GlobalAgentSignatureDialog() {
@@ -93,30 +94,36 @@ export function GlobalAgentSignatureDialog() {
                     </div>
 
                     <div className="flex flex-wrap justify-end gap-2 border-t border-app-border bg-app-bg-secondary p-4">
-                        <button
+                        <Button
+                            size="custom"
+                            variant="ghost"
                             type="button"
                             disabled={busy}
                             onClick={() => void respond('deny')}
                             className="rounded-lg px-4 py-2 text-sm font-medium text-app-text transition-colors hover:bg-app-bg-hover focus:outline-none focus:ring-2 focus:ring-app-accent disabled:opacity-50"
                         >
                             Deny
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                            size="custom"
+                            variant="ghost"
                             type="button"
                             disabled={busy}
                             onClick={() => void respond('allowSession')}
                             className="rounded-lg border border-app-border px-4 py-2 text-sm font-medium text-app-text transition-colors hover:bg-app-bg-hover focus:outline-none focus:ring-2 focus:ring-app-accent disabled:opacity-50"
                         >
                             Allow for connection
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                            size="custom"
+                            variant="primary"
                             type="button"
                             disabled={busy}
                             onClick={() => void respond('allowOnce')}
                             className="rounded-lg bg-app-accent px-4 py-2 text-sm font-medium text-control-on-primary transition-colors enabled:hover:bg-control-primary-hover focus:outline-none focus:ring-2 focus:ring-app-accent focus:ring-offset-2 focus:ring-offset-app-bg disabled:opacity-50"
                         >
                             Allow once
-                        </button>
+                        </Button>
                     </div>
                 </Dialog.Content>
             </Dialog.Portal>

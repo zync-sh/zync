@@ -6,6 +6,7 @@ import type { ConnectionExchangeExportFormat } from '../../features/connections/
 import { useShowHostAddressesInLists } from '../../features/connections/presentation/useConnectionDisplayLabels';
 import type { Connection } from '../../store/useAppStore';
 import { Button } from '../ui/Button';
+import { InputControl } from '../ui/FieldControl.js';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
 
@@ -158,7 +159,7 @@ export function ExportConnectionsModal({
                     <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_220px]">
                         <div className="relative">
                             <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-muted/70" />
-                            <input
+                            <InputControl
                                 value={searchTerm}
                                 onChange={(event) => setSearchTerm(event.target.value)}
                                 placeholder="Search host, name, user"
@@ -175,7 +176,7 @@ export function ExportConnectionsModal({
                         />
                     </div>
                     <div className="mt-2">
-                        <input
+                        <InputControl
                             value={fileBaseName}
                             onChange={(event) => setFileBaseName(event.target.value)}
                             placeholder="File name"

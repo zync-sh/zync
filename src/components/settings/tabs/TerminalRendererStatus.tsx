@@ -7,6 +7,7 @@ import {
     type TerminalRendererHealth,
 } from '../../../lib/terminal';
 import { useAppStore } from '../../../store/useAppStore';
+import { Button } from '../../ui/Button.js';
 
 interface TerminalRendererStatusProps {
     gpuAcceleration: boolean;
@@ -82,14 +83,16 @@ export function TerminalRendererStatus({ gpuAcceleration }: TerminalRendererStat
         <div className="rounded-xl border border-[var(--color-app-border)]/60 bg-[var(--color-app-surface)]/30 px-3 py-2.5 space-y-2">
             <div className="flex items-center justify-between gap-3">
                 <p className="text-xs font-medium text-[var(--color-app-text)]">Renderer status</p>
-                <button
+                <Button
+                    size="custom"
+                    variant="ghost"
                     type="button"
                     onClick={() => setRefreshToken((value) => value + 1)}
                     className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] border border-[var(--color-app-border)] hover:bg-[var(--color-app-surface)] text-[var(--color-app-muted)]"
                 >
                     <RefreshCw className="w-3 h-3" />
                     Refresh
-                </button>
+                </Button>
             </div>
 
             {!sessionId || !diagnostics ? (

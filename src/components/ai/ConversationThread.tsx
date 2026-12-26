@@ -1,3 +1,4 @@
+import { Button } from '../ui/Button.js';
 /**
  * ConversationThread — the V2 agent conversation UI.
  *
@@ -618,7 +619,9 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
                     aria-label="Conversation pages"
                     className="flex flex-wrap items-center gap-2 text-[11px] text-app-muted"
                 >
-                    <button
+                    <Button
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         disabled={page.start === 0}
                         onClick={() => {
@@ -628,11 +631,13 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
                         className="rounded px-2 py-1 hover:bg-app-surface disabled:opacity-40"
                     >
                         Older messages
-                    </button>
+                    </Button>
                     <span>
                         {page.start + 1}–{page.end} of {messages.length}
                     </span>
-                    <button
+                    <Button
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         disabled={page.end === messages.length}
                         onClick={() => {
@@ -646,15 +651,17 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
                         className="rounded px-2 py-1 hover:bg-app-surface disabled:opacity-40"
                     >
                         Newer messages
-                    </button>
+                    </Button>
                     {pageAnchor && (
-                        <button
+                        <Button
+                            size="custom"
+                            variant="ghost"
                             type="button"
                             onClick={() => setPageAnchor(null)}
                             className="rounded px-2 py-1 text-app-accent hover:bg-app-surface"
                         >
                             Latest
-                        </button>
+                        </Button>
                     )}
                 </nav>
             )}

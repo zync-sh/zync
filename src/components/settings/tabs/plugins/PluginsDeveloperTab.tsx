@@ -21,6 +21,8 @@ import {
     type PluginInstallInspection,
     type PluginPermissionRequest,
 } from '../../../../features/plugins/types';
+import { Button } from '../../../ui/Button.js';
+import { IconButton } from '../../../ui/IconButton.js';
 import { Modal } from '../../../ui/Modal';
 import { Toggle } from '../../common/Toggle';
 
@@ -298,15 +300,20 @@ export function PluginPermissionReview({
                             </p>
                         )}
                     </div>
-                    <button
+                    <IconButton
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         onClick={() => void onCancel()}
                         disabled={isApproving}
                         className="rounded-md p-1.5 text-[var(--color-app-muted)] hover:bg-[var(--color-app-surface)] hover:text-[var(--color-app-text)] disabled:opacity-50"
-                        aria-label="Cancel plugin installation"
-                    >
-                        <X size={16} />
-                    </button>
+                        label="Cancel plugin installation"
+                        icon={
+                            <>
+                                <X size={16} />
+                            </>
+                        }
+                    />
                 </div>
 
                 <div className="flex-1 space-y-3 overflow-y-auto p-5">
@@ -430,15 +437,19 @@ export function PluginPermissionReview({
                 </div>
 
                 <div className="flex justify-end gap-2 border-t border-[var(--color-app-border)]/60 p-4">
-                    <button
+                    <Button
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         onClick={() => void onCancel()}
                         disabled={isApproving}
                         className="rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-app-muted)] hover:bg-[var(--color-app-surface)] hover:text-[var(--color-app-text)] disabled:opacity-50"
                     >
                         Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                        size="custom"
+                        variant="primary"
                         type="button"
                         onClick={() => void onApprove([...selectedOptional])}
                         disabled={isApproving}
@@ -451,7 +462,7 @@ export function PluginPermissionReview({
                             />
                         )}
                         {isUpdate ? 'Update and activate' : 'Install and activate'}
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

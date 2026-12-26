@@ -10,7 +10,9 @@ import { dismissTransferReceipt } from '../../features/files/application/transfe
 import { formatBytes } from '../../lib/utils';
 import { isActiveTransferStatus, isExpiringTransferReceipt } from '../../store/transferSlice';
 import { Connection, Transfer, useAppStore } from '../../store/useAppStore';
+import { Button } from '../ui/Button.js';
 import { ConfirmModal } from '../ui/ConfirmModal';
+import { IconButton } from '../ui/IconButton.js';
 import { ZPortal } from '../ui/ZPortal';
 import { TransferRecoveryDetails } from './TransferRecoveryDetails';
 import { isBenignTransferCancelError } from './transferCancellation';
@@ -168,14 +170,19 @@ export function TransferPanel({ onClose, indicatorRef }: TransferPanelProps) {
                     <span className="text-[11px] font-semibold text-app-text">
                         Transfers{totalItems > 0 ? ` (${totalItems})` : ''}
                     </span>
-                    <button
+                    <IconButton
+                        size="custom"
+                        variant="ghost"
                         onClick={onClose}
                         className="text-app-muted hover:text-app-text transition-colors"
-                        aria-label="Close"
                         type="button"
-                    >
-                        <X size={12} />
-                    </button>
+                        label="Close"
+                        icon={
+                            <>
+                                <X size={12} />
+                            </>
+                        }
+                    />
                 </div>
 
                 {/* Content */}
@@ -209,7 +216,9 @@ export function TransferPanel({ onClose, indicatorRef }: TransferPanelProps) {
                                                 </span>
                                             </div>
                                         </div>
-                                        <button
+                                        <Button
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={async () => {
                                                 if (
                                                     transfer.status === 'cancelling' ||
@@ -272,7 +281,7 @@ export function TransferPanel({ onClose, indicatorRef }: TransferPanelProps) {
                                             {transfer.status === 'cancelling'
                                                 ? 'Cancelling…'
                                                 : 'Cancel'}
-                                        </button>
+                                        </Button>
                                     </div>
 
                                     {transfer.status === 'transferring' &&
@@ -512,15 +521,20 @@ export function TransferPanel({ onClose, indicatorRef }: TransferPanelProps) {
                                                 )}
                                             </div>
                                         </div>
-                                        <button
+                                        <IconButton
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={() => void dismiss(transfer.id)}
                                             className="text-app-muted hover:text-app-text transition-colors ml-2 shrink-0"
-                                            aria-label="Remove"
                                             title="Clear from history (does not delete files)"
                                             type="button"
-                                        >
-                                            <X size={12} />
-                                        </button>
+                                            label="Remove"
+                                            icon={
+                                                <>
+                                                    <X size={12} />
+                                                </>
+                                            }
+                                        />
                                     </div>
                                 );
                             })}

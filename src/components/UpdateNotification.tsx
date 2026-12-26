@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { useAppStore } from '../store/useAppStore';
 import { Button } from './ui/Button';
+import { IconButton } from './ui/IconButton.js';
 import { ZPortal } from './ui/ZPortal';
 // Imports updated
 
@@ -168,13 +169,19 @@ export function UpdateNotification() {
                                 {status === 'ready' && 'Ready to Install'}
                                 {status === 'error' && 'Update Failed'}
                             </h4>
-                            <button
+                            <IconButton
+                                size="custom"
+                                variant="ghost"
                                 onClick={dismiss}
                                 className="text-app-muted hover:text-app-text transition-colors p-0.5 rounded-md hover:bg-app-surface"
-                            >
-                                <span className="sr-only">Dismiss</span>
-                                <X size={16} />
-                            </button>
+                                label="Dismiss update notification"
+                                icon={
+                                    <>
+                                        <span className="sr-only">Dismiss</span>
+                                        <X size={16} />
+                                    </>
+                                }
+                            />
                         </div>
 
                         <p className="text-xs text-app-muted mb-3 leading-relaxed">

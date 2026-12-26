@@ -25,6 +25,7 @@ import { HostConnectionNotice } from '../connections/HostConnectionNotice';
 import { AddTunnelModal } from '../modals/AddTunnelModal';
 import { ImportSSHCommandModal } from '../modals/ImportSSHCommandModal';
 import { Button } from '../ui/Button';
+import { InputControl } from '../ui/FieldControl.js';
 import { Modal } from '../ui/Modal';
 import { TopbarDropdown } from '../ui/TopbarDropdown';
 import type { TunnelConfig } from './TunnelCard';
@@ -623,7 +624,7 @@ export function TunnelManager({ connectionId }: { connectionId?: string }) {
                         {/* Custom port input */}
                         <div className="space-y-2">
                             <div className="flex gap-2">
-                                <input
+                                <InputControl
                                     type="number"
                                     value={customPort}
                                     onChange={(e) => {

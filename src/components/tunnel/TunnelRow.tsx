@@ -22,6 +22,9 @@ import {
     tunnelCopyAddress,
 } from '../../features/tunnels/presentation/tunnelDisplay';
 import { cn } from '../../lib/utils';
+import { Button } from '../ui/Button.js';
+import { InputControl } from '../ui/FieldControl.js';
+import { IconButton } from '../ui/IconButton.js';
 import { TopbarDropdown } from '../ui/TopbarDropdown';
 import type { TunnelConfig } from './TunnelCard';
 
@@ -152,7 +155,9 @@ function TunnelQuickActions({
 }) {
     return (
         <div className="flex shrink-0 items-center gap-0.5">
-            <button
+            <Button
+                size="custom"
+                variant="ghost"
                 type="button"
                 disabled={isStarting}
                 onClick={() => onToggle(tunnel)}
@@ -168,25 +173,37 @@ function TunnelQuickActions({
                 )}
             >
                 {isStarting ? 'Starting…' : isActive ? 'Stop' : 'Start'}
-            </button>
-            <button
+            </Button>
+            <IconButton
+                size="custom"
+                variant="ghost"
                 type="button"
                 onClick={() => onCopy(copyText)}
                 className="rounded-md p-1 text-app-muted hover:bg-app-surface hover:text-app-text"
                 title="Copy address"
-            >
-                <Copy size={13} />
-            </button>
+                label="Copy address"
+                icon={
+                    <>
+                        <Copy size={13} />
+                    </>
+                }
+            />
             {tunnel.type === 'local' ? (
-                <button
+                <IconButton
+                    size="custom"
+                    variant="ghost"
                     type="button"
                     onClick={() => onOpenBrowser(tunnel.localPort)}
                     disabled={!isActive}
                     className="rounded-md p-1 text-app-muted hover:bg-app-surface hover:text-app-text disabled:pointer-events-none disabled:opacity-30"
                     title={isActive ? 'Open in browser' : 'Start the forward to open'}
-                >
-                    <ExternalLink size={13} />
-                </button>
+                    label={isActive ? 'Open in browser' : 'Start the forward to open'}
+                    icon={
+                        <>
+                            <ExternalLink size={13} />
+                        </>
+                    }
+                />
             ) : (
                 <span className="inline-block w-6" />
             )}
@@ -607,7 +624,7 @@ export function TunnelSearchInput({
                 size={12}
                 className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-app-muted/40"
             />
-            <input
+            <InputControl
                 type="text"
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}

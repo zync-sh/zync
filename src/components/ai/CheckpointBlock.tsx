@@ -1,3 +1,4 @@
+import { Button } from '../ui/Button.js';
 /**
  * CheckpointBlock — rendered when the agent emits an `ask_user` tool call
  * or a safety-net approval prompt.
@@ -93,7 +94,9 @@ export function CheckpointBlock({
                 </div>
             ) : (
                 <div className="flex items-center gap-1.5 pl-5 flex-wrap">
-                    <button
+                    <Button
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         onClick={onContinue}
                         className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-app-success bg-emerald-500/8 border border-emerald-500/20 hover:bg-emerald-500/15 transition-colors"
@@ -103,9 +106,11 @@ export function CheckpointBlock({
                             fill="currentColor"
                         />
                         Allow
-                    </button>
+                    </Button>
                     {message.command && onAlwaysAllow && (
-                        <button
+                        <Button
+                            size="custom"
+                            variant="ghost"
                             type="button"
                             onClick={onAlwaysAllow}
                             title="Allow this exact command for the rest of this session without asking again"
@@ -113,9 +118,11 @@ export function CheckpointBlock({
                         >
                             <ShieldCheck size={8} />
                             Always Allow
-                        </button>
+                        </Button>
                     )}
-                    <button
+                    <Button
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         onClick={onStop}
                         className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-app-danger bg-red-500/8 border border-red-500/20 hover:bg-red-500/15 transition-colors"
@@ -125,7 +132,7 @@ export function CheckpointBlock({
                             fill="currentColor"
                         />
                         Stop
-                    </button>
+                    </Button>
                 </div>
             )}
         </div>

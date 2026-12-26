@@ -1,6 +1,8 @@
 import { MessageSquareOff } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { Button } from '../../components/ui/Button.js';
+import { TextareaControl } from '../../components/ui/FieldControl.js';
 import { sendFollowUp } from './client';
 
 /** Thread-keyed draft with stable retry identity; server authority determines each turn. */
@@ -49,7 +51,9 @@ export function FollowUpComposer({
         }
     };
     const endButton = onEndConversation && (
-        <button
+        <Button
+            size="custom"
+            variant="ghost"
             type="button"
             onClick={onEndConversation}
             disabled={disabled || sending}
@@ -60,7 +64,7 @@ export function FollowUpComposer({
                 aria-hidden="true"
             />
             End conversation
-        </button>
+        </Button>
     );
     if (!replyTo && !sending) {
         return (
@@ -86,7 +90,7 @@ export function FollowUpComposer({
             >
                 Your reply
             </label>
-            <textarea
+            <TextareaControl
                 id={`followup-${thread}`}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
@@ -120,13 +124,15 @@ export function FollowUpComposer({
             )}
             <div className="flex items-center justify-between gap-2">
                 {endButton}
-                <button
+                <Button
+                    size="custom"
+                    variant="primary"
                     type="submit"
                     disabled={disabled || sending || !draft.trim() || !replyTo}
                     className="h-9 shrink-0 rounded-lg bg-app-accent px-3 text-xs font-semibold text-control-on-primary transition-colors enabled:hover:bg-control-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 focus-visible:ring-offset-app-panel disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {sending ? 'Sending…' : 'Send reply'}
-                </button>
+                </Button>
             </div>
         </form>
     );

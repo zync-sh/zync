@@ -39,9 +39,12 @@ import { GoogleMarkIcon } from '../icons/providerIcons';
 import { AddConnectionModal } from '../modals/AddConnectionModal';
 import { AddTunnelModal } from '../modals/AddTunnelModal';
 import { BetaBadge } from '../share/PublicUrlsLabel';
+import { Button } from '../ui/Button.js';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
 import { CONTROL_INSET_FOCUS_CLASSES } from '../ui/controlStyles';
+import { InputControl } from '../ui/FieldControl.js';
+import { IconButton } from '../ui/IconButton.js';
 import { Tooltip } from '../ui/Tooltip';
 import { FEATURE_META, type FeatureId } from './featureMeta';
 import { useWorkspaceSidebar } from './navigation/WorkspaceSidebarContext';
@@ -677,7 +680,9 @@ export function Sidebar({ className }: { className?: string }) {
             <div className="space-y-2">
                 {/* Empty catalog only — hide once at least one host exists */}
                 {!hasAnyHosts && (
-                    <button
+                    <Button
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         onClick={() => openConnectionModal()}
                         className={cn(
@@ -691,7 +696,7 @@ export function Sidebar({ className }: { className?: string }) {
                             aria-hidden
                         />
                         New host
-                    </button>
+                    </Button>
                 )}
                 {/* Search only when there is something to search, or user is mid-query */}
                 {(hasAnyHosts || searchTerm.trim()) && (
@@ -701,7 +706,7 @@ export function Sidebar({ className }: { className?: string }) {
                             className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-app-muted/50"
                             aria-hidden="true"
                         />
-                        <input
+                        <InputControl
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
@@ -743,7 +748,9 @@ export function Sidebar({ className }: { className?: string }) {
                             ))}
                         </div>
                         <Tooltip content="Refresh provider host list">
-                            <button
+                            <IconButton
+                                size="custom"
+                                variant="ghost"
                                 type="button"
                                 onClick={() => {
                                     void refreshInventory();
@@ -753,13 +760,18 @@ export function Sidebar({ className }: { className?: string }) {
                                     CONTROL_INSET_FOCUS_CLASSES,
                                     'text-app-muted hover:bg-app-surface/60 hover:text-app-text',
                                 )}
-                                aria-label="Refresh provider host list"
-                            >
-                                <RefreshCw
-                                    size={13}
-                                    className={cn(inventoryStatus === 'loading' && 'animate-spin')}
-                                />
-                            </button>
+                                label="Refresh provider host list"
+                                icon={
+                                    <>
+                                        <RefreshCw
+                                            size={13}
+                                            className={cn(
+                                                inventoryStatus === 'loading' && 'animate-spin',
+                                            )}
+                                        />
+                                    </>
+                                }
+                            />
                         </Tooltip>
                     </div>
                 )}
@@ -839,7 +851,9 @@ export function Sidebar({ className }: { className?: string }) {
                                 {emptyListMessage.detail}
                             </p>
                             {!hasAnyHosts && (
-                                <button
+                                <Button
+                                    size="custom"
+                                    variant="ghost"
                                     type="button"
                                     onClick={() => openConnectionModal()}
                                     className={cn(
@@ -853,7 +867,7 @@ export function Sidebar({ className }: { className?: string }) {
                                         aria-hidden
                                     />
                                     New host
-                                </button>
+                                </Button>
                             )}
                         </div>
                     }

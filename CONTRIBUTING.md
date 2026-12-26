@@ -72,6 +72,13 @@ rights from its copyright holder; a pull request alone does not grant them.
 - **Backend**: Rust, async/await where appropriate.
 - **Naming**: Use descriptive names; prefer `snake_case` in Rust and `camelCase` in TypeScript.
 
+Use the shared controls in `src/components/ui` for ordinary actions and form
+fields. Give icon actions an accessible name and use semantic theme colors for
+focus, disabled and error states. Compact controls can retain their dimensions
+with `size="custom"`. `InputControl` and `TextareaControl` support layouts whose
+parents own the labels and validation. Preserve specialized interactions such
+as draggable tabs, menu navigation and editor input when choosing a control.
+
 ### Formatting and imports
 
 `npm install` installs the local pre-commit check without replacing existing hook

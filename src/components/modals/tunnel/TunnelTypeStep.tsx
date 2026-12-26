@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 
 import type { TunnelType } from '../../../features/tunnels/domain/tunnelTypes';
 import { cn } from '../../../lib/utils';
+import { Button } from '../../ui/Button.js';
 
 const TYPES: { id: TunnelType; label: string }[] = [
     { id: 'local', label: 'Local' },
@@ -97,7 +98,9 @@ export function TunnelTypeStep({ type, onTypeChange, onContinue, disabled }: Tun
             </div>
 
             <div className="mt-1 px-5 pb-5 pt-2">
-                <button
+                <Button
+                    size="custom"
+                    variant="primary"
                     type="button"
                     onClick={onContinue}
                     disabled={disabled}
@@ -105,7 +108,7 @@ export function TunnelTypeStep({ type, onTypeChange, onContinue, disabled }: Tun
                 >
                     Continue
                     <ArrowRight className="h-4 w-4" />
-                </button>
+                </Button>
             </div>
         </div>
     );

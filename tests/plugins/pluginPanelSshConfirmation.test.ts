@@ -715,7 +715,7 @@ assert.match(
     'marketplace uninstall delegates to the shared controller',
 );
 // Check each action in isolation so one protected button cannot mask the other.
-const marketplaceButtons = marketplaceSource.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+const marketplaceButtons = marketplaceSource.match(/<Button\b[\s\S]*?<\/Button>/g) ?? [];
 for (const action of ['Install', 'Update']) {
     const label = new RegExp(`\\b${action}\\b`);
     const matches = marketplaceButtons.filter((button) => label.test(button));

@@ -5,6 +5,7 @@ import {
     type SupportedCreateCredentialKind,
 } from '../../../../vault/credentialTypes';
 import { Button } from '../../../ui/Button';
+import { TextareaControl } from '../../../ui/FieldControl.js';
 import { Input } from '../../../ui/Input';
 import { Modal } from '../../../ui/Modal';
 import { CredentialFileButton } from './CredentialFileButton';
@@ -158,7 +159,7 @@ export function AddCredentialModal({
                                     disabled={isCreating || !isOpen}
                                 />
                             </div>
-                            <textarea
+                            <TextareaControl
                                 id="vault-add-private-key"
                                 value={secret}
                                 onChange={(event) => onSecretChange(event.target.value)}

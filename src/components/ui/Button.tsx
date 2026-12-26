@@ -6,7 +6,8 @@ import { CONTROL_BASE_CLASSES } from './controlStyles.js';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
-    size?: 'sm' | 'md' | 'lg' | 'icon';
+    /** Custom geometry lets compact chrome retain its existing dimensions. */
+    size?: 'sm' | 'md' | 'lg' | 'icon' | 'custom';
     isLoading?: boolean;
 }
 
@@ -18,6 +19,7 @@ const variants = {
 };
 
 const sizes = {
+    custom: '',
     sm: 'h-[var(--zync-control-height-sm)] px-3 text-xs',
     md: 'h-[var(--zync-control-height-md)] px-4 py-2',
     lg: 'h-[var(--zync-control-height-lg)] px-6 text-lg',

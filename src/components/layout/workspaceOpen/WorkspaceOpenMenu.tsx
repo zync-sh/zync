@@ -25,6 +25,7 @@ import { cn } from '../../../lib/utils';
 import { PluginIcon } from '../../icons/PluginIcon';
 import { ShellIcon } from '../../icons/ShellIcon';
 import { ContextMenu } from '../../ui/ContextMenu';
+import { IconButton } from '../../ui/IconButton.js';
 import { TopbarDropdown } from '../../ui/TopbarDropdown';
 import { FEATURE_META, formatFeatureShortcut } from '../featureMeta';
 import { splitOpenMenuItems } from '../tabDock';
@@ -297,14 +298,19 @@ export function WorkspaceOpenMenu({
             >
                 <div className="flex items-center gap-2 px-2.5 py-2 border-b border-app-border/60">
                     {view === 'shells' ? (
-                        <button
+                        <IconButton
+                            size="custom"
+                            variant="ghost"
                             type="button"
                             onClick={goBack}
                             className="h-5 w-5 inline-flex items-center justify-center rounded text-app-muted hover:bg-app-surface hover:text-app-text"
-                            aria-label="Back"
-                        >
-                            <ChevronLeft size={14} />
-                        </button>
+                            label="Back"
+                            icon={
+                                <>
+                                    <ChevronLeft size={14} />
+                                </>
+                            }
+                        />
                     ) : (
                         <Search
                             size={13}
@@ -358,7 +364,9 @@ export function WorkspaceOpenMenu({
                                     <div className="px-2.5 py-1 text-[10px] font-bold text-app-muted uppercase tracking-wider flex items-center gap-1.5">
                                         <span>{WORKSPACE_OPEN_GROUP_LABEL[section.group]}</span>
                                         {section.group === 'shells' && onRefetchShells && (
-                                            <button
+                                            <IconButton
+                                                size="custom"
+                                                variant="ghost"
                                                 type="button"
                                                 onClick={(event) => {
                                                     event.preventDefault();
@@ -373,13 +381,18 @@ export function WorkspaceOpenMenu({
                                                         : 'hover:bg-app-surface hover:text-app-text',
                                                 )}
                                                 title="Reload shells"
-                                                aria-label="Reload shells"
-                                            >
-                                                <RotateCw
-                                                    size={11}
-                                                    className={cn(shellsLoading && 'animate-spin')}
-                                                />
-                                            </button>
+                                                label="Reload shells"
+                                                icon={
+                                                    <>
+                                                        <RotateCw
+                                                            size={11}
+                                                            className={cn(
+                                                                shellsLoading && 'animate-spin',
+                                                            )}
+                                                        />
+                                                    </>
+                                                }
+                                            />
                                         )}
                                     </div>
                                     {section.items.map((item) => {

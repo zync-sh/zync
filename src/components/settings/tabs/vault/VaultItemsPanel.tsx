@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useShowHostAddressesInLists } from '../../../../features/connections/presentation/useConnectionDisplayLabels';
 import type { VaultItem } from '../../../../vault/ipc';
 import { Button } from '../../../ui/Button';
+import { InputControl } from '../../../ui/FieldControl.js';
 import { WINDOW_ROWS_ABOVE, WindowedRows } from '../../../ui/WindowedRows';
 import { type VaultItemActions, VaultItemRow } from './VaultItemRow';
 
@@ -118,7 +119,7 @@ export function VaultItemsPanel({
                             size={13}
                             className="absolute left-3 top-1/2 -translate-y-1/2 text-app-muted/50 pointer-events-none"
                         />
-                        <input
+                        <InputControl
                             aria-label="Search vault items"
                             type="text"
                             placeholder="Search items…"

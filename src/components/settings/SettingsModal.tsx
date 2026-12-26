@@ -22,6 +22,7 @@ import {
     CODEMIRROR_EDITOR_ID,
     formatEditorCapabilities,
 } from '../editor/providers';
+import { Button } from '../ui/Button.js';
 import { consumeDialogEscape } from '../ui/dialogEscape';
 import { IconButton } from '../ui/IconButton';
 import { PanelHeader } from '../ui/PanelHeader';
@@ -881,21 +882,25 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                     will be disconnected.
                                 </p>
                                 <div className="flex gap-3">
-                                    <button
+                                    <Button
+                                        size="custom"
+                                        variant="ghost"
                                         ref={restartCancelRef}
                                         type="button"
                                         onClick={() => setShowRestartConfirm(false)}
                                         className="flex-1 py-2 rounded-lg bg-[var(--color-app-surface)] text-[var(--color-app-text)] text-sm font-medium hover:bg-[var(--color-app-border)] transition-colors"
                                     >
                                         Cancel
-                                    </button>
-                                    <button
+                                    </Button>
+                                    <Button
+                                        size="custom"
+                                        variant="primary"
                                         type="button"
                                         onClick={handleConfirmRestart}
                                         className="flex-1 py-2 rounded-lg bg-[var(--color-app-accent)] text-control-on-primary text-sm font-medium enabled:hover:bg-control-primary-hover transition-colors shadow-lg shadow-[var(--color-app-accent)]/20"
                                     >
                                         Restart
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         </div>

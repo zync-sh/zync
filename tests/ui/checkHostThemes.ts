@@ -95,6 +95,39 @@ export async function checkHostThemes(page: Page, url: string) {
         assert.equal(hovered.text, colors.text, id);
         assert.equal(hovered.opacity, '1', id);
         assert.ok((colorContrast(hovered.text, hovered.fill) ?? 0) >= 4.5, id + ' on hover');
+        const compact = page.getByRole('button', { name: 'Compact action', exact: true });
+        const icon = page.getByRole('button', { name: 'Compact icon action', exact: true });
+        const rem = await page.evaluate(() =>
+            Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+        );
+        assert.equal((await compact.boundingBox())?.height, 1.75 * rem, id);
+        assert.equal((await icon.boundingBox())?.width, 1.25 * rem, id);
+        assert.equal((await icon.boundingBox())?.height, 1.25 * rem, id);
+        const oldCount = Number(await page.getByTestId('migration-count').innerText());
+        await icon.focus();
+        await icon.press('Enter');
+        await compact.click();
+        assert.equal(
+            Number(await page.getByTestId('migration-count').innerText()),
+            oldCount + 2,
+            id,
+        );
+        assert.ok(await page.getByRole('button', { name: 'Disabled icon action' }).isDisabled());
+        const field = page.getByRole('textbox', { name: 'Compact native input' });
+        const multiline = page.getByRole('textbox', { name: 'Compact native textarea' });
+        for (const control of [field, multiline]) {
+            const style = await control.evaluate((element) => {
+                const computed = getComputedStyle(element);
+                return { text: computed.color, fill: computed.backgroundColor };
+            });
+            assert.equal(style.text, colors.override, id);
+            assert.equal(style.fill, colors.overrideBackground, id);
+        }
+        await field.fill(id);
+        await multiline.fill(id + '\nsecond line');
+        assert.equal(await field.inputValue(), id);
+        assert.equal(await multiline.inputValue(), id + '\nsecond line');
+        assert.equal(await page.getByTestId('compact-fields').locator(':scope > *').count(), 2, id);
     }
     await choose('oxide');
     await page.locator('body[data-theme=oxide]').waitFor();

@@ -1,6 +1,7 @@
 import { AlertCircle, Settings } from 'lucide-react';
 
 import { useAppStore } from '../../store/useAppStore';
+import { Button } from '../ui/Button.js';
 import { friendlyAiError } from './aiSetupErrors';
 import type { ProviderValue } from './providerCatalog';
 
@@ -36,14 +37,16 @@ export function AiSetupErrorCard({ message, provider, className }: AiSetupErrorC
                 <p className="text-[11px] leading-relaxed text-app-warning">{text}</p>
             </div>
             {showSettingsCta && (
-                <button
+                <Button
+                    size="custom"
+                    variant="ghost"
                     type="button"
                     onClick={() => openSettings('ai')}
                     className="self-start ml-5 inline-flex items-center gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-app-warning hover:bg-amber-500/20 transition-colors"
                 >
                     <Settings size={11} />
                     Open Settings → AI
-                </button>
+                </Button>
             )}
         </div>
     );

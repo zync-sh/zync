@@ -16,6 +16,13 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Changed
 
+- **Shared controls across screens.** More actions, icon buttons and compact
+  fields now share theme-aware focus and disabled states. Compact controls
+  retain their dimensions, and additional icon actions have accessible names.
+  Marketplace updates now use the selected accent color. About update actions
+  and AI Send keep matching foreground and background colors on hover.
+  ([7d83edd8](https://github.com/zync-sh/zync/commit/7d83edd8),
+  [9f7eedca](https://github.com/zync-sh/zync/commit/9f7eedca))
 - **Theme contrast.** Primary buttons keep their labels readable when you
   hover, even with a custom accent. Focus rings, selected text and switch
   thumbs also adapt to the active theme. Disabled fields stay distinct
