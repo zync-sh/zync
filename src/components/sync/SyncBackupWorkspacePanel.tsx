@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { getSyncBackupPageStatusMessage } from '../../vault/syncPageCopy';
 import { useVaultStore } from '../../vault/useVaultStore';
+import { GoogleEncryptionSecurityControls } from '../settings/tabs/vault/googleEncryption/GoogleEncryptionSecurityControls';
 import { useVaultPanelActions } from '../settings/tabs/vault/hooks/useVaultPanelActions';
 import { RestoreConflictModal } from '../settings/tabs/vault/RestoreConflictModal';
 import { SyncCollectionSetupModal } from '../settings/tabs/vault/SyncCollectionSetupModal';
@@ -25,6 +26,7 @@ export default function SyncBackupWorkspacePanel() {
 
     const [isSyncCollectionSetupOpen, setIsSyncCollectionSetupOpen] = useState(false);
     const [isSyncCollectionUnlockOpen, setIsSyncCollectionUnlockOpen] = useState(false);
+    const [isCollectionSecurityBusy, setIsCollectionSecurityBusy] = useState(false);
     const isVaultUnlocked = status?.status === 'unlocked';
     const hasVaultConfigured = status?.status === 'locked' || status?.status === 'unlocked';
 
@@ -123,7 +125,7 @@ export default function SyncBackupWorkspacePanel() {
                     hostsSyncEnabled={panel.hostsSyncEnabled}
                     isUpdatingDomainPolicy={panel.isUpdatingDomainPolicy}
                     domainPolicies={panel.domainPolicies}
-                    isSettingUpCollection={panel.isSettingUpCollection}
+                    isSettingUpCollection={panel.isSettingUpCollection || isCollectionSecurityBusy}
                     isUnlockingCollection={panel.isUnlockingCollection}
                     isLockingCollection={panel.isLockingCollection}
                     isRegeneratingCollectionRecoveryKey={panel.isRegeneratingCollectionRecoveryKey}
@@ -156,6 +158,31 @@ export default function SyncBackupWorkspacePanel() {
                     onSyncSettings={() => void panel.handleSyncSettings()}
                     onRestoreSettings={() => void panel.handleRestoreSettings()}
                 />
+                <GoogleEncryptionSecurityControls
+                    collection={panel.googleCollection}
+                    connected={panel.googleSync?.connected === true}
+                    disabled={
+                        panel.isSyncing ||
+                        panel.isSettingUpCollection ||
+                        panel.isUnlockingCollection ||
+                        panel.isLockingCollection ||
+                        panel.isRegeneratingCollectionRecoveryKey ||
+                        panel.isSyncingVault ||
+                        panel.isRestoringVault ||
+                        panel.isSyncingHosts ||
+                        panel.isRestoringHosts ||
+                        panel.isConnectionsRestoreBusy ||
+                        panel.isSyncingTunnels ||
+                        panel.isRestoringTunnels ||
+                        panel.isSyncingSnippets ||
+                        panel.isRestoringSnippets ||
+                        panel.isSyncingSettings ||
+                        panel.isRestoringSettings ||
+                        panel.isUpdatingDomainPolicy
+                    }
+                    onChanged={panel.handleCollectionSecurityChanged}
+                    onPendingChange={setIsCollectionSecurityBusy}
+                />
             </div>
 
             <RecoveryKeyModal
@@ -181,6 +208,8 @@ export default function SyncBackupWorkspacePanel() {
                 isOpen={isSyncCollectionUnlockOpen}
                 isSubmitting={panel.isUnlockingCollection}
                 hasRecoveryKey={Boolean(panel.googleCollection?.hasRecoveryKey)}
+                rememberOnDevice={panel.googleCollection?.rememberOnDevice ?? false}
+                keyCacheTtlSecs={panel.googleCollection?.keyCacheTtlSecs}
                 onClose={() => setIsSyncCollectionUnlockOpen(false)}
                 onSubmit={panel.handleUnlockGoogleCollection}
             />

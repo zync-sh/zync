@@ -51,6 +51,7 @@ export interface SyncCollectionStatus {
     hasRecoveryKey: boolean;
     keyCached: boolean;
     keyCacheTtlSecs?: number;
+    rememberOnDevice?: boolean;
 }
 
 export interface SyncCollectionSetupResult {
@@ -68,6 +69,7 @@ export interface SyncCollectionDiscoverResult {
 }
 
 export interface SyncCollectionSetupArgs {
+    rememberOnDevice?: boolean;
     keyPolicyMode: SyncKeyPolicyMode;
     passphrase?: string | null;
     recoveryKey?: string | null;
@@ -76,8 +78,14 @@ export interface SyncCollectionSetupArgs {
 }
 
 export interface SyncCollectionUnlockArgs {
+    rememberOnDevice?: boolean;
     passphrase?: string;
     recoveryKey?: string;
+}
+
+export interface SyncCollectionChangePassphraseArgs {
+    currentPassphrase: string;
+    newPassphrase: string;
 }
 
 export interface SyncUploadCredentialArgs {
@@ -455,6 +463,18 @@ async function runStatusRefreshingMutation<T>(
 }
 
 export const syncIpc = {
+    /** Change the Google collection passphrase without replacing backup records or recovery keys. */
+    collectionChangePassphrase: async (
+        provider: SyncProvider,
+        args: SyncCollectionChangePassphraseArgs,
+    ): Promise<SyncCollectionStatus> => {
+        const result = await invokeCore<SyncCollectionStatus>('sync_collection_change_passphrase', {
+            provider,
+            args,
+        });
+        notifySyncStatusChanged(provider);
+        return result;
+    },
     /** Read the collection key and recovery setup status on this device. */
     collectionStatus: async (provider: SyncProvider): Promise<SyncCollectionStatus> =>
         invokeCore<SyncCollectionStatus>('sync_collection_status', { provider }),

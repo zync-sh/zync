@@ -16,6 +16,7 @@ import { parseSyncInvokeError } from '../../../../../vault/syncError';
 import {
     notifySyncStatusChanged,
     type SyncCollectionSetupArgs,
+    type SyncCollectionStatus,
     type SyncCollectionUnlockArgs,
     type SyncDomainPolicy,
     type SyncRestoreConflictItem,
@@ -401,6 +402,12 @@ export function useVaultPanelActions({
             console.warn('[Vault] Failed to load Google encryption status:', error);
         }
     }, [refreshSyncReadiness]);
+
+    /** Apply an authoritative security result before a best-effort provider refresh. */
+    const handleCollectionSecurityChanged = async (status: SyncCollectionStatus) => {
+        setGoogleCollection(status);
+        await loadGoogleCollection();
+    };
 
     /** Configure Google backup encryption and show any new recovery key. */
     const handleSetupGoogleCollection = async (args: SyncCollectionSetupArgs) => {
@@ -1196,6 +1203,7 @@ export function useVaultPanelActions({
         handleSetupGoogleCollection,
         handleUnlockGoogleCollection,
         handleLockGoogleCollection,
+        handleCollectionSecurityChanged,
         handleRegenerateGoogleCollectionRecoveryKey,
         handleGoogleConnect,
         handleGoogleDisconnect,
