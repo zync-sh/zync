@@ -53,6 +53,7 @@ function normalizeEmittedImports(directory) {
 }
 
 export const browserSuites = {
+    googleEncryption: 'tests/vault/googleEncryption.browser.test.ts',
     ui: 'tests/ui/consistency.browser.test.ts',
     lists: 'tests/ui/largeLists.browser.test.ts',
     hosts: 'tests/connections/hostSidebar.browser.test.ts',
