@@ -91,9 +91,9 @@ export function SyncProviderSetupSteps({
                                 className={cn(
                                     'relative z-10 flex h-8 w-8 items-center justify-center rounded-full border',
                                     isDone
-                                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                                        ? 'border-emerald-500/40 bg-emerald-500/15 text-app-success'
                                         : isActive
-                                          ? 'border-[var(--color-app-accent)]/40 bg-[var(--color-app-accent)]/15 text-[var(--color-app-accent)]'
+                                          ? 'border-[var(--color-app-accent)]/40 bg-[var(--color-app-accent)]/15 text-app-accent'
                                           : 'border-[var(--color-app-border)]/60 bg-[var(--color-app-surface)]/40 text-[var(--color-app-muted)]',
                                 )}
                             >

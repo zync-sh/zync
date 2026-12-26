@@ -867,7 +867,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                             className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 animate-in fade-in duration-200"
                         >
                             <div className="bg-[var(--color-app-bg)] rounded-xl border border-[var(--color-app-border)] shadow-2xl p-6 w-[320px] animate-in zoom-in-95 text-center">
-                                <div className="w-12 h-12 rounded-full bg-[var(--color-app-accent)]/10 text-[var(--color-app-accent)] flex items-center justify-center mx-auto mb-4">
+                                <div className="w-12 h-12 rounded-full bg-[var(--color-app-accent)]/10 text-app-accent flex items-center justify-center mx-auto mb-4">
                                     <RefreshCw size={24} />
                                 </div>
                                 <h3
@@ -892,7 +892,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                     <button
                                         type="button"
                                         onClick={handleConfirmRestart}
-                                        className="flex-1 py-2 rounded-lg bg-[var(--color-app-accent)] text-white text-sm font-medium hover:opacity-90 transition-opacity shadow-lg shadow-[var(--color-app-accent)]/20"
+                                        className="flex-1 py-2 rounded-lg bg-[var(--color-app-accent)] text-control-on-primary text-sm font-medium enabled:hover:bg-control-primary-hover transition-colors shadow-lg shadow-[var(--color-app-accent)]/20"
                                     >
                                         Restart
                                     </button>

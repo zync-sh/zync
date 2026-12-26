@@ -70,7 +70,7 @@ export function VaultSshCertificateEditor({ item, onUpdated }: VaultSshCertifica
             {error && (
                 <p
                     role="alert"
-                    className="text-xs text-red-400"
+                    className="text-xs text-app-danger"
                 >
                     {error}
                 </p>

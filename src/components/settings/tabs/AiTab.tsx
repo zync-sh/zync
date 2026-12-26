@@ -180,7 +180,7 @@ export function AiTab({
                                     href="https://ollama.com"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[var(--color-app-accent)] hover:underline"
+                                    className="text-app-accent hover:underline"
                                 >
                                     Install Ollama
                                 </a>
@@ -198,7 +198,7 @@ export function AiTab({
                                     API Key
                                 </label>
                                 {apiKeySaved && (
-                                    <span className="text-xs text-emerald-400 flex items-center gap-1 animate-in fade-in duration-150">
+                                    <span className="text-xs text-app-success flex items-center gap-1 animate-in fade-in duration-150">
                                         {' '}
                                         Saved{' '}
                                     </span>
@@ -250,7 +250,7 @@ export function AiTab({
                                             href="https://aistudio.google.com/app/apikey"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-[var(--color-app-accent)] hover:underline"
+                                            className="text-app-accent hover:underline"
                                         >
                                             Get Gemini API key
                                         </a>
@@ -263,7 +263,7 @@ export function AiTab({
                                             href="https://platform.openai.com/api-keys"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-[var(--color-app-accent)] hover:underline"
+                                            className="text-app-accent hover:underline"
                                         >
                                             Get OpenAI API key
                                         </a>
@@ -276,7 +276,7 @@ export function AiTab({
                                             href="https://console.anthropic.com/settings/keys"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-[var(--color-app-accent)] hover:underline"
+                                            className="text-app-accent hover:underline"
                                         >
                                             Get Claude API key
                                         </a>
@@ -289,7 +289,7 @@ export function AiTab({
                                             href="https://console.groq.com/keys"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-[var(--color-app-accent)] hover:underline"
+                                            className="text-app-accent hover:underline"
                                         >
                                             Get Groq API key
                                         </a>
@@ -302,7 +302,7 @@ export function AiTab({
                                             href="https://console.mistral.ai/api-keys/"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-[var(--color-app-accent)] hover:underline"
+                                            className="text-app-accent hover:underline"
                                         >
                                             Get Mistral API key
                                         </a>
@@ -313,7 +313,7 @@ export function AiTab({
                     )}
 
                     <div className="flex items-start gap-3 px-3 py-2.5 rounded-lg bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]/40">
-                        <Sparkles className="w-4 h-4 text-[var(--color-app-accent)] shrink-0 mt-0.5" />
+                        <Sparkles className="w-4 h-4 text-app-accent shrink-0 mt-0.5" />
                         <div>
                             <p className="text-xs font-medium text-[var(--color-app-text)]">
                                 Model selection
@@ -350,15 +350,15 @@ export function AiTab({
                             Safety levels
                         </p>
                         <p className="text-xs">
-                            <span className="text-emerald-400 font-medium">SAFE</span> - read-only
+                            <span className="text-app-success font-medium">SAFE</span> - read-only
                             (ls, cat, df) - Enter executes
                         </p>
                         <p className="text-xs">
-                            <span className="text-yellow-400 font-medium">MODERATE</span> -
+                            <span className="text-app-warning font-medium">MODERATE</span> -
                             modifying but reversible (mkdir, git) - Enter executes
                         </p>
                         <p className="text-xs">
-                            <span className="text-red-400 font-medium">DANGEROUS</span> -
+                            <span className="text-app-danger font-medium">DANGEROUS</span> -
                             destructive (rm -rf, dd) - must click Execute
                         </p>
                     </div>

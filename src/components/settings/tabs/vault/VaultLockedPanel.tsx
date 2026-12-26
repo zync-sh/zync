@@ -22,7 +22,7 @@ export function VaultLockedPanel({
                 {title}
             </h4>
             <div className="rounded-xl border border-dashed border-app-border/50 bg-app-surface/10 px-4 py-8 text-center">
-                <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
+                <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 text-app-warning">
                     <Lock size={18} />
                 </div>
                 <p className="text-sm text-app-muted">{message}</p>

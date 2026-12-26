@@ -63,7 +63,7 @@ export function UnlockModalShell<T extends string>({
                 className="space-y-4"
             >
                 <div className="flex justify-center mb-2">
-                    <div className="w-12 h-12 rounded-full bg-[var(--color-app-accent)]/10 text-[var(--color-app-accent)] flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-full bg-[var(--color-app-accent)]/10 text-app-accent flex items-center justify-center">
                         <Lock size={22} />
                     </div>
                 </div>
@@ -86,7 +86,7 @@ export function UnlockModalShell<T extends string>({
 
                 {error && (
                     <p
-                        className="text-xs text-red-400"
+                        className="text-xs text-app-danger"
                         role="alert"
                         aria-live="polite"
                         aria-atomic="true"

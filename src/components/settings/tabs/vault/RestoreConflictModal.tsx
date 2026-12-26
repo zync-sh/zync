@@ -93,19 +93,19 @@ export function RestoreConflictModal({
                         {hasConflicts ? (
                             <AlertTriangle
                                 size={14}
-                                className="text-amber-300 mt-0.5 shrink-0"
+                                className="text-app-warning mt-0.5 shrink-0"
                             />
                         ) : (
                             <CheckCircle2
                                 size={14}
-                                className="text-emerald-300 mt-0.5 shrink-0"
+                                className="text-app-success mt-0.5 shrink-0"
                             />
                         )}
                         <p
                             className={
                                 hasConflicts
-                                    ? 'text-xs text-amber-200/90 leading-relaxed'
-                                    : 'text-xs text-emerald-200/90 leading-relaxed'
+                                    ? 'text-xs text-app-warning leading-relaxed'
+                                    : 'text-xs text-app-success leading-relaxed'
                             }
                         >
                             {hasConflicts
@@ -176,7 +176,7 @@ export function RestoreConflictModal({
                                                 Remote rev {conflict.remoteRevision} (
                                                 {formatTimestamp(conflict.remoteUpdatedAt)})
                                                 {conflict.remoteDeleted && (
-                                                    <span className="ml-2 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-300">
+                                                    <span className="ml-2 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-app-danger">
                                                         Remote deleted
                                                     </span>
                                                 )}

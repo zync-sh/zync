@@ -11,7 +11,7 @@ export function TerminalTabIntro({ onOpenAppearance }: TerminalTabIntroProps) {
                 <button
                     type="button"
                     onClick={onOpenAppearance}
-                    className="font-semibold text-[var(--color-app-accent)] hover:underline"
+                    className="font-semibold text-app-accent hover:underline"
                 >
                     Open Appearance
                 </button>{' '}

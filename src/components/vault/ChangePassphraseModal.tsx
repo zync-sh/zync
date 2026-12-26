@@ -122,7 +122,7 @@ export function ChangePassphraseModal({
                 className="space-y-4"
             >
                 <div className="flex justify-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-app-accent)]/10 text-[var(--color-app-accent)]">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-app-accent)]/10 text-app-accent">
                         <KeyRound size={22} />
                     </div>
                 </div>
@@ -162,7 +162,7 @@ export function ChangePassphraseModal({
 
                 {localError && (
                     <p
-                        className="text-xs text-red-400"
+                        className="text-xs text-app-danger"
                         role="alert"
                     >
                         {localError}

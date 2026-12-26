@@ -66,7 +66,7 @@ export const VaultItemRow = memo(function VaultItemRow({
                         {getCredentialKindLabel(item.kind)}
                     </span>
                     {item.hasPassphraseField && (
-                        <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300">
+                        <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-app-warning">
                             Passphrase attached
                         </span>
                     )}
@@ -136,7 +136,7 @@ export const VaultItemRow = memo(function VaultItemRow({
                 <button
                     type="button"
                     onClick={() => actions.current.onDelete(item.id, item.label)}
-                    className="focus:opacity-100 focus-visible:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-400/40 p-1.5 rounded-md text-[var(--color-app-muted)] hover:text-red-400 hover:bg-red-400/10 transition-all"
+                    className="focus:opacity-100 focus-visible:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-400/40 p-1.5 rounded-md text-[var(--color-app-muted)] hover:text-app-danger hover:bg-red-400/10 transition-all"
                     title="Delete item"
                     aria-label={`Delete ${displayLabel}`}
                 >

@@ -31,17 +31,17 @@ function healthStyles(health: TerminalRendererHealth): { dot: string; text: stri
         case 'gpu-active':
             return {
                 dot: 'bg-emerald-400',
-                text: 'text-emerald-300',
+                text: 'text-app-success',
             };
         case 'dom-fallback':
             return {
                 dot: 'bg-amber-400',
-                text: 'text-amber-300',
+                text: 'text-app-warning',
             };
         case 'loading':
             return {
                 dot: 'bg-sky-400 animate-pulse',
-                text: 'text-sky-300',
+                text: 'text-app-info',
             };
         default:
             return {

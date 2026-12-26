@@ -91,7 +91,7 @@ export function SyncDomainRow({
                     <p
                         className={cn(
                             'mt-1.5 text-[11px]',
-                            hasError ? 'text-red-300/85' : 'text-[var(--color-app-muted)]/80',
+                            hasError ? 'text-app-danger' : 'text-[var(--color-app-muted)]/80',
                         )}
                     >
                         {domainStatusCopy(status)}

@@ -34,9 +34,9 @@ import { Modal } from '../ui/Modal';
 import { PublicUrlsLabel } from './PublicUrlsLabel';
 
 const CHIP_STYLE: Record<ShareChip, string> = {
-    online: 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300',
+    online: 'border-emerald-400/25 bg-emerald-400/10 text-app-success',
     offline: 'border-app-border/50 bg-app-surface text-app-muted',
-    stopped: 'border-amber-400/25 bg-amber-400/10 text-amber-300',
+    stopped: 'border-amber-400/25 bg-amber-400/10 text-app-warning',
 };
 
 const CHIP_LABEL: Record<ShareChip, string> = {
@@ -325,7 +325,7 @@ export function PublicUrlsPanel() {
                             </>
                         )}
                     </div>
-                    {error && <p className="mt-4 text-xs text-red-400">{error}</p>}
+                    {error && <p className="mt-4 text-xs text-app-danger">{error}</p>}
                 </div>
             </div>
         );
@@ -397,11 +397,11 @@ export function PublicUrlsPanel() {
                     </p>
                 </div>
                 {full && (
-                    <div className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                    <div className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-app-warning">
                         {quotaFullMessage(quotaUsed, quotaMax)}
                     </div>
                 )}
-                {error && !full && <p className="mt-3 text-xs text-red-400">{error}</p>}
+                {error && !full && <p className="mt-3 text-xs text-app-danger">{error}</p>}
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3">
@@ -481,7 +481,7 @@ export function PublicUrlsPanel() {
             >
                 <div className="space-y-4 px-1 pb-2">
                     {full && (
-                        <p className="text-xs text-amber-200">
+                        <p className="text-xs text-app-warning">
                             {quotaFullMessage(quotaUsed, quotaMax)}
                         </p>
                     )}
@@ -675,7 +675,7 @@ function ShareRow({
                 <Button
                     size="sm"
                     variant="ghost"
-                    className="gap-1.5 h-7 text-red-300"
+                    className="gap-1.5 h-7 text-app-danger"
                     disabled={busy}
                     onClick={onDelete}
                 >

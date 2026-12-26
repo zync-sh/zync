@@ -182,12 +182,12 @@ export function ConnectionsRestorePreviewModal({
                         {hasNothingToRestore || hasFailures || hasSkipped || needsVault ? (
                             <AlertTriangle
                                 size={14}
-                                className="mt-0.5 shrink-0 text-amber-300"
+                                className="mt-0.5 shrink-0 text-app-warning"
                             />
                         ) : (
                             <CheckCircle2
                                 size={14}
-                                className="mt-0.5 shrink-0 text-emerald-300"
+                                className="mt-0.5 shrink-0 text-app-success"
                             />
                         )}
                         <p className="text-xs leading-relaxed text-app-muted">

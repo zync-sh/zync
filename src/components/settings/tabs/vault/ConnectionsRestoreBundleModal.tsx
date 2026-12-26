@@ -3,7 +3,7 @@ import { Button } from '../../../ui/Button';
 import { Modal } from '../../../ui/Modal';
 
 const CHECKBOX_CLASS =
-    'mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--color-app-border)] bg-[var(--color-app-surface)] text-[var(--color-app-accent)] focus:ring-[var(--color-app-accent)]';
+    'mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--color-app-border)] bg-[var(--color-app-surface)] text-app-accent focus:ring-control-focus';
 
 interface ConnectionsRestoreBundleModalProps {
     isOpen: boolean;

@@ -139,7 +139,7 @@ export function RecoveryKeyModal({
                     <div className="font-mono text-sm text-[var(--color-app-text)] break-all leading-loose select-all">
                         {groups.map((group, i) => (
                             <span key={i}>
-                                <span className="text-[var(--color-app-accent)]">{group}</span>
+                                <span className="text-app-accent">{group}</span>
                                 {i < groups.length - 1 && (
                                     <span className="text-[var(--color-app-muted)]/40 mx-0.5">
                                         -
@@ -160,7 +160,7 @@ export function RecoveryKeyModal({
                         {copied ? (
                             <Check
                                 size={14}
-                                className="text-emerald-400"
+                                className="text-app-success"
                             />
                         ) : (
                             <Copy size={14} />

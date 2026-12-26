@@ -215,7 +215,7 @@ export function SyncCollectionSetupModal({
                 className="space-y-4"
             >
                 <div className="flex justify-center mb-2">
-                    <div className="w-12 h-12 rounded-full bg-[var(--color-app-accent)]/10 text-[var(--color-app-accent)] flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-full bg-[var(--color-app-accent)]/10 text-app-accent flex items-center justify-center">
                         <Shield size={22} />
                     </div>
                 </div>
@@ -285,7 +285,7 @@ export function SyncCollectionSetupModal({
 
                 {error && (
                     <p
-                        className="text-xs text-red-400"
+                        className="text-xs text-app-danger"
                         role="alert"
                     >
                         {error}

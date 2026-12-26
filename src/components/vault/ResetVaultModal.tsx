@@ -103,7 +103,7 @@ export function ResetVaultModal({ isOpen, onClose, onReset }: Props) {
         >
             <div className="space-y-4">
                 <div className="flex justify-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10 text-red-400">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10 text-app-danger">
                         <AlertTriangle size={22} />
                     </div>
                 </div>
@@ -136,7 +136,7 @@ export function ResetVaultModal({ isOpen, onClose, onReset }: Props) {
 
                 {(localError || error) && (
                     <p
-                        className="text-xs text-red-400"
+                        className="text-xs text-app-danger"
                         role="alert"
                     >
                         {localError || error}
@@ -156,7 +156,7 @@ export function ResetVaultModal({ isOpen, onClose, onReset }: Props) {
                     <Button
                         type="button"
                         variant="danger"
-                        className="flex-1 bg-red-500 hover:bg-red-600 border-0 text-white"
+                        className="flex-1 bg-action-danger hover:bg-action-danger-hover border-0 text-on-danger"
                         disabled={!canConfirm || isLoading}
                         isLoading={isLoading}
                         onClick={() => void handleReset()}

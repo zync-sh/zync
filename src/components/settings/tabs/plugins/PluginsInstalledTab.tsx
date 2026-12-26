@@ -37,23 +37,26 @@ interface PluginsInstalledTabProps {
 const RUNTIME_BADGES: Record<PluginRuntimeStatus, { label: string; className: string }> = {
     active: {
         label: 'Active',
-        className: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+        className: 'bg-emerald-500/10 text-app-success border-emerald-500/20',
     },
-    starting: { label: 'Starting', className: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
-    crashed: { label: 'Crashed', className: 'bg-amber-500/10 text-amber-500 border-amber-500/20' },
+    starting: { label: 'Starting', className: 'bg-blue-500/10 text-app-info border-blue-500/20' },
+    crashed: {
+        label: 'Crashed',
+        className: 'bg-amber-500/10 text-app-warning border-amber-500/20',
+    },
     quarantined: {
         label: 'Quarantined',
-        className: 'bg-red-500/10 text-red-500 border-red-500/20',
+        className: 'bg-red-500/10 text-app-danger border-red-500/20',
     },
     inactive: {
         label: 'Inactive',
         className:
             'bg-[var(--color-app-bg)] text-[var(--color-app-muted)] border-[var(--color-app-border)]',
     },
-    disabled: { label: 'Disabled', className: 'bg-red-500/10 text-red-500 border-red-500/20' },
+    disabled: { label: 'Disabled', className: 'bg-red-500/10 text-app-danger border-red-500/20' },
     'safe-mode': {
         label: 'Safe mode',
-        className: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+        className: 'bg-amber-500/10 text-app-warning border-amber-500/20',
     },
 };
 
@@ -136,7 +139,7 @@ export function PluginsInstalledTab({
             <div className="flex flex-col gap-3">
                 <div className="p-3 bg-[var(--color-app-surface)]/50 rounded-lg border border-[var(--color-app-border)]/50 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="p-1.5 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-[var(--color-app-accent)]">
+                        <div className="p-1.5 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-app-accent">
                             <Monitor size={16} />
                         </div>
                         <div>
@@ -150,7 +153,7 @@ export function PluginsInstalledTab({
                     </div>
                     <button
                         onClick={() => openBuiltinThemePicker(plugins)}
-                        className="px-3 py-1 bg-[var(--color-app-accent)] hover:bg-[var(--color-app-accent)]/80 text-white rounded text-[10px] font-medium transition-colors"
+                        className="px-3 py-1 bg-[var(--color-app-accent)] enabled:hover:bg-control-primary-hover text-control-on-primary rounded text-[10px] font-medium transition-colors"
                     >
                         Select Theme
                     </button>
@@ -158,7 +161,7 @@ export function PluginsInstalledTab({
 
                 <div className="p-3 bg-[var(--color-app-surface)]/50 rounded-lg border border-[var(--color-app-border)]/50 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="p-1.5 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-[var(--color-app-accent)]">
+                        <div className="p-1.5 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-app-accent">
                             <Package size={16} />
                         </div>
                         <div>
@@ -186,7 +189,7 @@ export function PluginsInstalledTab({
                             );
                             onClose();
                         }}
-                        className="px-3 py-1 bg-[var(--color-app-accent)] hover:bg-[var(--color-app-accent)]/80 text-white rounded text-[10px] font-medium transition-colors"
+                        className="px-3 py-1 bg-[var(--color-app-accent)] enabled:hover:bg-control-primary-hover text-control-on-primary rounded text-[10px] font-medium transition-colors"
                     >
                         Select Icon Set
                     </button>
@@ -240,7 +243,7 @@ export function PluginsInstalledTab({
                                     />
                                 )}
                                 <div className="flex items-start gap-2.5">
-                                    <div className="p-1.5 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-[var(--color-app-accent)] shrink-0 relative z-50">
+                                    <div className="p-1.5 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-app-accent shrink-0 relative z-50">
                                         <IconRenderer
                                             name={plugin.manifest.icon}
                                             path={plugin.path}
@@ -363,7 +366,7 @@ export function PluginsInstalledTab({
                                                         }}
                                                         disabled={isProcessing}
                                                         className={clsx(
-                                                            'w-full px-3 py-2 text-left text-xs text-blue-500 flex items-center gap-2 transition-colors',
+                                                            'w-full px-3 py-2 text-left text-xs text-app-info flex items-center gap-2 transition-colors',
                                                             isProcessing
                                                                 ? 'opacity-50 cursor-not-allowed'
                                                                 : 'hover:bg-[var(--color-app-bg)]',
@@ -414,7 +417,7 @@ export function PluginsInstalledTab({
                                                             }}
                                                             disabled={isProcessing}
                                                             className={clsx(
-                                                                'w-full px-3 py-2 text-left text-xs text-red-500 flex items-center gap-2 transition-colors',
+                                                                'w-full px-3 py-2 text-left text-xs text-app-danger flex items-center gap-2 transition-colors',
                                                                 isProcessing
                                                                     ? 'opacity-50 cursor-not-allowed'
                                                                     : 'hover:bg-red-500/10',
@@ -435,7 +438,7 @@ export function PluginsInstalledTab({
                                                             }}
                                                             disabled={isProcessing}
                                                             className={clsx(
-                                                                'w-full px-3 py-2 text-left text-xs text-red-500 flex items-center gap-2 transition-colors',
+                                                                'w-full px-3 py-2 text-left text-xs text-app-danger flex items-center gap-2 transition-colors',
                                                                 isProcessing
                                                                     ? 'opacity-50 cursor-not-allowed'
                                                                     : 'hover:bg-red-500/10',

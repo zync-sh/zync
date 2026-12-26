@@ -101,7 +101,7 @@ export function AppearanceInterfaceTypographySection({
                         >
                             Global Font Size
                         </label>
-                        <span className="text-sm text-[var(--color-app-accent)] font-mono">
+                        <span className="text-sm text-app-accent font-mono">
                             {draftGlobalFontSize}px
                         </span>
                     </div>

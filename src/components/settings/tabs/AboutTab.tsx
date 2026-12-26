@@ -85,7 +85,7 @@ export function AboutTab({
                         flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg text-sm font-medium transition-all cursor-pointer
                         ${
                             updateStatus === 'available' || updateStatus === 'ready'
-                                ? 'bg-[var(--color-app-accent)] text-white hover:opacity-90 shadow-md shadow-[var(--color-app-accent)]/25'
+                                ? 'bg-[var(--color-app-accent)] text-control-on-primary enabled:hover:bg-control-primary-hover shadow-md shadow-[var(--color-app-accent)]/25'
                                 : 'bg-[var(--color-app-bg)] text-[var(--color-app-text)] border border-[var(--color-app-border)] hover:border-[var(--color-app-accent)]/50'
                         }
                         disabled:opacity-60 disabled:cursor-not-allowed
@@ -135,18 +135,18 @@ export function AboutTab({
                 )}
 
                 {updateStatus === 'available' && updateInfo?.version && (
-                    <p className="text-center text-xs text-[var(--color-app-accent)] font-medium mt-2">
+                    <p className="text-center text-xs text-app-accent font-medium mt-2">
                         v{updateInfo.version} available
                     </p>
                 )}
                 {updateStatus === 'ready' && updateInfo?.version && (
-                    <p className="text-center text-xs text-emerald-400 font-medium mt-2">
+                    <p className="text-center text-xs text-app-success font-medium mt-2">
                         v{updateInfo.version} ready to install
                     </p>
                 )}
                 <button
                     onClick={onOpenReleaseNotes}
-                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 text-xs text-[var(--color-app-muted)] hover:text-[var(--color-app-accent)] transition-colors rounded-md hover:bg-[var(--color-app-surface)]/50 cursor-pointer"
+                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 text-xs text-[var(--color-app-muted)] hover:text-app-accent transition-colors rounded-md hover:bg-[var(--color-app-surface)]/50 cursor-pointer"
                 >
                     <Gift size={12} />
                     <span>What&apos;s New in v{appVersion}?</span>
@@ -167,7 +167,7 @@ export function AboutTab({
                                 const updater = await getMockUpdater();
                                 void updater?.simulateAutoUpdateFlow('2.25.0', 2500);
                             }}
-                            className="inline-flex items-center gap-1 text-[11px] text-[var(--color-app-muted)] hover:text-[var(--color-app-accent)] transition-colors cursor-pointer py-1 px-2 rounded hover:bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]/30"
+                            className="inline-flex items-center gap-1 text-[11px] text-[var(--color-app-muted)] hover:text-app-accent transition-colors cursor-pointer py-1 px-2 rounded hover:bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]/30"
                             title="Simulate Scenario 1: silent auto-download in background -> ready notification + status bar button"
                         >
                             <Wrench size={11} />
@@ -179,7 +179,7 @@ export function AboutTab({
                                 const updater = await getMockUpdater();
                                 updater?.simulateManualUpdateFlow('2.25.0');
                             }}
-                            className="inline-flex items-center gap-1 text-[11px] text-[var(--color-app-muted)] hover:text-[var(--color-app-accent)] transition-colors cursor-pointer py-1 px-2 rounded hover:bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]/30"
+                            className="inline-flex items-center gap-1 text-[11px] text-[var(--color-app-muted)] hover:text-app-accent transition-colors cursor-pointer py-1 px-2 rounded hover:bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]/30"
                             title="Simulate Scenario 2: update available notification with Download button + status bar Download button"
                         >
                             <Download size={11} />
@@ -241,7 +241,7 @@ export function AboutTab({
                                 <Star
                                     size={8}
                                     fill="currentColor"
-                                    className="text-amber-400 shrink-0"
+                                    className="text-app-warning shrink-0"
                                 />
                                 {stars > 1000 ? `${(stars / 1000).toFixed(1)}k` : stars}
                             </span>
@@ -294,7 +294,7 @@ export function AboutTab({
                                 e.preventDefault();
                                 openExternal(c.html_url);
                             }}
-                            className="relative block rounded-full ring-2 ring-transparent hover:ring-[var(--color-app-accent)]/50 transition-all hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[var(--color-app-accent)]/50"
+                            className="relative block rounded-full ring-2 ring-transparent hover:ring-[var(--color-app-accent)]/50 transition-all hover:scale-110 focus:outline-none focus:ring-2 focus:ring-control-focus/50"
                             title={c.login}
                         >
                             <img

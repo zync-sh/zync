@@ -92,7 +92,7 @@ export function VaultCredentialDetailModal({
                             Revision {item.revision}
                         </span>
                         {summary.hasPassphrase && (
-                            <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-300">
+                            <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] text-app-warning">
                                 Passphrase attached
                             </span>
                         )}

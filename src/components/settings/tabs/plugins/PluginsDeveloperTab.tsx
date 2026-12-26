@@ -55,7 +55,7 @@ export function PluginsDeveloperTab({
         <div className="space-y-4">
             <div className="rounded-xl border border-[var(--color-app-border)]/60 bg-[var(--color-app-surface)]/35 p-4">
                 <div className="flex items-start gap-3">
-                    <div className="rounded-lg border border-[var(--color-app-border)] bg-[var(--color-app-bg)] p-2 text-[var(--color-app-accent)] shrink-0">
+                    <div className="rounded-lg border border-[var(--color-app-border)] bg-[var(--color-app-bg)] p-2 text-app-accent shrink-0">
                         <Sparkles size={16} />
                     </div>
                     <div className="min-w-0">
@@ -110,7 +110,7 @@ export function PluginsDeveloperTab({
                             type="button"
                         >
                             <div className="mb-3 flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2 text-[var(--color-app-accent)]">
+                                <div className="flex items-center gap-2 text-app-accent">
                                     {isInstallingThis ? (
                                         <RefreshCw
                                             size={16}
@@ -180,7 +180,7 @@ function PermissionRow({
     const definition = getPluginPermissionDefinition(permission.id);
     return (
         <div className="flex items-start gap-3 rounded-lg border border-[var(--color-app-border)]/50 bg-[var(--color-app-bg)]/55 p-3">
-            <div className="mt-0.5 rounded-md bg-[var(--color-app-surface)] p-1.5 text-[var(--color-app-accent)]">
+            <div className="mt-0.5 rounded-md bg-[var(--color-app-surface)] p-1.5 text-app-accent">
                 {permission.required ? <LockKeyhole size={14} /> : <Check size={14} />}
             </div>
             <div className="min-w-0 flex-1">
@@ -192,7 +192,7 @@ function PermissionRow({
                         {permission.required ? 'Required' : 'Optional'}
                     </span>
                     {(change === 'added' || change === 'changed') && (
-                        <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-amber-400">
+                        <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-app-warning">
                             {change === 'added' ? 'New access' : 'Access changed'}
                         </span>
                     )}
@@ -268,7 +268,7 @@ export function PluginPermissionReview({
         >
             <div className="flex max-h-[min(720px,90vh)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[var(--color-app-border)] bg-[var(--color-app-bg)] shadow-2xl">
                 <div className="flex items-start gap-3 border-b border-[var(--color-app-border)]/60 p-5">
-                    <div className="rounded-lg bg-[var(--color-app-accent)]/10 p-2 text-[var(--color-app-accent)]">
+                    <div className="rounded-lg bg-[var(--color-app-accent)]/10 p-2 text-app-accent">
                         <ShieldCheck size={19} />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -310,7 +310,7 @@ export function PluginPermissionReview({
                 </div>
 
                 <div className="flex-1 space-y-3 overflow-y-auto p-5">
-                    <div className="flex gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-[11px] leading-4 text-amber-200">
+                    <div className="flex gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-[11px] leading-4 text-app-warning">
                         <AlertTriangle
                             size={15}
                             className="mt-0.5 shrink-0"
@@ -338,7 +338,7 @@ export function PluginPermissionReview({
                                 {permissionDiff.unchanged.length} unchanged
                             </p>
                             {permissionDiff.added.some((entry) => entry.after?.required) && (
-                                <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-4 text-amber-400">
+                                <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-4 text-app-warning">
                                     <AlertTriangle
                                         size={13}
                                         className="mt-0.5 shrink-0"
@@ -349,7 +349,7 @@ export function PluginPermissionReview({
                             )}
                             {permissionDiff.added.length === 0 &&
                                 permissionDiff.changed.length === 0 && (
-                                    <p className="mt-2 text-[11px] text-emerald-500">
+                                    <p className="mt-2 text-[11px] text-app-success">
                                         This update does not add or change access.
                                     </p>
                                 )}
@@ -398,7 +398,7 @@ export function PluginPermissionReview({
                     )}
                     {permissionDiff && permissionDiff.removed.length > 0 && (
                         <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
-                            <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-500">
+                            <p className="text-[10px] font-semibold uppercase tracking-wide text-app-success">
                                 Removed access
                             </p>
                             <div className="mt-2 space-y-1.5">
@@ -409,7 +409,7 @@ export function PluginPermissionReview({
                                     >
                                         <Minus
                                             size={12}
-                                            className="shrink-0 text-emerald-500"
+                                            className="shrink-0 text-app-success"
                                         />
                                         <span>
                                             {getPluginPermissionDefinition(entry.id)?.title ??
@@ -442,7 +442,7 @@ export function PluginPermissionReview({
                         type="button"
                         onClick={() => void onApprove([...selectedOptional])}
                         disabled={isApproving}
-                        className="flex items-center gap-2 rounded-lg bg-[var(--color-app-accent)] px-3 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                        className="flex items-center gap-2 rounded-lg bg-[var(--color-app-accent)] px-3 py-2 text-xs font-semibold text-control-on-primary enabled:hover:bg-control-primary-hover disabled:opacity-60"
                     >
                         {isApproving && (
                             <RefreshCw

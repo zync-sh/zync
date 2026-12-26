@@ -148,7 +148,7 @@ export function TerminalTypographySection({
                             >
                                 Font Size
                             </label>
-                            <span className="text-sm text-[var(--color-app-accent)] font-mono">
+                            <span className="text-sm text-app-accent font-mono">
                                 {settings.terminal.fontSize}px
                             </span>
                         </div>
@@ -185,7 +185,7 @@ export function TerminalTypographySection({
                             >
                                 Internal Padding
                             </label>
-                            <span className="text-sm text-[var(--color-app-accent)] font-mono">
+                            <span className="text-sm text-app-accent font-mono">
                                 {settings.terminal.padding ?? 12}px
                             </span>
                         </div>
@@ -216,7 +216,7 @@ export function TerminalTypographySection({
                             >
                                 Line Height
                             </label>
-                            <span className="text-sm text-[var(--color-app-accent)] font-mono">
+                            <span className="text-sm text-app-accent font-mono">
                                 {(settings.terminal.lineHeight ?? 1.2).toFixed(2)}
                             </span>
                         </div>

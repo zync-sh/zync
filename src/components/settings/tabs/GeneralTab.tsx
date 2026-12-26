@@ -94,7 +94,7 @@ export function GeneralTab({
                 <div className="p-4 rounded-lg bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]">
                     <div className="flex items-center justify-between">
                         <div className="flex items-start gap-3">
-                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-[var(--color-app-accent)]">
+                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-app-accent">
                                 <Eye size={20} />
                             </div>
                             <div>
@@ -129,7 +129,7 @@ export function GeneralTab({
                 <div className="p-4 rounded-lg bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]">
                     <div className="flex items-center justify-between">
                         <div className="flex items-start gap-3">
-                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-[var(--color-app-accent)]">
+                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-app-accent">
                                 <Eye size={20} />
                             </div>
                             <div>
@@ -168,7 +168,7 @@ export function GeneralTab({
                 <div className="p-4 rounded-lg bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]">
                     <div className="flex items-center justify-between">
                         <div className="flex items-start gap-3">
-                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-[var(--color-app-accent)]">
+                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-app-accent">
                                 <RefreshCw size={20} />
                             </div>
                             <div>
@@ -237,7 +237,7 @@ export function GeneralTab({
                 <div className="space-y-4">
                     <div className="p-4 rounded-lg bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]">
                         <div className="flex items-start gap-3">
-                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-[var(--color-app-accent)]">
+                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-app-accent">
                                 <Folder size={20} />
                             </div>
                             <div className="flex-1 min-w-0">
@@ -305,7 +305,7 @@ export function GeneralTab({
                 <div className="space-y-4">
                     <div className="p-4 rounded-lg bg-[var(--color-app-surface)]/50 border border-[var(--color-app-border)]">
                         <div className="flex items-start gap-3">
-                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-[var(--color-app-accent)]">
+                            <div className="p-2 bg-[var(--color-app-bg)] rounded-md border border-[var(--color-app-border)] text-app-accent">
                                 <FileText size={20} />
                             </div>
                             <div className="flex-1 min-w-0">

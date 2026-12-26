@@ -42,7 +42,7 @@ export function AppearanceAccentSection({
                             Accent Color
                         </label>
                         {!settings.accentColor && (
-                            <span className="text-[10px] bg-[var(--color-app-accent)]/10 text-[var(--color-app-accent)] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-tighter border border-[var(--color-app-accent)]/20">
+                            <span className="text-[10px] bg-[var(--color-app-accent)]/10 text-app-accent px-1.5 py-0.5 rounded-full font-bold uppercase tracking-tighter border border-[var(--color-app-accent)]/20">
                                 Theme Default
                             </span>
                         )}

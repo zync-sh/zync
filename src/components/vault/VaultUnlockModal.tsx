@@ -174,7 +174,7 @@ export function VaultUnlockModal({ isOpen, onClose }: Props) {
             >
                 <div className="space-y-4">
                     <div className="flex justify-center">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-500/10 text-orange-400">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-500/10 text-app-warning">
                             <Shield size={22} />
                         </div>
                     </div>
@@ -183,7 +183,7 @@ export function VaultUnlockModal({ isOpen, onClose }: Props) {
                     </p>
                     {localError && (
                         <p
-                            className="text-xs text-red-400 text-center"
+                            className="text-xs text-app-danger text-center"
                             role="alert"
                         >
                             {localError}
@@ -276,7 +276,7 @@ export function VaultUnlockModal({ isOpen, onClose }: Props) {
                         <div className="pt-1 text-center">
                             <button
                                 type="button"
-                                className="text-[11px] text-[var(--color-app-muted)] hover:text-red-400 underline-offset-2 hover:underline transition-colors"
+                                className="text-[11px] text-[var(--color-app-muted)] hover:text-app-danger underline-offset-2 hover:underline transition-colors"
                                 onClick={() => setShowResetVault(true)}
                             >
                                 Don&apos;t have your recovery key? Reset Vault…

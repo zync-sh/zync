@@ -143,7 +143,7 @@ export function PluginDetailsDialog({
         >
             <div className="flex max-h-[min(760px,92vh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--color-app-border)] bg-[var(--color-app-bg)] shadow-2xl">
                 <div className="flex items-start gap-3 border-b border-[var(--color-app-border)]/60 p-5">
-                    <div className="rounded-lg bg-[var(--color-app-accent)]/10 p-2 text-[var(--color-app-accent)]">
+                    <div className="rounded-lg bg-[var(--color-app-accent)]/10 p-2 text-app-accent">
                         <IconResolver
                             name={plugin.manifest.icon}
                             path={plugin.path}
@@ -184,7 +184,7 @@ export function PluginDetailsDialog({
                         </div>
                     )}
                     {error && (
-                        <div className="rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-xs text-red-300">
+                        <div className="rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-xs text-app-danger">
                             {error}
                         </div>
                     )}
@@ -276,7 +276,7 @@ export function PluginDetailsDialog({
                                             type="button"
                                             onClick={() => void savePermissions()}
                                             disabled={!selectionChanged || isProcessing}
-                                            className="rounded-md bg-[var(--color-app-accent)] px-2.5 py-1.5 text-[10px] font-semibold text-white disabled:opacity-40"
+                                            className="rounded-md bg-[var(--color-app-accent)] px-2.5 py-1.5 text-[10px] font-semibold text-control-on-primary disabled:opacity-40"
                                         >
                                             {isProcessing ? 'Applying…' : 'Apply changes'}
                                         </button>
@@ -369,7 +369,7 @@ export function PluginDetailsDialog({
                                     <div className="flex min-w-0 items-start gap-3">
                                         <History
                                             size={16}
-                                            className="mt-0.5 shrink-0 text-[var(--color-app-accent)]"
+                                            className="mt-0.5 shrink-0 text-app-accent"
                                         />
                                         <div>
                                             <h4 className="text-xs font-semibold text-[var(--color-app-text)]">
@@ -405,7 +405,7 @@ export function PluginDetailsDialog({
                                 <div className="flex min-w-0 items-start gap-3">
                                     <Database
                                         size={16}
-                                        className="mt-0.5 shrink-0 text-[var(--color-app-accent)]"
+                                        className="mt-0.5 shrink-0 text-app-accent"
                                     />
                                     <div>
                                         <h4 className="text-xs font-semibold text-[var(--color-app-text)]">
@@ -422,7 +422,7 @@ export function PluginDetailsDialog({
                                         type="button"
                                         onClick={() => void clearData()}
                                         disabled={isProcessing || details.storage.keyCount === 0}
-                                        className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-medium text-red-400 hover:bg-red-500/10 disabled:opacity-40"
+                                        className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-medium text-app-danger hover:bg-red-500/10 disabled:opacity-40"
                                     >
                                         <Trash2 size={12} />
                                         Clear data

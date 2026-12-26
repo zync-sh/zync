@@ -72,7 +72,7 @@ const PluginImage = ({
     }
 
     return (
-        <div className="w-full h-full flex items-center justify-center bg-[var(--color-app-bg)] text-[var(--color-app-accent)]">
+        <div className="w-full h-full flex items-center justify-center bg-[var(--color-app-bg)] text-app-accent">
             {path && localIcon?.trim() ? (
                 <IconResolver
                     name={localIcon}
@@ -245,10 +245,10 @@ export function Marketplace({
                                             className={clsx(
                                                 'mt-0.5 text-[9px]',
                                                 revoked
-                                                    ? 'text-red-500'
+                                                    ? 'text-app-danger'
                                                     : plugin.registryVerified
-                                                      ? 'text-emerald-500'
-                                                      : 'text-amber-500',
+                                                      ? 'text-app-success'
+                                                      : 'text-app-warning',
                                             )}
                                         >
                                             {revoked
@@ -282,7 +282,7 @@ export function Marketplace({
                                                         }
                                                         className={clsx(
                                                             'px-2 py-1 rounded text-[10px] font-medium flex items-center gap-1.5 transition-colors',
-                                                            'bg-blue-500 text-white hover:opacity-90',
+                                                            'bg-blue-700 text-white hover:opacity-90',
                                                             (processing ||
                                                                 !plugin.registryVerified ||
                                                                 revoked) &&
@@ -304,7 +304,7 @@ export function Marketplace({
                                                     disabled={processing}
                                                     className={clsx(
                                                         'px-2 py-1 rounded text-[10px] font-medium flex items-center gap-1.5 transition-colors',
-                                                        'bg-[var(--color-app-surface)] hover:bg-red-500/10 hover:text-red-500 text-[var(--color-app-muted)]',
+                                                        'bg-[var(--color-app-surface)] hover:bg-red-500/10 hover:text-app-danger text-[var(--color-app-muted)]',
                                                         processing &&
                                                             'opacity-50 cursor-not-allowed',
                                                     )}
@@ -333,7 +333,7 @@ export function Marketplace({
                                             }
                                             className={clsx(
                                                 'px-2.5 py-1.5 rounded text-[10px] font-medium flex items-center gap-1.5 transition-colors',
-                                                'bg-[var(--color-app-accent)] text-white hover:opacity-90',
+                                                'bg-[var(--color-app-accent)] text-control-on-primary enabled:hover:bg-control-primary-hover',
                                                 (processing ||
                                                     !plugin.registryVerified ||
                                                     revoked) &&

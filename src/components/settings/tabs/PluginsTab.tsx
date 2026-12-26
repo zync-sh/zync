@@ -81,7 +81,7 @@ export function PluginsTab({
                             className={clsx(
                                 'flex-1 py-1.5 text-xs font-medium rounded-md transition-all',
                                 pluginTab === tab.key
-                                    ? 'bg-[var(--color-app-accent)] text-white shadow-sm'
+                                    ? 'bg-[var(--color-app-accent)] text-control-on-primary shadow-sm'
                                     : 'text-[var(--color-app-muted)] hover:text-[var(--color-app-text)] hover:bg-[var(--color-app-surface)]',
                             )}
                             type="button"
@@ -95,7 +95,7 @@ export function PluginsTab({
             {needsRestart && (
                 <div className="mx-0 p-2.5 rounded-lg bg-[var(--color-app-accent)]/10 border border-[var(--color-app-accent)]/20 flex items-center justify-between animate-in slide-in-from-top-2">
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[var(--color-app-accent)]/20 flex items-center justify-center text-[var(--color-app-accent)]">
+                        <div className="w-8 h-8 rounded-full bg-[var(--color-app-accent)]/20 flex items-center justify-center text-app-accent">
                             <RefreshCw
                                 size={14}
                                 className="animate-spin-slow"
@@ -113,7 +113,7 @@ export function PluginsTab({
                     <button
                         type="button"
                         onClick={onRestartNow}
-                        className="px-3 py-1.5 rounded-md bg-[var(--color-app-accent)] text-white text-[10px] font-medium hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm"
+                        className="px-3 py-1.5 rounded-md bg-[var(--color-app-accent)] text-control-on-primary text-[10px] font-medium enabled:hover:bg-control-primary-hover transition-all flex items-center gap-1.5 shadow-sm"
                     >
                         <Play size={10} />
                         Restart Now
