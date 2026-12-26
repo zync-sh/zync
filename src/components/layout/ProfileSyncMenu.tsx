@@ -402,7 +402,7 @@ export function ProfileSyncMenu({ compact = false }: { compact?: boolean }) {
                                 }
                             }}
                             disabled={isGoogleSyncDisconnecting}
-                            className="w-full text-left px-3 py-2 text-xs font-medium text-red-300 hover:text-red-200 hover:bg-red-500/10 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-60"
+                            className="w-full text-left px-3 py-2 text-xs font-medium text-app-danger hover:bg-red-500/10 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-60"
                         >
                             {isGoogleSyncDisconnecting ? (
                                 <RefreshCw
@@ -460,7 +460,7 @@ export function ProfileSyncMenu({ compact = false }: { compact?: boolean }) {
                                 }
                             }}
                             disabled={shareBusy}
-                            className="w-full text-left px-3 py-2 text-xs font-medium text-red-300 hover:text-red-200 hover:bg-red-500/10 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-60"
+                            className="w-full text-left px-3 py-2 text-xs font-medium text-app-danger hover:bg-red-500/10 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-60"
                         >
                             <LogOut size={13} />
                             <span>Sign out of Zync</span>

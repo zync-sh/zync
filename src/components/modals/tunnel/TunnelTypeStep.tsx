@@ -55,7 +55,9 @@ export function TunnelTypeStep({ type, onTypeChange, onContinue, disabled }: Tun
                                 className={cn(
                                     'relative z-10 py-1.5 text-[13px] font-medium transition-colors',
                                     disabled && 'cursor-not-allowed opacity-50',
-                                    active ? 'text-white' : 'text-app-muted hover:text-app-text',
+                                    active
+                                        ? 'text-control-on-primary'
+                                        : 'text-app-muted hover:text-app-text',
                                 )}
                             >
                                 {t.label}
@@ -99,7 +101,7 @@ export function TunnelTypeStep({ type, onTypeChange, onContinue, disabled }: Tun
                     type="button"
                     onClick={onContinue}
                     disabled={disabled}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-app-accent px-5 py-2.5 text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-app-accent px-5 py-2.5 text-[13px] font-medium text-control-on-primary transition-colors enabled:hover:bg-control-primary-hover disabled:opacity-50"
                 >
                     Continue
                     <ArrowRight className="h-4 w-4" />

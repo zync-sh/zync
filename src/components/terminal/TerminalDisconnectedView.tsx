@@ -254,7 +254,7 @@ export const TerminalDisconnectedView = memo(function TerminalDisconnectedView({
             </p>
 
             {!isConnecting && errorDetail ? (
-                <pre className="mt-2.5 max-h-24 overflow-auto rounded-lg border border-app-danger/25 bg-app-danger/5 px-3 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-app-danger/90 sm:mt-3 sm:max-h-28 [@media(max-height:560px)]:max-h-16">
+                <pre className="mt-2.5 max-h-24 overflow-auto rounded-lg border border-app-danger/25 bg-app-danger/5 px-3 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-app-danger sm:mt-3 sm:max-h-28 [@media(max-height:560px)]:max-h-16">
                     {errorDetail}
                 </pre>
             ) : null}

@@ -183,10 +183,10 @@ export function ExportConnectionsModal({
                         />
                     </div>
                     <div className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-2">
-                        <p className="text-[11px] font-medium text-amber-300">
+                        <p className="text-[11px] font-medium text-app-warning">
                             Exports never include vault contents.
                         </p>
-                        <label className="mt-1.5 flex items-center gap-2 text-[11px] text-amber-200">
+                        <label className="mt-1.5 flex items-center gap-2 text-[11px] text-app-warning">
                             <input
                                 type="checkbox"
                                 checked={includeSecrets}

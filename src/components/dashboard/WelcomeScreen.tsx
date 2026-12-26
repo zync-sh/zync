@@ -89,7 +89,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
             <button
                 type="button"
                 onClick={onAdd}
-                className="px-4 py-2 bg-app-accent text-white rounded-xl text-xs font-medium hover:brightness-110 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/50"
+                className="px-4 py-2 bg-app-accent text-control-on-primary rounded-xl text-xs font-medium enabled:hover:bg-control-primary-hover transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/50"
             >
                 Add Connection
             </button>
@@ -444,7 +444,7 @@ export function WelcomeScreen() {
                                 >
                                     <Plus
                                         size={14}
-                                        className="text-green-500 shrink-0"
+                                        className="text-app-success shrink-0"
                                     />
                                     <span className="text-xs font-medium text-app-text/80">
                                         New
@@ -612,7 +612,7 @@ export function WelcomeScreen() {
                                                 <span className="font-mono normal-case tracking-normal text-app-muted/40">
                                                     {favorites.length}
                                                     {favConnectedCount > 0 && (
-                                                        <span className="text-green-500/70">
+                                                        <span className="text-app-success">
                                                             {' '}
                                                             · {favConnectedCount} live
                                                         </span>
@@ -658,7 +658,7 @@ export function WelcomeScreen() {
                                                 <span className="font-mono normal-case tracking-normal text-app-muted/40">
                                                     {recents.length}
                                                     {recentConnectedCount > 0 && (
-                                                        <span className="text-green-500/70">
+                                                        <span className="text-app-success">
                                                             {' '}
                                                             · {recentConnectedCount} live
                                                         </span>

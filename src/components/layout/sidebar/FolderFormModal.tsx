@@ -160,7 +160,7 @@ export function FolderFormModal({
                         <Button
                             onClick={handleSubmit}
                             disabled={!name.trim()}
-                            className="w-full h-9 bg-app-accent hover:bg-app-accent/90 text-white shadow-lg shadow-app-accent/20"
+                            className="w-full h-9 shadow-lg shadow-app-accent/20"
                         >
                             {isEditMode ? 'Save Changes' : 'Create Folder'}
                         </Button>

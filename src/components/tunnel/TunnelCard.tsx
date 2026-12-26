@@ -219,6 +219,7 @@ function StatusToggle({
     );
 }
 
+/** Summarize tunnel properties and configuration warnings. */
 function TunnelMetaBadges({ tunnel }: { tunnel: TunnelConfig }) {
     const isDynamic = isDynamicTunnel(tunnel.type);
 
@@ -227,7 +228,7 @@ function TunnelMetaBadges({ tunnel }: { tunnel: TunnelConfig }) {
             <>
                 <TypeMetaBadge type={tunnel.type} />
                 <span
-                    className="rounded-full border border-red-400/20 bg-red-400/10 px-2 py-0.5 text-[9px] font-semibold text-red-400"
+                    className="rounded-full border border-red-400/20 bg-red-400/10 px-2 py-0.5 text-[9px] font-semibold text-app-danger"
                     title={tunnel.error}
                 >
                     Error

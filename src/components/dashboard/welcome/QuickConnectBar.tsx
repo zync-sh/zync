@@ -336,7 +336,7 @@ export function QuickConnectBar({
                     )}
                 >
                     <span
-                        className="pl-4 pr-2 font-mono text-base text-app-accent/80 select-none shrink-0"
+                        className="pl-4 pr-2 font-mono text-base text-app-accent select-none shrink-0"
                         aria-hidden="true"
                     >
                         $
@@ -424,7 +424,7 @@ export function QuickConnectBar({
                             type="submit"
                             disabled={!input.trim()}
                             aria-label="Connect"
-                            className="flex items-center gap-1.5 bg-app-accent text-white px-3.5 py-2 rounded-xl text-xs font-medium hover:brightness-110 disabled:opacity-35 disabled:cursor-not-allowed transition-all ml-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/50"
+                            className="flex items-center gap-1.5 bg-app-accent text-control-on-primary px-3.5 py-2 rounded-xl text-xs font-medium enabled:hover:bg-control-primary-hover disabled:opacity-35 disabled:cursor-not-allowed transition-all ml-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/50"
                         >
                             <span>Connect</span>
                             <CornerDownLeft
@@ -446,7 +446,7 @@ export function QuickConnectBar({
                             className="flex items-center gap-1.5 mt-1.5 ml-4"
                             aria-live="polite"
                         >
-                            <span className="text-[10px] font-mono text-app-accent/60">
+                            <span className="text-[10px] font-mono text-app-accent">
                                 {parsedPreview!.username}
                             </span>
                             <span className="text-[10px] text-app-muted/20">·</span>
@@ -470,7 +470,7 @@ export function QuickConnectBar({
                             initial={{ opacity: 0, y: -4 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0 }}
-                            className="text-[11px] text-red-400/80 mt-1.5 ml-2 font-mono"
+                            className="text-[11px] text-app-danger mt-1.5 ml-2 font-mono"
                         >
                             {error}
                         </motion.p>

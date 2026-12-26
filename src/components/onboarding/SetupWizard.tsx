@@ -210,8 +210,8 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
                                     exit={{ opacity: 0, x: -20 }}
                                     className="space-y-6 text-center pt-4"
                                 >
-                                    <div className="w-24 h-24 mx-auto bg-gradient-to-tr from-app-accent to-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-app-accent/20 rotate-3">
-                                        <Sparkles className="text-white w-12 h-12" />
+                                    <div className="w-24 h-24 mx-auto bg-app-accent rounded-2xl flex items-center justify-center shadow-lg shadow-app-accent/20 rotate-3">
+                                        <Sparkles className="text-control-on-primary w-12 h-12" />
                                     </div>
 
                                     <div className="space-y-2">
@@ -305,7 +305,7 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
                                                     className={cn(
                                                         'p-2 rounded-lg',
                                                         currentTheme === t.id
-                                                            ? 'bg-app-accent text-white'
+                                                            ? 'bg-app-accent text-control-on-primary'
                                                             : 'bg-app-bg border border-app-border',
                                                     )}
                                                 >
@@ -367,7 +367,7 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
                                             )}
                                         >
                                             <div className="flex items-start gap-3">
-                                                <div className="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
+                                                <div className="p-2 bg-blue-500/10 text-app-info rounded-lg">
                                                     <Terminal size={18} />
                                                 </div>
                                                 <div className="flex-1">
@@ -397,7 +397,7 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
                                         {/* CLI Tool */}
                                         <div className="p-4 rounded-xl border border-app-border bg-app-surface/30">
                                             <div className="flex items-start gap-3">
-                                                <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
+                                                <div className="p-2 bg-emerald-500/10 text-app-success rounded-lg">
                                                     <Shield size={18} />
                                                 </div>
                                                 <div className="flex-1">
@@ -562,7 +562,7 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
                                     animate={{ opacity: 1, scale: 1 }}
                                     className="text-center space-y-8 pt-8"
                                 >
-                                    <div className="w-20 h-20 mx-auto bg-green-500/10 text-green-500 rounded-full flex items-center justify-center border border-green-500/20">
+                                    <div className="w-20 h-20 mx-auto bg-green-500/10 text-app-success rounded-full flex items-center justify-center border border-green-500/20">
                                         <CheckCircle2 size={40} />
                                     </div>
 
@@ -577,7 +577,7 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
 
                                     <button
                                         onClick={handleFinish}
-                                        className="w-full py-3 bg-app-accent text-white font-bold rounded-xl shadow-lg shadow-app-accent/20 hover:brightness-110 active:scale-95 transition-all text-sm"
+                                        className="w-full py-3 bg-app-accent text-control-on-primary font-bold rounded-xl shadow-lg shadow-app-accent/20 enabled:hover:bg-control-primary-hover active:scale-95 transition-all text-sm"
                                     >
                                         Launch Zync
                                     </button>

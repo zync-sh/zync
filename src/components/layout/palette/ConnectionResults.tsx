@@ -141,7 +141,7 @@ const ConnectionOption = memo(function ConnectionOption({
                 <span className="truncate text-[10px] text-app-muted/70">{secondary}</span>
             </div>
             {conn.status === 'connected' && (
-                <span className="ml-auto text-[10px] bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded animate-pulse">
+                <span className="ml-auto text-[10px] bg-green-500/20 text-app-success px-1.5 py-0.5 rounded animate-pulse">
                     Connected
                 </span>
             )}

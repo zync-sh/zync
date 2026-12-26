@@ -175,7 +175,7 @@ export function SshAgentPanel({
                     <AlertCircle
                         size={12}
                         aria-hidden="true"
-                        className="shrink-0 text-amber-400"
+                        className="shrink-0 text-app-warning"
                     />
                     <span className="min-w-0 flex-1">
                         {issue?.message ?? 'No keys are available from this agent.'}

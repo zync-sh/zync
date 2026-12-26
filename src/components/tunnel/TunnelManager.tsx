@@ -367,7 +367,7 @@ export function TunnelManager({ connectionId }: { connectionId?: string }) {
                                         setEditingTunnel(null);
                                         setIsAddModalOpen(true);
                                     }}
-                                    className="h-7 px-2.5 bg-app-accent text-white hover:bg-app-accent/90 text-[10px] font-bold whitespace-nowrap rounded-r-none border-r border-white/20"
+                                    className="h-7 px-2.5 text-[10px] font-bold whitespace-nowrap rounded-r-none border-r border-white/20"
                                 >
                                     <Plus
                                         size={12}
@@ -377,7 +377,7 @@ export function TunnelManager({ connectionId }: { connectionId?: string }) {
                                 </Button>
                                 <Button
                                     onClick={() => setShowPresetDropdown(!showPresetDropdown)}
-                                    className="h-7 px-1.5 bg-app-accent text-white hover:bg-app-accent/90 rounded-l-none"
+                                    className="h-7 px-1.5 rounded-l-none"
                                     title="Quick Tunnels"
                                 >
                                     <ChevronDown size={12} />
@@ -542,7 +542,7 @@ export function TunnelManager({ connectionId }: { connectionId?: string }) {
                                                                         groupTunnels,
                                                                     )
                                                                 }
-                                                                className="h-6 gap-1 px-2 text-[10px] text-app-muted hover:bg-red-400/10 hover:text-red-400"
+                                                                className="h-6 gap-1 px-2 text-[10px] text-app-muted hover:bg-red-400/10 hover:text-app-danger"
                                                                 title="Stop All"
                                                             >
                                                                 <Square
@@ -561,7 +561,7 @@ export function TunnelManager({ connectionId }: { connectionId?: string }) {
                                                                     groupTunnels,
                                                                 )
                                                             }
-                                                            className="h-6 gap-1 px-2 text-[10px] text-app-muted hover:bg-green-400/10 hover:text-green-400"
+                                                            className="h-6 gap-1 px-2 text-[10px] text-app-muted hover:bg-green-400/10 hover:text-app-success"
                                                             title="Start All"
                                                         >
                                                             <Play
@@ -656,7 +656,7 @@ export function TunnelManager({ connectionId }: { connectionId?: string }) {
                                         parseInt(customPort) <= 0 ||
                                         parseInt(customPort) > 65535
                                     }
-                                    className="px-3 text-xs bg-app-accent hover:bg-app-accent/90 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="px-3 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     Use
                                 </Button>

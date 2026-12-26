@@ -369,9 +369,9 @@ function ImportSourceBar({
                     className={cn(
                         'text-[11px]',
                         diagnostics.severity === 'error'
-                            ? 'text-red-400'
+                            ? 'text-app-danger'
                             : diagnostics.severity === 'success'
-                              ? 'text-emerald-300'
+                              ? 'text-app-success'
                               : 'text-app-muted',
                     )}
                 >
@@ -790,7 +790,7 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                             onApplyConflictDecision={applyConflictDecision}
                         />
                         {selectedKeyAttentionCount > 0 && (
-                            <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-[11px] text-amber-200">
+                            <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-[11px] text-app-warning">
                                 <KeyRound
                                     size={13}
                                     className="shrink-0"
@@ -870,7 +870,7 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                             <p>Scanning SSH config...</p>
                         </div>
                     ) : error ? (
-                        <div className="flex flex-col items-center justify-center h-full text-red-500 gap-3 p-4 text-center">
+                        <div className="flex flex-col items-center justify-center h-full text-app-danger gap-3 p-4 text-center">
                             <AlertCircle className="w-8 h-8" />
                             <p>{error}</p>
                             <Button
@@ -945,7 +945,7 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                                             className={cn(
                                                 'w-4.5 h-4.5 rounded border flex items-center justify-center transition-colors shrink-0',
                                                 isSelected
-                                                    ? 'bg-app-accent border-app-accent text-white'
+                                                    ? 'bg-app-accent border-app-accent text-control-on-primary'
                                                     : 'bg-app-bg border-app-border text-transparent group-hover:border-app-muted',
                                             )}
                                         >
@@ -968,8 +968,8 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                                             <span
                                                 className={cn(
                                                     hasConflict
-                                                        ? 'text-amber-300'
-                                                        : 'text-emerald-300',
+                                                        ? 'text-app-warning'
+                                                        : 'text-app-success',
                                                 )}
                                             >
                                                 {statusLabel}
@@ -995,14 +995,14 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                                                 </div>
                                             )}
                                             {keyStatus === 'passphraseRequired' && (
-                                                <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-amber-300">
+                                                <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-app-warning">
                                                     <KeyRound size={10} /> Encrypted key needs a
                                                     passphrase
                                                 </div>
                                             )}
                                             {(keyStatus === 'invalidKey' ||
                                                 keyStatus === 'unavailable') && (
-                                                <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-amber-300">
+                                                <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-app-warning">
                                                     <AlertCircle size={10} /> Key file needs
                                                     attention
                                                 </div>
@@ -1010,7 +1010,7 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                                             {certificateWarning && (
                                                 <p
                                                     role="status"
-                                                    className="mt-1 whitespace-normal text-[11px] text-amber-300"
+                                                    className="mt-1 whitespace-normal text-[11px] text-app-warning"
                                                 >
                                                     {certificateWarning}
                                                 </p>

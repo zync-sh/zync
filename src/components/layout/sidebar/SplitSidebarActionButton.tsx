@@ -53,9 +53,9 @@ export function SplitSidebarActionButton({
     const badgeClassName = cn(
         'ml-2 shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold tabular-nums leading-none',
         attention === 'setup' && 'bg-app-accent/15 text-app-accent',
-        attention === 'secure' && 'bg-amber-500/15 text-amber-900 dark:text-amber-200',
-        attention === 'locked' && 'bg-amber-500/12 text-amber-900 dark:text-amber-200',
-        attention === 'ready' && 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
+        attention === 'secure' && 'bg-amber-500/15 text-app-warning',
+        attention === 'locked' && 'bg-amber-500/12 text-app-warning',
+        attention === 'ready' && 'bg-emerald-500/15 text-app-success',
         attention === 'none' && 'bg-app-muted/15 text-app-muted',
     );
 
@@ -79,8 +79,7 @@ export function SplitSidebarActionButton({
                             attention === 'setup' && 'text-app-accent opacity-90',
                             attention === 'secure' && 'text-[var(--color-app-warning)] opacity-90',
                             attention === 'locked' && 'text-[var(--color-app-warning)] opacity-85',
-                            attention === 'ready' &&
-                                'text-emerald-600 dark:text-emerald-400 opacity-90',
+                            attention === 'ready' && 'text-app-success opacity-90',
                         )}
                     >
                         {icon}

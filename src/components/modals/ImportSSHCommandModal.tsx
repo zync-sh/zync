@@ -212,9 +212,9 @@ export function ImportSSHCommandModal({
                                 <>
                                     <AlertCircle
                                         size={14}
-                                        className="text-red-400"
+                                        className="text-app-danger"
                                     />
-                                    <span className="text-red-400">Parse Error</span>
+                                    <span className="text-app-danger">Parse Error</span>
                                 </>
                             )}
                         </h4>
@@ -254,7 +254,7 @@ export function ImportSSHCommandModal({
                                 ))}
                             </div>
                         ) : (
-                            <div className="p-3 rounded bg-red-500/5 border border-red-500/10 text-xs text-red-400">
+                            <div className="p-3 rounded bg-red-500/5 border border-red-500/10 text-xs text-app-danger">
                                 <ul className="list-disc list-inside space-y-1">
                                     {parseResult.errors.map((err, i) => (
                                         <li key={i}>{err}</li>
@@ -275,7 +275,6 @@ export function ImportSSHCommandModal({
                     <Button
                         onClick={handleImport}
                         disabled={!parseResult?.success || !selectedConnectionId || isImporting}
-                        className="bg-app-accent hover:bg-app-accent/90"
                     >
                         {isImporting ? 'Importing...' : 'Import Tunnels'}
                     </Button>

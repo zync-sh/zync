@@ -163,7 +163,7 @@ export function NetworkInterfaceControl({
             {error && (
                 <p
                     role="alert"
-                    className="text-xs text-red-400"
+                    className="text-xs text-app-danger"
                 >
                     {error}
                 </p>

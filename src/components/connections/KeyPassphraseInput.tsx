@@ -50,7 +50,7 @@ export function KeyPassphraseInput({
                     </button>
                 }
             />
-            {capsLock && <p className="px-1 text-[10px] text-amber-400">Caps Lock is on</p>}
+            {capsLock && <p className="px-1 text-[10px] text-app-warning">Caps Lock is on</p>}
         </div>
     );
 }

@@ -83,7 +83,7 @@ export function KeyPassphraseRetentionOptions({
                             className={cn(
                                 'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all',
                                 isSelected
-                                    ? 'bg-app-accent text-white shadow-sm'
+                                    ? 'bg-app-accent text-control-on-primary shadow-sm'
                                     : 'text-app-muted hover:text-app-text',
                                 disabled && 'cursor-not-allowed opacity-50 hover:text-app-muted',
                             )}
