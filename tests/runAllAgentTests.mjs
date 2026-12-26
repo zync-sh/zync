@@ -124,6 +124,7 @@ export const tests = [
     'tests/themeDocument.test.mjs',
     'tests/appearance/themeSelection.test.ts',
     'tests/appearance/bootTheme.test.ts',
+    'tests/appearance/semanticColors.test.ts',
     'tests/themeReviewFixes.test.mjs',
     'tests/themeFiles.test.mjs',
     'tests/themeKeyReference.test.mjs',

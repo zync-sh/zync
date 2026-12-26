@@ -7,7 +7,6 @@ import {
     Suspense,
     useCallback,
     useEffect,
-    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -15,9 +14,8 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 
 import { usePlugins } from '../../context/PluginContext';
-import { syncBootTheme } from '../../features/appearance/presentation/bootTheme';
-import { useCustomThemeStyle } from '../../features/appearance/presentation/useCustomThemeStyle';
 import { useElementColorStyle } from '../../features/appearance/presentation/useElementColorStyle';
+import { useHostTheme } from '../../features/appearance/presentation/useHostTheme';
 import {
     GLOBAL_SNIPPETS_CONNECTION_ID,
     LOCAL_TERMINAL_CONNECTION_ID,
@@ -319,7 +317,7 @@ function ConfirmCloseModal({
                         variant="danger"
                         onClick={onConfirm}
                         disabled={isShuttingDown}
-                        className="min-w-[100px] bg-red-500 text-white hover:bg-red-600 border-none transition-colors"
+                        className="min-w-[100px] bg-action-danger text-on-danger hover:bg-action-danger-hover border-none transition-colors"
                     >
                         {isShuttingDown ? (
                             <div className="flex items-center gap-2">
@@ -1841,81 +1839,21 @@ export function MainLayout({ children }: { children: ReactNode }) {
         setSurveyContext(null);
     }, []);
 
-    // Theme Application Effect
-    const theme = useAppStore((state) => state.settings.theme);
-    const accentColor = useAppStore((state) => state.settings.accentColor);
-    const customTheme = useAppStore((state) => state.settings.customTheme);
-    useCustomThemeStyle(theme, customTheme);
+    const appearance = useAppStore(
+        useShallow(({ settings }) => ({
+            theme: settings.theme,
+            accentColor: settings.accentColor,
+            customTheme: settings.customTheme,
+            globalFontFamily: settings.globalFontFamily,
+            globalFontSize: settings.globalFontSize,
+        })),
+    );
     const elementColors = useAppStore((state) => state.settings.elementColors);
     useElementColorStyle(elementColors, refreshAllCachedTerminalThemes);
-    const globalFontFamily = useAppStore((state) => state.settings.globalFontFamily);
-    const globalFontSize = useAppStore((state) => state.settings.globalFontSize);
+    useHostTheme(appearance, isLoadingSettings, refreshAllCachedTerminalThemes);
     const terminalTransparencyEnabled = useAppStore(
         (state) => state.settings.enableVibrancy && (state.settings.windowOpacity ?? 1) < 1,
     );
-
-    useLayoutEffect(() => {
-        if (isLoadingSettings) {
-            return;
-        }
-
-        if (accentColor) {
-            document.body.style.setProperty('--color-app-accent', accentColor);
-            document.documentElement.style.setProperty('--color-app-accent', accentColor);
-        } else {
-            document.body.style.removeProperty('--color-app-accent');
-            document.documentElement.style.removeProperty('--color-app-accent');
-        }
-
-        if (globalFontFamily?.trim()) {
-            const normalizedFont = globalFontFamily.trim();
-            document.documentElement.style.setProperty('--font-sans', normalizedFont);
-            document.body.style.setProperty('--font-sans', normalizedFont);
-        } else {
-            document.documentElement.style.removeProperty('--font-sans');
-            document.body.style.removeProperty('--font-sans');
-        }
-
-        if (Number.isFinite(globalFontSize) && globalFontSize >= 10 && globalFontSize <= 24) {
-            document.documentElement.style.fontSize = `${globalFontSize}px`;
-        } else {
-            document.documentElement.style.removeProperty('font-size');
-        }
-
-        const system =
-            theme === 'system' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-        let frame = 0;
-
-        /** Resolve the app and splash together, including live OS appearance changes. */
-        const applyTheme = () => {
-            const resolved = system ? (system.matches ? 'dark' : 'light') : theme;
-            const previous = document.body.dataset.theme;
-            if (previous) {
-                document.body.classList.remove(previous);
-            }
-            document.body.classList.add(resolved);
-            document.body.dataset.theme = resolved;
-            syncBootTheme(window, theme, resolved, accentColor ?? null, customTheme);
-            refreshAllCachedTerminalThemes();
-            window.cancelAnimationFrame(frame);
-            frame = window.requestAnimationFrame(refreshAllCachedTerminalThemes);
-        };
-
-        applyTheme();
-        system?.addEventListener('change', applyTheme);
-        return () => {
-            system?.removeEventListener('change', applyTheme);
-            window.cancelAnimationFrame(frame);
-        };
-    }, [theme, customTheme, accentColor, globalFontFamily, globalFontSize, isLoadingSettings]);
-
-    useEffect(() => {
-        const refreshAfterRegistry = () => {
-            refreshAllCachedTerminalThemes();
-        };
-        window.addEventListener('zync:theme-registry-ready', refreshAfterRegistry);
-        return () => window.removeEventListener('zync:theme-registry-ready', refreshAfterRegistry);
-    }, []);
 
     const hideBootSplash = useCallback(() => {
         try {
@@ -1983,7 +1921,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
     return (
         <div
             className={cn(
-                'relative flex flex-col h-screen text-app-text font-sans selection:bg-app-accent/30 overflow-hidden transition-all duration-300',
+                'relative flex flex-col h-screen text-app-text font-sans overflow-hidden transition-all duration-300',
                 !isMaximized &&
                     'rounded-xl border border-app-border/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),inset_0_0_0_1px_rgba(0,0,0,0.35)]',
                 terminalTransparencyEnabled ? 'bg-transparent' : 'bg-app-bg',

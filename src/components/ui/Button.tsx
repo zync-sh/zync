@@ -11,10 +11,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants = {
-    primary: 'bg-app-accent hover:opacity-90 text-control-on-primary',
+    primary: 'bg-app-accent hover:bg-control-primary-hover text-control-on-primary',
     secondary: 'bg-app-surface hover:bg-app-border/50 text-app-text border border-app-border',
     ghost: 'hover:bg-app-surface text-app-muted hover:text-app-text',
-    danger: 'bg-control-danger/10 hover:bg-control-danger/20 text-control-danger border border-control-danger/50 focus-visible:ring-control-danger',
+    danger: 'bg-app-danger/10 hover:bg-app-danger/15 text-control-danger border border-control-danger/50 focus-visible:ring-control-danger',
 };
 
 const sizes = {

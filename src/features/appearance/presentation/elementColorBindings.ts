@@ -79,8 +79,17 @@ export const ELEMENT_COLOR_BINDINGS: Readonly<Record<ElementColorKey, ElementCol
     'statusBar.background': binding(element('statusBar'), 'background-color', '--color-app-panel'),
     'statusBar.foreground': binding(labeled('statusBar'), 'color', '--color-app-text'),
     'statusBar.border': binding(element('statusBar'), 'border-color', '--color-app-border'),
-    'control.background': binding(element('control'), 'background-color', '--color-app-surface'),
-    'control.foreground': binding(element('control'), 'color', '--color-app-text'),
+    // Keep disabled fields on the theme's matched foreground and background.
+    'control.background': binding(
+        `${element('control')}:not(:disabled)`,
+        'background-color',
+        '--color-app-surface',
+    ),
+    'control.foreground': binding(
+        `${element('control')}:not(:disabled)`,
+        'color',
+        '--color-app-text',
+    ),
     'control.border': binding(
         `${element('control')}:not(:focus-visible)`,
         'border-color',

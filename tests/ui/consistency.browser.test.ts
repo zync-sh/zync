@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import type { Browser, Locator, Page } from 'playwright-core';
 import { createServer } from 'vite';
 
+import { checkHostThemes } from './checkHostThemes.js';
+
 const { chromium } = (await import(
     process.env.ZYNC_PLAYWRIGHT_MODULE || 'playwright-core'
 )) as typeof import('playwright-core');
@@ -150,6 +152,7 @@ try {
         await checkConfirmations(page);
         console.log(`Shared controls passed in ${theme} theme`);
     }
+    await checkHostThemes(page, new URL(fixture + '?hostTheme', base).href);
     assert.deepEqual(errors, []);
 } finally {
     await browser?.close();

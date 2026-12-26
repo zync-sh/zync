@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 
 import { colorContrast, opaqueCssColor } from '../domain/colorContrast';
 import { parseElementColors } from '../domain/elementColors';
+import { semanticColors } from '../domain/semanticColors';
 import {
     parseThemeDocument,
     THEME_PALETTE,
@@ -48,9 +49,10 @@ export function captureThemeDocument(
 /** Fixed tokens and validated values only; preview scope never modifies the live document. */
 export function themePreviewStyle(theme: ThemeDocument): CSSProperties {
     const parsed = validateThemeDocument(theme);
-    return Object.fromEntries(
+    const palette = Object.fromEntries(
         THEME_PALETTE_KEYS.map((key) => [THEME_PALETTE[key], parsed.palette[key]]),
-    ) as CSSProperties;
+    );
+    return { ...palette, ...semanticColors(parsed.palette) } as CSSProperties;
 }
 /** Generate scoped host rules from the custom theme palette. */
 export function buildCustomThemeRules(value: unknown): string {
