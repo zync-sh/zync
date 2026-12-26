@@ -13,6 +13,7 @@ export interface TerminalViewportSectionProps {
     onCursorStyleChange: (style: AppSettings['terminal']['cursorStyle']) => void;
 }
 
+/** Configure terminal viewport appearance and opacity. */
 export function TerminalViewportSection({
     settings,
     draftOpacityPercent,
@@ -38,7 +39,9 @@ export function TerminalViewportSection({
                         >
                             Opacity
                         </label>
-                        <span className="text-sm text-[var(--color-app-accent)] font-mono">{draftOpacityPercent}%</span>
+                        <span className="text-sm text-[var(--color-app-accent)] font-mono">
+                            {draftOpacityPercent}%
+                        </span>
                     </div>
                     <input
                         id="terminal-opacity-slider"
@@ -52,7 +55,10 @@ export function TerminalViewportSection({
                         value={draftOpacityPercent}
                         onChange={(e) => {
                             const parsed = Number.parseInt(e.target.value, 10);
-                            const clamped = Math.max(30, Math.min(100, Number.isFinite(parsed) ? parsed : 30));
+                            const clamped = Math.max(
+                                30,
+                                Math.min(100, Number.isFinite(parsed) ? parsed : 30),
+                            );
                             onDraftOpacityPercentChange(clamped);
                         }}
                         onPointerUp={onCommitTerminalOpacity}
@@ -60,7 +66,8 @@ export function TerminalViewportSection({
                         onBlur={onCommitTerminalOpacity}
                     />
                     <div className="text-[11px] text-[var(--color-app-muted)]">
-                        100% is fully solid. Lower values let the desktop show through the terminal area only.
+                        100% is fully solid. Lower values let the desktop show through the terminal
+                        area only.
                     </div>
                 </div>
 
@@ -72,7 +79,10 @@ export function TerminalViewportSection({
                 />
 
                 <div className="space-y-2 pt-2 border-t border-[var(--color-app-border)]/50">
-                    <span id="terminal-cursor-style-label" className="text-sm font-medium text-[var(--color-app-text)]">
+                    <span
+                        id="terminal-cursor-style-label"
+                        className="text-sm font-medium text-[var(--color-app-text)]"
+                    >
                         Cursor style
                     </span>
                     <div
@@ -86,17 +96,22 @@ export function TerminalViewportSection({
                                 type="button"
                                 aria-pressed={settings.terminal.cursorStyle === style}
                                 aria-label={`${style} cursor`}
-                                onClick={() => { onCursorStyleChange(style); }}
-                                className={`p-3 rounded-lg border flex flex-col items-center gap-2 transition-all h-28 justify-center ${settings.terminal.cursorStyle === style
-                                    ? 'bg-[var(--color-app-accent)]/20 border-[var(--color-app-accent)] text-[var(--color-app-text)] ring-1 ring-[var(--color-app-accent)]'
-                                    : 'border-[var(--color-app-border)] hover:bg-[var(--color-app-surface)] text-[var(--color-app-muted)]'
-                                    }`}
+                                onClick={() => {
+                                    onCursorStyleChange(style);
+                                }}
+                                className={`p-3 rounded-lg border flex flex-col items-center gap-2 transition-all h-28 justify-center ${
+                                    settings.terminal.cursorStyle === style
+                                        ? 'bg-[var(--color-app-accent)]/20 border-[var(--color-app-accent)] text-[var(--color-app-text)] ring-1 ring-[var(--color-app-accent)]'
+                                        : 'border-[var(--color-app-border)] hover:bg-[var(--color-app-surface)] text-[var(--color-app-muted)]'
+                                }`}
                             >
                                 <div className="h-10 w-20 bg-black/20 rounded border border-[var(--color-app-border)] flex items-center justify-center relative overflow-hidden font-mono text-xs">
                                     <span className="text-[var(--color-app-muted)]">_</span>
-                                    <div className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-[var(--color-app-accent)]
+                                    <div
+                                        className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-[var(--color-app-accent)]
                                         ${style === 'underline' ? 'h-0.5 w-2 mt-2' : style === 'bar' ? 'w-0.5 h-4' : 'w-2 h-4'}
-                                    `} />
+                                    `}
+                                    />
                                 </div>
                                 <span className="capitalize text-xs font-medium">{style}</span>
                             </button>

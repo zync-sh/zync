@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import {
     ArrowLeft,
     ArrowRight,
@@ -9,15 +8,17 @@ import {
     Square,
     Trash2,
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
-import { OSIcon } from '../icons/OSIcon';
+import type { ReactNode } from 'react';
+
+import type { TunnelType } from '../../features/tunnels/domain/tunnelTypes';
 import { isDynamicTunnel, socks5Url } from '../../features/tunnels/domain/tunnelTypes';
 import {
     formatTunnelFlow,
     TUNNEL_TYPE_META,
     tunnelCopyAddress,
 } from '../../features/tunnels/presentation/tunnelDisplay';
-import type { TunnelType } from '../../features/tunnels/domain/tunnelTypes';
+import { cn } from '../../lib/utils';
+import { OSIcon } from '../icons/OSIcon';
 
 export interface TunnelConfig {
     id: string;
@@ -84,17 +85,22 @@ function PortChip({ children, active }: { children: ReactNode; active?: boolean 
     );
 }
 
+/** Connect tunnel endpoints with a directional indicator. */
 function FlowConnector({ inbound }: { inbound: boolean }) {
     const Arrow = inbound ? ArrowLeft : ArrowRight;
     return (
         <span className="flex shrink-0 items-center gap-0.5 px-0.5 text-app-muted/35">
             <span className="h-px w-2.5 bg-current" />
-            <Arrow size={10} strokeWidth={2} />
+            <Arrow
+                size={10}
+                strokeWidth={2}
+            />
             <span className="h-px w-2.5 bg-current" />
         </span>
     );
 }
 
+/** Display the host identity at one end of the tunnel. */
 function HostEndpoint({
     host,
     port,
@@ -116,7 +122,9 @@ function HostEndpoint({
         return (
             <span className="inline-flex max-w-[11rem] items-center gap-1 rounded-md bg-app-bg/60 py-1 pl-2 pr-1.5 ring-1 ring-inset ring-app-border/35">
                 <span className="truncate text-[10px] font-medium text-app-muted">{host}</span>
-                <span className="shrink-0 font-mono text-[11px] tabular-nums text-app-text/85">:{port}</span>
+                <span className="shrink-0 font-mono text-[11px] tabular-nums text-app-text/85">
+                    :{port}
+                </span>
             </span>
         );
     }
@@ -128,6 +136,7 @@ function HostEndpoint({
     );
 }
 
+/** Lay out the source and destination for the configured tunnel type. */
 function FlowLine({
     tunnel,
     hostLabel,
@@ -153,11 +162,16 @@ function FlowLine({
         >
             <PortChip active={active}>{flow.source}</PortChip>
             <FlowConnector inbound={flow.inbound} />
-            <HostEndpoint host={flow.targetHost} port={flow.targetPort} tagged={flow.targetTagged} />
+            <HostEndpoint
+                host={flow.targetHost}
+                port={flow.targetPort}
+                tagged={flow.targetTagged}
+            />
         </div>
     );
 }
 
+/** Expose the tunnel start or stop action for its current status. */
 function StatusToggle({
     isActive,
     onClick,
@@ -183,13 +197,21 @@ function StatusToggle({
                 className={cn(
                     'flex items-center justify-center rounded-full',
                     compact ? 'h-3.5 w-3.5' : 'h-4 w-4',
-                    isActive ? 'bg-app-success/20 text-app-success' : 'bg-app-border/40 text-app-muted',
+                    isActive
+                        ? 'bg-app-success/20 text-app-success'
+                        : 'bg-app-border/40 text-app-muted',
                 )}
             >
                 {isActive ? (
-                    <Square size={compact ? 7 : 8} className="fill-current" />
+                    <Square
+                        size={compact ? 7 : 8}
+                        className="fill-current"
+                    />
                 ) : (
-                    <Play size={compact ? 7 : 8} className="ml-px fill-current" />
+                    <Play
+                        size={compact ? 7 : 8}
+                        className="ml-px fill-current"
+                    />
                 )}
             </span>
             {isActive ? 'Running' : 'Start'}
@@ -303,6 +325,7 @@ function CardActions({
     );
 }
 
+/** Present a tunnel, its endpoints and its available actions. */
 export function TunnelCard({
     tunnel,
     connectionIcon,
@@ -353,7 +376,10 @@ export function TunnelCard({
                             : 'bg-app-surface/60 text-app-muted ring-app-border/30',
                     )}
                 >
-                    <OSIcon icon={connectionIcon || 'Server'} className="h-4 w-4" />
+                    <OSIcon
+                        icon={connectionIcon || 'Server'}
+                        className="h-4 w-4"
+                    />
                 </div>
 
                 <div className="min-w-0 flex-1">
@@ -361,7 +387,9 @@ export function TunnelCard({
                         {tunnel.name}
                     </span>
                     {showHostSubtitle && (
-                        <p className="mt-0.5 truncate text-[11px] text-app-muted/80">{displayHost}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-app-muted/80">
+                            {displayHost}
+                        </p>
                     )}
                     <button
                         type="button"
@@ -369,7 +397,11 @@ export function TunnelCard({
                         className="mt-1.5 sm:hidden"
                         title="Copy local address"
                     >
-                        <FlowLine tunnel={tunnel} hostLabel={hostLabel} active={isActive} />
+                        <FlowLine
+                            tunnel={tunnel}
+                            hostLabel={hostLabel}
+                            active={isActive}
+                        />
                     </button>
                 </div>
 
@@ -379,14 +411,21 @@ export function TunnelCard({
                     className="hidden min-w-0 shrink-0 rounded-lg px-1 py-0.5 transition-colors hover:bg-app-surface/50 sm:block"
                     title="Copy local address"
                 >
-                    <FlowLine tunnel={tunnel} hostLabel={hostLabel} active={isActive} />
+                    <FlowLine
+                        tunnel={tunnel}
+                        hostLabel={hostLabel}
+                        active={isActive}
+                    />
                 </button>
 
                 <div className="hidden items-center gap-1 lg:flex">
                     <TunnelMetaBadges tunnel={tunnel} />
                 </div>
 
-                <StatusToggle isActive={isActive} onClick={() => onToggle(tunnel)} />
+                <StatusToggle
+                    isActive={isActive}
+                    onClick={() => onToggle(tunnel)}
+                />
 
                 <CardActionsBar>
                     <CardActions
@@ -416,7 +455,10 @@ export function TunnelCard({
                             : 'bg-app-surface/60 text-app-muted ring-app-border/30',
                     )}
                 >
-                    <OSIcon icon={connectionIcon || 'Server'} className="h-3.5 w-3.5" />
+                    <OSIcon
+                        icon={connectionIcon || 'Server'}
+                        className="h-3.5 w-3.5"
+                    />
                 </div>
 
                 <div className="min-w-0 flex-1 pr-14">
@@ -424,7 +466,9 @@ export function TunnelCard({
                         {tunnel.name}
                     </span>
                     {showHostSubtitle && (
-                        <p className="mt-0.5 truncate text-[10px] text-app-muted/75">{displayHost}</p>
+                        <p className="mt-0.5 truncate text-[10px] text-app-muted/75">
+                            {displayHost}
+                        </p>
                     )}
                 </div>
             </div>
@@ -461,7 +505,11 @@ export function TunnelCard({
                 <div className="flex min-h-[1.25rem] flex-wrap items-center gap-1">
                     <TunnelMetaBadges tunnel={tunnel} />
                 </div>
-                <StatusToggle compact isActive={isActive} onClick={() => onToggle(tunnel)} />
+                <StatusToggle
+                    compact
+                    isActive={isActive}
+                    onClick={() => onToggle(tunnel)}
+                />
             </div>
         </div>
     );

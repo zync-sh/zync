@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
 import { FolderPlus, Pencil } from 'lucide-react';
-import { Modal } from '../../ui/Modal';
-import { Input } from '../../ui/Input';
+import { useEffect, useRef, useState } from 'react';
+
 import { Button } from '../../ui/Button';
+import { Input } from '../../ui/Input';
+import { Modal } from '../../ui/Modal';
 
 interface FolderFormModalProps {
     isOpen: boolean;
@@ -13,9 +14,18 @@ interface FolderFormModalProps {
     initialTags?: string[];
 }
 
-export function FolderFormModal({ isOpen, onClose, onSubmit, initialName, initialTags }: FolderFormModalProps) {
+/** Collect a folder name and appearance for the sidebar. */
+export function FolderFormModal({
+    isOpen,
+    onClose,
+    onSubmit,
+    initialName,
+    initialTags,
+}: FolderFormModalProps) {
     const normalizeTag = (tag: string) => tag.trim().toLowerCase();
-    const normalizeTags = (tags: string[] = []) => Array.from(new Set(tags.map(normalizeTag).filter(Boolean)));
+    /** Normalize folder tags before saving the form. */
+    const normalizeTags = (tags: string[] = []) =>
+        Array.from(new Set(tags.map(normalizeTag).filter(Boolean)));
 
     const isEditMode = Boolean(initialName?.trim());
     const [name, setName] = useState(initialName ?? '');
@@ -33,16 +43,23 @@ export function FolderFormModal({ isOpen, onClose, onSubmit, initialName, initia
         wasOpenRef.current = isOpen;
     }, [isOpen, initialName, initialTags]);
 
+    /** Submit the validated folder name. */
     const handleSubmit = () => {
         const trimmedName = name.trim();
-        if (!trimmedName) return;
+        if (!trimmedName) {
+            return;
+        }
         onSubmit(trimmedName, tags);
     };
 
     const Icon = isEditMode ? Pencil : FolderPlus;
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} title={isEditMode ? "Rename Folder" : "New Folder"}>
+        <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            title={isEditMode ? 'Rename Folder' : 'New Folder'}
+        >
             <div className="flex flex-col items-center pt-0 pb-2 px-1">
                 {/* Icon Header */}
                 <div className="mb-3">
@@ -54,34 +71,40 @@ export function FolderFormModal({ isOpen, onClose, onSubmit, initialName, initia
                 {!isEditMode && (
                     <div className="text-center mb-3">
                         <h3 className="text-base font-bold text-app-text mb-1">New Folder</h3>
-                        <p className="text-xs text-app-muted">Organize your connections by grouping them together.</p>
+                        <p className="text-xs text-app-muted">
+                            Organize your connections by grouping them together.
+                        </p>
                     </div>
                 )}
 
                 <div className="w-full space-y-2.5">
                     <Input
-                        label={isEditMode ? "Folder Name" : ""}
-                        placeholder={isEditMode ? undefined : "Folder Name (e.g. Production)"}
+                        label={isEditMode ? 'Folder Name' : ''}
+                        placeholder={isEditMode ? undefined : 'Folder Name (e.g. Production)'}
                         value={name}
-                        onChange={e => setName(e.target.value)}
+                        onChange={(e) => setName(e.target.value)}
                         autoFocus
                         className="py-2 text-center font-medium bg-app-surface/50 border-app-border focus:bg-app-bg transition-all"
-                        onKeyDown={e => {
-                            if (e.key === 'Enter' && name.trim()) handleSubmit();
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && name.trim()) {
+                                handleSubmit();
+                            }
                         }}
                     />
 
                     {/* Tags Input */}
                     <div className="space-y-1.5">
                         {isEditMode && (
-                            <label className="text-xs font-semibold text-app-muted uppercase tracking-wider block">Tags</label>
+                            <label className="text-xs font-semibold text-app-muted uppercase tracking-wider block">
+                                Tags
+                            </label>
                         )}
                         <div className="flex gap-2">
                             <Input
                                 placeholder="Add a tag..."
                                 className="flex-1 text-xs"
                                 value={tagInput}
-                                onChange={e => setTagInput(e.target.value)}
+                                onChange={(e) => setTagInput(e.target.value)}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                         e.preventDefault();
@@ -96,14 +119,30 @@ export function FolderFormModal({ isOpen, onClose, onSubmit, initialName, initia
                         </div>
                         <div className="flex flex-wrap gap-1.5 min-h-5">
                             {tags.map((tag, index) => (
-                                <span key={`${tag}-${index}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-app-surface border border-app-border text-xs font-medium text-app-text">
+                                <span
+                                    key={`${tag}-${index}`}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-app-surface border border-app-border text-xs font-medium text-app-text"
+                                >
                                     {tag}
                                     <button
                                         aria-label={`Remove tag ${tag}`}
-                                        onClick={() => setTags(tags.filter((_, tagIndex) => tagIndex !== index))}
+                                        onClick={() =>
+                                            setTags(
+                                                tags.filter((_, tagIndex) => tagIndex !== index),
+                                            )
+                                        }
                                         className="hover:text-red-400 transition-colors"
                                     >
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                                        <svg
+                                            width="12"
+                                            height="12"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                        >
+                                            <path d="M18 6L6 18M6 6l12 12" />
+                                        </svg>
                                     </button>
                                 </span>
                             ))}

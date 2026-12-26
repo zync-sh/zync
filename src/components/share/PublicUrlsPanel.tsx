@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import {
     Copy,
     ExternalLink,
@@ -11,29 +12,25 @@ import {
     Square,
     Trash2,
 } from 'lucide-react';
-import { writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { openUrl } from '@tauri-apps/plugin-opener';
-import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
-import { Modal } from '../ui/Modal';
-import { ConfirmModal } from '../ui/ConfirmModal';
-import { cn } from '../../lib/utils';
-import { GoogleMarkIcon } from '../icons/providerIcons';
-import { useAppStore } from '../../store/useAppStore';
-import {
-    agentLine,
-    quotaFull,
-    useShareStore,
-} from '../../features/share/useShareStore';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { parseShareError } from '../../features/share/ipc';
 import {
     quotaFullMessage,
-    shareChip,
-    shareDisplayUrl,
     type ShareChip,
     type ShareProvider,
     type ShareRecord,
+    shareChip,
+    shareDisplayUrl,
 } from '../../features/share/types';
-import { parseShareError } from '../../features/share/ipc';
+import { agentLine, quotaFull, useShareStore } from '../../features/share/useShareStore';
+import { cn } from '../../lib/utils';
+import { useAppStore } from '../../store/useAppStore';
+import { GoogleMarkIcon } from '../icons/providerIcons';
+import { Button } from '../ui/Button';
+import { ConfirmModal } from '../ui/ConfirmModal';
+import { Input } from '../ui/Input';
+import { Modal } from '../ui/Modal';
 import { PublicUrlsLabel } from './PublicUrlsLabel';
 
 const CHIP_STYLE: Record<ShareChip, string> = {
@@ -48,6 +45,7 @@ const CHIP_LABEL: Record<ShareChip, string> = {
     stopped: 'Stopped',
 };
 
+/** Manage public URL shares, account access and quota feedback. */
 export function PublicUrlsPanel() {
     const showToast = useAppStore((s) => s.showToast);
     const hydrate = useShareStore((s) => s.hydrate);
@@ -112,9 +110,12 @@ export function PublicUrlsPanel() {
         showToast('info', 'Sign-in canceled');
     };
 
+    /** Retry sign-in for the public URL service. */
     const handleRetryLogin = async () => {
         const provider = retryProvider;
-        if (!provider) return;
+        if (!provider) {
+            return;
+        }
         if (signingIn) {
             await cancelLogin();
         }
@@ -190,9 +191,7 @@ export function PublicUrlsPanel() {
                             ) : null}
                             <div className="min-w-0">
                                 <Header />
-                                <p className="mt-1 text-xs text-app-muted">
-                                    Zync · Signed in
-                                </p>
+                                <p className="mt-1 text-xs text-app-muted">Zync · Signed in</p>
                             </div>
                         </div>
                     </div>
@@ -218,20 +217,23 @@ export function PublicUrlsPanel() {
                 <div className="mx-auto max-w-lg px-6 py-10">
                     <Header />
                     <p className="mt-3 text-sm text-app-muted leading-relaxed">
-                        Put a local port on the internet with an HTTPS link. Distinct from SSH port forwarding.
+                        Put a local port on the internet with an HTTPS link. Distinct from SSH port
+                        forwarding.
                     </p>
                     <div className="mt-4 rounded-lg border border-app-border/40 bg-app-surface/40 px-3 py-2.5 text-xs text-app-muted leading-relaxed">
                         <p className="font-medium text-app-text">Sign in to Zync</p>
                         <p className="mt-1">
-                            Public URLs uses your Zync account (GitHub or Google). This is separate from Google Drive Sync and will not merge with Connect Google Sync.
+                            Public URLs uses your Zync account (GitHub or Google). This is separate
+                            from Google Drive Sync and will not merge with Connect Google Sync.
                         </p>
                     </div>
                     <div className="mt-6 flex flex-col gap-2">
                         {signingIn ? (
                             <>
                                 <p className="text-xs text-app-muted px-1">
-                                    Waiting for {signingIn === 'github' ? 'GitHub' : 'Google'} in your browser…
-                                    Close the tab or finish there, then Cancel or Retry here.
+                                    Waiting for {signingIn === 'github' ? 'GitHub' : 'Google'} in
+                                    your browser… Close the tab or finish there, then Cancel or
+                                    Retry here.
                                 </p>
                                 <Button
                                     variant="primary"
@@ -267,14 +269,19 @@ export function PublicUrlsPanel() {
                                     variant="secondary"
                                     onClick={() => {
                                         setLastSignInAttempt(null);
-                                        void handleLogin(lastSignInAttempt === 'github' ? 'google' : 'github');
+                                        void handleLogin(
+                                            lastSignInAttempt === 'github' ? 'google' : 'github',
+                                        );
                                     }}
                                     disabled={busy}
                                     className="justify-start gap-2"
                                 >
                                     {lastSignInAttempt === 'github' ? (
                                         <>
-                                            <GoogleMarkIcon size={14} variant="color" />
+                                            <GoogleMarkIcon
+                                                size={14}
+                                                variant="color"
+                                            />
                                             Continue with Google
                                         </>
                                     ) : (
@@ -309,7 +316,10 @@ export function PublicUrlsPanel() {
                                     disabled={busy}
                                     className="justify-start gap-2"
                                 >
-                                    <GoogleMarkIcon size={14} variant="color" />
+                                    <GoogleMarkIcon
+                                        size={14}
+                                        variant="color"
+                                    />
                                     Continue with Google
                                 </Button>
                             </>
@@ -338,13 +348,19 @@ export function PublicUrlsPanel() {
                             <div className="min-w-0">
                                 <Header />
                                 <p className="mt-1 text-xs text-app-muted">
-                                    Zync · Signed in · Anyone with the link can reach that port while this device is sharing.
+                                    Zync · Signed in · Anyone with the link can reach that port
+                                    while this device is sharing.
                                 </p>
                             </div>
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => void handleLogout()} disabled={busy}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void handleLogout()}
+                            disabled={busy}
+                        >
                             Sign out of Zync
                         </Button>
                         <Button
@@ -385,9 +401,7 @@ export function PublicUrlsPanel() {
                         {quotaFullMessage(quotaUsed, quotaMax)}
                     </div>
                 )}
-                {error && !full && (
-                    <p className="mt-3 text-xs text-red-400">{error}</p>
-                )}
+                {error && !full && <p className="mt-3 text-xs text-red-400">{error}</p>}
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3">
@@ -396,7 +410,10 @@ export function PublicUrlsPanel() {
                 )}
                 {!loading && shares.length === 0 && (
                     <div className="rounded-xl border border-dashed border-app-border/40 bg-app-surface/20 px-6 py-10 text-center">
-                        <Globe size={22} className="mx-auto text-app-muted mb-3" />
+                        <Globe
+                            size={22}
+                            className="mx-auto text-app-muted mb-3"
+                        />
                         <p className="text-sm font-medium text-app-text">No Public URLs yet.</p>
                         <p className="mt-1 text-xs text-app-muted">
                             Anyone with the link can reach that port while this device is sharing.
@@ -420,8 +437,16 @@ export function PublicUrlsPanel() {
                         busy={busy}
                         onCopy={(url) => void handleCopy(url)}
                         onOpen={(url) => void handleOpen(url)}
-                        onStop={() => void stop(share.id).catch((e) => showToast('error', parseShareError(e).message))}
-                        onStart={() => void start(share.id).catch((e) => showToast('error', parseShareError(e).message))}
+                        onStop={() =>
+                            void stop(share.id).catch((e) =>
+                                showToast('error', parseShareError(e).message),
+                            )
+                        }
+                        onStart={() =>
+                            void start(share.id).catch((e) =>
+                                showToast('error', parseShareError(e).message),
+                            )
+                        }
                         onDelete={() => setDeleteId(share.id)}
                     />
                 ))}
@@ -456,7 +481,9 @@ export function PublicUrlsPanel() {
             >
                 <div className="space-y-4 px-1 pb-2">
                     {full && (
-                        <p className="text-xs text-amber-200">{quotaFullMessage(quotaUsed, quotaMax)}</p>
+                        <p className="text-xs text-amber-200">
+                            {quotaFullMessage(quotaUsed, quotaMax)}
+                        </p>
                     )}
                     <Input
                         label="Local port"
@@ -491,10 +518,17 @@ export function PublicUrlsPanel() {
                         />
                     )}
                     <div className="flex justify-end gap-2 pt-2">
-                        <Button variant="ghost" onClick={() => setCreateOpen(false)}>
+                        <Button
+                            variant="ghost"
+                            onClick={() => setCreateOpen(false)}
+                        >
                             Cancel
                         </Button>
-                        <Button onClick={() => void handleCreate()} disabled={full || busy} isLoading={busy}>
+                        <Button
+                            onClick={() => void handleCreate()}
+                            disabled={full || busy}
+                            isLoading={busy}
+                        >
                             Share
                         </Button>
                     </div>
@@ -505,7 +539,9 @@ export function PublicUrlsPanel() {
                 isOpen={Boolean(deleting)}
                 onClose={() => setDeleteId(null)}
                 onConfirm={() => {
-                    if (!deleting) return;
+                    if (!deleting) {
+                        return;
+                    }
                     const id = deleting.id;
                     setDeleteId(null);
                     void remove(id).catch((e) => showToast('error', parseShareError(e).message));
@@ -519,10 +555,14 @@ export function PublicUrlsPanel() {
     );
 }
 
+/** Render the heading and actions for public URL sharing. */
 function Header() {
     return (
         <div className="flex items-center gap-2">
-            <Link2 size={16} className="text-app-accent" />
+            <Link2
+                size={16}
+                className="text-app-accent"
+            />
             <h1 className="text-base font-semibold text-app-text">
                 <PublicUrlsLabel />
             </h1>
@@ -530,6 +570,7 @@ function Header() {
     );
 }
 
+/** Present one public URL and its available lifecycle actions. */
 function ShareRow({
     share,
     chip,
@@ -552,9 +593,14 @@ function ShareRow({
     onDelete: () => void;
 }) {
     const url = shareDisplayUrl(share);
-    const copyRef = useCallback((node: HTMLButtonElement | null) => {
-        if (highlight && node) node.focus();
-    }, [highlight]);
+    const copyRef = useCallback(
+        (node: HTMLButtonElement | null) => {
+            if (highlight && node) {
+                node.focus();
+            }
+        },
+        [highlight],
+    );
 
     return (
         <div
@@ -565,36 +611,74 @@ function ShareRow({
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-sm font-medium text-app-text truncate">{url || share.slug}</p>
+                    <p className="text-sm font-medium text-app-text truncate">
+                        {url || share.slug}
+                    </p>
                     <p className="mt-0.5 font-mono text-[11px] text-app-muted">
                         localhost:{share.target_port}
                     </p>
                 </div>
-                <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold', CHIP_STYLE[chip])}>
+                <span
+                    className={cn(
+                        'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                        CHIP_STYLE[chip],
+                    )}
+                >
                     {CHIP_LABEL[chip]}
                 </span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-                <Button ref={copyRef} size="sm" variant="secondary" className="gap-1.5 h-7" onClick={() => url && onCopy(url)} disabled={!url}>
+                <Button
+                    ref={copyRef}
+                    size="sm"
+                    variant="secondary"
+                    className="gap-1.5 h-7"
+                    onClick={() => url && onCopy(url)}
+                    disabled={!url}
+                >
                     <Copy size={12} />
                     Copy
                 </Button>
-                <Button size="sm" variant="ghost" className="gap-1.5 h-7" onClick={() => url && onOpen(url)} disabled={!url}>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    className="gap-1.5 h-7"
+                    onClick={() => url && onOpen(url)}
+                    disabled={!url}
+                >
                     <ExternalLink size={12} />
                     Open
                 </Button>
                 {share.status === 'stopped' ? (
-                    <Button size="sm" variant="ghost" className="gap-1.5 h-7" disabled={busy} onClick={onStart}>
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        className="gap-1.5 h-7"
+                        disabled={busy}
+                        onClick={onStart}
+                    >
                         <Play size={12} />
                         Start
                     </Button>
                 ) : (
-                    <Button size="sm" variant="ghost" className="gap-1.5 h-7" disabled={busy} onClick={onStop}>
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        className="gap-1.5 h-7"
+                        disabled={busy}
+                        onClick={onStop}
+                    >
                         <Square size={12} />
                         Stop
                     </Button>
                 )}
-                <Button size="sm" variant="ghost" className="gap-1.5 h-7 text-red-300" disabled={busy} onClick={onDelete}>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    className="gap-1.5 h-7 text-red-300"
+                    disabled={busy}
+                    onClick={onDelete}
+                >
                     <Trash2 size={12} />
                     Delete
                 </Button>

@@ -1,7 +1,9 @@
+import { resolveTerminalFontWeightBold } from '../../../../lib/terminal/terminalTypography';
 import type { AppSettings } from '../../../../store/settingsSlice';
 import { Button } from '../../../ui/Button';
 import { Select } from '../../../ui/Select';
 import { Toolbar } from '../../../ui/Toolbar';
+import { FontStackField } from '../../common/FontStackField';
 import { Section } from '../../common/Section';
 import { Toggle } from '../../common/Toggle';
 import {
@@ -12,14 +14,12 @@ import {
     DEFAULT_TERMINAL_LIGATURES,
     DEFAULT_TERMINAL_LINE_HEIGHT,
     DEFAULT_TERMINAL_PADDING,
+    resolveDefaultTerminalTypography,
     TERMINAL_FONT_SIZE_MAX,
     TERMINAL_FONT_SIZE_MIN,
     TERMINAL_FONT_WEIGHT_OPTIONS,
-    resolveDefaultTerminalTypography,
     type TerminalFontWeightSetting,
 } from '../../constants/defaults';
-import { resolveTerminalFontWeightBold } from '../../../../lib/terminal/terminalTypography';
-import { FontStackField } from '../../common/FontStackField';
 
 export interface TerminalTypographySectionProps {
     settings: AppSettings;
@@ -29,6 +29,7 @@ export interface TerminalTypographySectionProps {
     onUpdateTerminalSettings: (updates: Partial<AppSettings['terminal']>) => void;
 }
 
+/** Edit terminal font settings using a local draft. */
 export function TerminalTypographySection({
     settings,
     terminalFontDraft,
@@ -74,20 +75,26 @@ export function TerminalTypographySection({
             label: 'Menlo',
             description: 'Uses Menlo on macOS; falls back to Monaco/Consolas on Windows',
         },
-        { value: "'Courier New', monospace", label: 'Courier New', description: 'Classic typewriter' },
+        {
+            value: "'Courier New', monospace",
+            label: 'Courier New',
+            description: 'Classic typewriter',
+        },
     ] as const;
 
-    const hasMatchingFontOption = baseFontOptions.some((option) => option.value === settings.terminal.fontFamily);
+    const hasMatchingFontOption = baseFontOptions.some(
+        (option) => option.value === settings.terminal.fontFamily,
+    );
     const fontOptions = hasMatchingFontOption
         ? [...baseFontOptions]
         : [
-            {
-                value: settings.terminal.fontFamily,
-                label: 'Custom',
-                description: settings.terminal.fontFamily,
-            },
-            ...baseFontOptions,
-        ];
+              {
+                  value: settings.terminal.fontFamily,
+                  label: 'Custom',
+                  description: settings.terminal.fontFamily,
+              },
+              ...baseFontOptions,
+          ];
 
     return (
         <Section title="Monospace font">
@@ -96,7 +103,9 @@ export function TerminalTypographySection({
                     <Select
                         label="Font Family"
                         value={settings.terminal.fontFamily}
-                        onChange={(value) => { onUpdateTerminalSettings({ fontFamily: value }); }}
+                        onChange={(value) => {
+                            onUpdateTerminalSettings({ fontFamily: value });
+                        }}
                         options={[...fontOptions]}
                         triggerClassName="bg-app-bg/50"
                     />
@@ -116,9 +125,10 @@ export function TerminalTypographySection({
                         label="Font Weight"
                         value={String(settings.terminal.fontWeight ?? recommendedFontWeight)}
                         onChange={(value) => {
-                            const fontWeight = value === 'normal'
-                                ? 'normal'
-                                : (Number(value) as TerminalFontWeightSetting);
+                            const fontWeight =
+                                value === 'normal'
+                                    ? 'normal'
+                                    : (Number(value) as TerminalFontWeightSetting);
                             onUpdateTerminalSettings({ fontWeight });
                         }}
                         options={TERMINAL_FONT_WEIGHT_OPTIONS.map((option) => ({
@@ -138,7 +148,9 @@ export function TerminalTypographySection({
                             >
                                 Font Size
                             </label>
-                            <span className="text-sm text-[var(--color-app-accent)] font-mono">{settings.terminal.fontSize}px</span>
+                            <span className="text-sm text-[var(--color-app-accent)] font-mono">
+                                {settings.terminal.fontSize}px
+                            </span>
                         </div>
                         <input
                             id="terminal-font-size-slider"
@@ -154,7 +166,10 @@ export function TerminalTypographySection({
                                 const parsed = Number.parseInt(e.target.value, 10);
                                 const next = Math.max(
                                     TERMINAL_FONT_SIZE_MIN,
-                                    Math.min(TERMINAL_FONT_SIZE_MAX, Number.isFinite(parsed) ? parsed : TERMINAL_FONT_SIZE_MIN),
+                                    Math.min(
+                                        TERMINAL_FONT_SIZE_MAX,
+                                        Number.isFinite(parsed) ? parsed : TERMINAL_FONT_SIZE_MIN,
+                                    ),
                                 );
                                 onUpdateTerminalSettings({ fontSize: next });
                             }}
@@ -170,7 +185,9 @@ export function TerminalTypographySection({
                             >
                                 Internal Padding
                             </label>
-                            <span className="text-sm text-[var(--color-app-accent)] font-mono">{settings.terminal.padding ?? 12}px</span>
+                            <span className="text-sm text-[var(--color-app-accent)] font-mono">
+                                {settings.terminal.padding ?? 12}px
+                            </span>
                         </div>
                         <input
                             id="terminal-internal-padding-slider"
@@ -182,7 +199,11 @@ export function TerminalTypographySection({
                             aria-valuetext={`${settings.terminal.padding ?? 12} pixels`}
                             className="w-full accent-[var(--color-app-accent)] h-2 bg-[var(--color-app-surface)] rounded-lg appearance-none cursor-pointer"
                             value={settings.terminal.padding ?? 12}
-                            onChange={(e) => { onUpdateTerminalSettings({ padding: Number.parseInt(e.target.value, 10) }); }}
+                            onChange={(e) => {
+                                onUpdateTerminalSettings({
+                                    padding: Number.parseInt(e.target.value, 10),
+                                });
+                            }}
                         />
                     </div>
 
@@ -195,7 +216,9 @@ export function TerminalTypographySection({
                             >
                                 Line Height
                             </label>
-                            <span className="text-sm text-[var(--color-app-accent)] font-mono">{(settings.terminal.lineHeight ?? 1.2).toFixed(2)}</span>
+                            <span className="text-sm text-[var(--color-app-accent)] font-mono">
+                                {(settings.terminal.lineHeight ?? 1.2).toFixed(2)}
+                            </span>
                         </div>
                         <input
                             id="terminal-line-height-slider"
@@ -207,7 +230,11 @@ export function TerminalTypographySection({
                             aria-valuetext={(settings.terminal.lineHeight ?? 1.2).toFixed(2)}
                             className="w-full accent-[var(--color-app-accent)] h-2 bg-[var(--color-app-surface)] rounded-lg appearance-none cursor-pointer"
                             value={settings.terminal.lineHeight ?? 1.2}
-                            onChange={(e) => { onUpdateTerminalSettings({ lineHeight: Number.parseFloat(e.target.value) }); }}
+                            onChange={(e) => {
+                                onUpdateTerminalSettings({
+                                    lineHeight: Number.parseFloat(e.target.value),
+                                });
+                            }}
                         />
                     </div>
 
@@ -215,18 +242,24 @@ export function TerminalTypographySection({
                         label="Font ligatures"
                         description="Programming ligatures when the selected font supports them."
                         checked={settings.terminal.fontLigatures ?? false}
-                        onChange={(enabled) => { onUpdateTerminalSettings({ fontLigatures: enabled }); }}
+                        onChange={(enabled) => {
+                            onUpdateTerminalSettings({ fontLigatures: enabled });
+                        }}
                     />
                 </div>
 
                 <div className="text-[11px] leading-relaxed text-[var(--color-app-muted)] rounded-xl border border-[var(--color-app-border)]/60 bg-[var(--color-app-surface)]/30 px-3 py-2.5">
-                    If a font looks unchanged, confirm it is installed. Weight only works when that face is installed
-                    (variable fonts or separate Thin/Light/Medium/Bold files). Many Nerd Font builds are single-weight
-                    and will ignore this setting. For Fira Code, prefer{' '}
+                    If a font looks unchanged, confirm it is installed. Weight only works when that
+                    face is installed (variable fonts or separate Thin/Light/Medium/Bold files).
+                    Many Nerd Font builds are single-weight and will ignore this setting. For Fira
+                    Code, prefer{' '}
                     <span className="font-mono text-[var(--color-app-text)]/80">Fira Code VF</span>.
                 </div>
 
-                <Toolbar label="Terminal typography reset" className="justify-between rounded-xl border border-[var(--color-app-border)]/60 bg-[var(--color-app-surface)]/30 px-3 py-2.5">
+                <Toolbar
+                    label="Terminal typography reset"
+                    className="justify-between rounded-xl border border-[var(--color-app-border)]/60 bg-[var(--color-app-surface)]/30 px-3 py-2.5"
+                >
                     <p className="min-w-0 flex-1 text-[11px] text-[var(--color-app-muted)]">
                         Reset monospace font defaults.
                     </p>
@@ -239,7 +272,9 @@ export function TerminalTypographySection({
                                 fontFamily: recommendedTypography.fontFamily,
                                 fontSize: recommendedTypography.fontSize,
                                 fontWeight: recommendedTypography.fontWeight,
-                                fontWeightBold: resolveTerminalFontWeightBold(recommendedTypography.fontWeight),
+                                fontWeightBold: resolveTerminalFontWeightBold(
+                                    recommendedTypography.fontWeight,
+                                ),
                                 padding: DEFAULT_TERMINAL_PADDING,
                                 lineHeight: DEFAULT_TERMINAL_LINE_HEIGHT,
                                 fontLigatures: DEFAULT_TERMINAL_LIGATURES,

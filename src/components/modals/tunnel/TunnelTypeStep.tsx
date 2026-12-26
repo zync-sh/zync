@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+
 import type { TunnelType } from '../../../features/tunnels/domain/tunnelTypes';
 import { cn } from '../../../lib/utils';
 
@@ -21,12 +22,8 @@ interface TunnelTypeStepProps {
     disabled?: boolean;
 }
 
-export function TunnelTypeStep({
-    type,
-    onTypeChange,
-    onContinue,
-    disabled,
-}: TunnelTypeStepProps) {
+/** Choose the forwarding mode before configuring tunnel endpoints. */
+export function TunnelTypeStep({ type, onTypeChange, onContinue, disabled }: TunnelTypeStepProps) {
     const activeIndex = TYPES.findIndex((t) => t.id === type);
 
     return (
@@ -58,9 +55,7 @@ export function TunnelTypeStep({
                                 className={cn(
                                     'relative z-10 py-1.5 text-[13px] font-medium transition-colors',
                                     disabled && 'cursor-not-allowed opacity-50',
-                                    active
-                                        ? 'text-white'
-                                        : 'text-app-muted hover:text-app-text',
+                                    active ? 'text-white' : 'text-app-muted hover:text-app-text',
                                 )}
                             >
                                 {t.label}
@@ -86,7 +81,10 @@ export function TunnelTypeStep({
                             backgroundSize: '20px 20px',
                         }}
                     />
-                    <div className="relative animate-fade-in" key={type}>
+                    <div
+                        className="relative animate-fade-in"
+                        key={type}
+                    >
                         <TunnelDiagram type={type} />
                     </div>
                 </div>
@@ -116,6 +114,7 @@ export function TunnelTypeStep({
 const W = 360;
 const H = 220;
 
+/** Illustrate the selected tunnel type and traffic direction. */
 function TunnelDiagram({ type }: { type: TunnelType }) {
     return (
         <svg
@@ -125,12 +124,35 @@ function TunnelDiagram({ type }: { type: TunnelType }) {
             aria-label={`${type} port forwarding diagram`}
         >
             <defs>
-                <linearGradient id="tunnel-grad" x1="0" x2="1" y1="0" y2="0">
-                    <stop offset="0%" stopColor="var(--color-tunnel)" stopOpacity="0.9" />
-                    <stop offset="100%" stopColor="var(--color-tunnel)" stopOpacity="0.4" />
+                <linearGradient
+                    id="tunnel-grad"
+                    x1="0"
+                    x2="1"
+                    y1="0"
+                    y2="0"
+                >
+                    <stop
+                        offset="0%"
+                        stopColor="var(--color-tunnel)"
+                        stopOpacity="0.9"
+                    />
+                    <stop
+                        offset="100%"
+                        stopColor="var(--color-tunnel)"
+                        stopOpacity="0.4"
+                    />
                 </linearGradient>
-                <filter id="node-glow" x="-50%" y="-50%" width="200%" height="200%">
-                    <feGaussianBlur stdDeviation="4" result="blur" />
+                <filter
+                    id="node-glow"
+                    x="-50%"
+                    y="-50%"
+                    width="200%"
+                    height="200%"
+                >
+                    <feGaussianBlur
+                        stdDeviation="4"
+                        result="blur"
+                    />
                     <feMerge>
                         <feMergeNode in="blur" />
                         <feMergeNode in="SourceGraphic" />
@@ -149,30 +171,69 @@ const CLIENT = { x: 60, y: 110 };
 const HUB = { x: 180, y: 110 };
 const SERVER = { x: 300, y: 110 };
 
+/** Show the local listener forwarding traffic through SSH. */
 function LocalScene() {
     return (
         <g>
-            <TunnelPath from={CLIENT} to={HUB} direction="forward" />
-            <WirePath from={HUB} to={SERVER} direction="forward" />
+            <TunnelPath
+                from={CLIENT}
+                to={HUB}
+                direction="forward"
+            />
+            <WirePath
+                from={HUB}
+                to={SERVER}
+                direction="forward"
+            />
             <Firewall pos={HUB} />
-            <Node pos={CLIENT} kind="client" label="Your machine" port="127.0.0.1:8080" />
-            <Node pos={SERVER} kind="server" label="Remote host" port="db:5432" />
+            <Node
+                pos={CLIENT}
+                kind="client"
+                label="Your machine"
+                port="127.0.0.1:8080"
+            />
+            <Node
+                pos={SERVER}
+                kind="server"
+                label="Remote host"
+                port="db:5432"
+            />
         </g>
     );
 }
 
+/** Show the remote listener forwarding traffic back to the client. */
 function RemoteScene() {
     return (
         <g>
-            <WirePath from={SERVER} to={HUB} direction="forward" />
-            <TunnelPath from={HUB} to={CLIENT} direction="forward" />
+            <WirePath
+                from={SERVER}
+                to={HUB}
+                direction="forward"
+            />
+            <TunnelPath
+                from={HUB}
+                to={CLIENT}
+                direction="forward"
+            />
             <Firewall pos={HUB} />
-            <Node pos={CLIENT} kind="client" label="Your machine" port="127.0.0.1:3000" />
-            <Node pos={SERVER} kind="server" label="Remote host" port=":9000 exposed" />
+            <Node
+                pos={CLIENT}
+                kind="client"
+                label="Your machine"
+                port="127.0.0.1:3000"
+            />
+            <Node
+                pos={SERVER}
+                kind="server"
+                label="Remote host"
+                port=":9000 exposed"
+            />
         </g>
     );
 }
 
+/** Illustrate routing through the dynamic SOCKS proxy. */
 function DynamicScene() {
     const clouds = [
         { x: 320, y: 45, label: 'api.a.com' },
@@ -181,19 +242,40 @@ function DynamicScene() {
     ];
     return (
         <g>
-            <TunnelPath from={CLIENT} to={HUB} direction="forward" />
+            <TunnelPath
+                from={CLIENT}
+                to={HUB}
+                direction="forward"
+            />
             {clouds.map((c, i) => (
-                <WirePath key={i} from={HUB} to={c} direction="forward" dashed />
+                <WirePath
+                    key={i}
+                    from={HUB}
+                    to={c}
+                    direction="forward"
+                    dashed
+                />
             ))}
-            <Node pos={CLIENT} kind="client" label="SOCKS :1080" port="127.0.0.1:1080" />
+            <Node
+                pos={CLIENT}
+                kind="client"
+                label="SOCKS :1080"
+                port="127.0.0.1:1080"
+            />
             <SocksHub pos={HUB} />
             {clouds.map((c, i) => (
-                <Cloud key={i} pos={c} label={c.label} delay={i * 0.4} />
+                <Cloud
+                    key={i}
+                    pos={c}
+                    label={c.label}
+                    delay={i * 0.4}
+                />
             ))}
         </g>
     );
 }
 
+/** Draw the encrypted segment between tunnel endpoints. */
 function TunnelPath({
     from,
     to,
@@ -232,7 +314,12 @@ function TunnelPath({
                 fill="none"
             />
             {[0, 0.33, 0.66].map((delay) => (
-                <circle key={delay} r={3} fill="var(--color-tunnel)" filter="url(#node-glow)">
+                <circle
+                    key={delay}
+                    r={3}
+                    fill="var(--color-tunnel)"
+                    filter="url(#node-glow)"
+                >
                     <animateMotion
                         dur="1.6s"
                         repeatCount="indefinite"
@@ -248,6 +335,7 @@ function TunnelPath({
     );
 }
 
+/** Draw a directional connection outside the SSH tunnel. */
 function WirePath({
     from,
     to,
@@ -272,7 +360,11 @@ function WirePath({
                 strokeDasharray={dashed ? '4 5' : '0'}
                 fill="none"
             />
-            <circle r={2} fill="oklch(0.6 0.03 260)" opacity="0.85">
+            <circle
+                r={2}
+                fill="oklch(0.6 0.03 260)"
+                opacity="0.85"
+            >
                 <animateMotion
                     dur="1.6s"
                     repeatCount="indefinite"
@@ -286,6 +378,7 @@ function WirePath({
     );
 }
 
+/** Place a labeled endpoint at the supplied diagram coordinates. */
 function Node({
     pos,
     kind,
@@ -301,8 +394,22 @@ function Node({
     const size = 52;
     return (
         <g transform={`translate(${pos.x - size / 2}, ${pos.y - size / 2})`}>
-            <ellipse cx={size / 2} cy={size + 6} rx={size / 2.5} ry={3} fill="oklch(0 0 0 / 0.15)" />
-            <rect x={-4} y={-4} width={size + 8} height={size + 8} rx={14} fill={color} opacity="0.08" />
+            <ellipse
+                cx={size / 2}
+                cy={size + 6}
+                rx={size / 2.5}
+                ry={3}
+                fill="oklch(0 0 0 / 0.15)"
+            />
+            <rect
+                x={-4}
+                y={-4}
+                width={size + 8}
+                height={size + 8}
+                rx={14}
+                fill={color}
+                opacity="0.08"
+            />
             <rect
                 x={0}
                 y={0}
@@ -346,6 +453,7 @@ function Node({
     );
 }
 
+/** Mark the network boundary in the tunnel diagram. */
 function Firewall({ pos }: { pos: { x: number; y: number } }) {
     const size = 44;
     return (
@@ -370,19 +478,77 @@ function Firewall({ pos }: { pos: { x: number; y: number } }) {
                 strokeOpacity="0.7"
                 strokeWidth={1.25}
             />
-            <g stroke="var(--color-tunnel)" strokeOpacity="0.4" strokeWidth={0.8}>
-                <line x1={0} y1={14} x2={size} y2={14} />
-                <line x1={0} y1={28} x2={size} y2={28} />
-                <line x1={14} y1={0} x2={14} y2={14} />
-                <line x1={30} y1={0} x2={30} y2={14} />
-                <line x1={7} y1={14} x2={7} y2={28} />
-                <line x1={22} y1={14} x2={22} y2={28} />
-                <line x1={37} y1={14} x2={37} y2={28} />
-                <line x1={14} y1={28} x2={14} y2={size} />
-                <line x1={30} y1={28} x2={30} y2={size} />
+            <g
+                stroke="var(--color-tunnel)"
+                strokeOpacity="0.4"
+                strokeWidth={0.8}
+            >
+                <line
+                    x1={0}
+                    y1={14}
+                    x2={size}
+                    y2={14}
+                />
+                <line
+                    x1={0}
+                    y1={28}
+                    x2={size}
+                    y2={28}
+                />
+                <line
+                    x1={14}
+                    y1={0}
+                    x2={14}
+                    y2={14}
+                />
+                <line
+                    x1={30}
+                    y1={0}
+                    x2={30}
+                    y2={14}
+                />
+                <line
+                    x1={7}
+                    y1={14}
+                    x2={7}
+                    y2={28}
+                />
+                <line
+                    x1={22}
+                    y1={14}
+                    x2={22}
+                    y2={28}
+                />
+                <line
+                    x1={37}
+                    y1={14}
+                    x2={37}
+                    y2={28}
+                />
+                <line
+                    x1={14}
+                    y1={28}
+                    x2={14}
+                    y2={size}
+                />
+                <line
+                    x1={30}
+                    y1={28}
+                    x2={30}
+                    y2={size}
+                />
             </g>
-            <g transform={`translate(${size / 2 - 6}, ${size / 2 - 7})`} fill="var(--color-tunnel)">
-                <rect x={0} y={5} width={12} height={9} rx={1.5} />
+            <g
+                transform={`translate(${size / 2 - 6}, ${size / 2 - 7})`}
+                fill="var(--color-tunnel)"
+            >
+                <rect
+                    x={0}
+                    y={5}
+                    width={12}
+                    height={9}
+                    rx={1.5}
+                />
                 <path
                     d="M2.5 5 V3 a3.5 3.5 0 0 1 7 0 V5"
                     fill="none"
@@ -405,6 +571,7 @@ function Firewall({ pos }: { pos: { x: number; y: number } }) {
     );
 }
 
+/** Represent the SOCKS routing point in the dynamic example. */
 function SocksHub({ pos }: { pos: { x: number; y: number } }) {
     const size = 44;
     return (
@@ -437,7 +604,10 @@ function SocksHub({ pos }: { pos: { x: number; y: number } }) {
             >
                 <circle r={10} />
                 <path d="M-10 0 L10 0 M0 -10 L0 10" />
-                <ellipse rx={5} ry={10} />
+                <ellipse
+                    rx={5}
+                    ry={10}
+                />
             </g>
             <text
                 x={size / 2}
@@ -489,23 +659,53 @@ function Cloud({
     );
 }
 
+/** Draw the client endpoint for the tunnel diagram. */
 function LaptopGlyph() {
     return (
         <g>
-            <rect x={-10} y={-8} width={20} height={13} rx={1.5} />
+            <rect
+                x={-10}
+                y={-8}
+                width={20}
+                height={13}
+                rx={1.5}
+            />
             <path d="M-13 7 H13" />
             <path d="M-3 5 H3" />
         </g>
     );
 }
 
+/** Draw the server endpoint for the tunnel diagram. */
 function ServerGlyph() {
     return (
         <g>
-            <rect x={-10} y={-9} width={20} height={7} rx={1.5} />
-            <rect x={-10} y={2} width={20} height={7} rx={1.5} />
-            <circle cx={-6} cy={-5.5} r={0.8} fill="currentColor" />
-            <circle cx={-6} cy={5.5} r={0.8} fill="currentColor" />
+            <rect
+                x={-10}
+                y={-9}
+                width={20}
+                height={7}
+                rx={1.5}
+            />
+            <rect
+                x={-10}
+                y={2}
+                width={20}
+                height={7}
+                rx={1.5}
+            />
+            <circle
+                cx={-6}
+                cy={-5.5}
+                r={0.8}
+                fill="currentColor"
+            />
+            <circle
+                cx={-6}
+                cy={5.5}
+                r={0.8}
+                fill="currentColor"
+            />
         </g>
     );
 }

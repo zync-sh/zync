@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
+import type { ReactNode } from 'react';
+
 import { cn } from '../../../lib/utils';
 import { CONTROL_INSET_FOCUS_CLASSES } from '../../ui/controlStyles';
 import { Tooltip } from '../../ui/Tooltip';
@@ -19,6 +20,7 @@ export interface SplitSidebarActionButtonProps {
     toggleAriaLabel?: string;
 }
 
+/** Pair a sidebar destination with a separate menu for related actions. */
 export function SplitSidebarActionButton({
     icon,
     label,
@@ -77,7 +79,8 @@ export function SplitSidebarActionButton({
                             attention === 'setup' && 'text-app-accent opacity-90',
                             attention === 'secure' && 'text-[var(--color-app-warning)] opacity-90',
                             attention === 'locked' && 'text-[var(--color-app-warning)] opacity-85',
-                            attention === 'ready' && 'text-emerald-600 dark:text-emerald-400 opacity-90',
+                            attention === 'ready' &&
+                                'text-emerald-600 dark:text-emerald-400 opacity-90',
                         )}
                     >
                         {icon}
@@ -86,9 +89,7 @@ export function SplitSidebarActionButton({
                         {label}
                     </span>
                     {badge != null && badge !== '' && (
-                        <span className={badgeClassName}>
-                            {badge}
-                        </span>
+                        <span className={badgeClassName}>{badge}</span>
                     )}
                 </button>
             </Tooltip>

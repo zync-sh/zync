@@ -1,8 +1,9 @@
 import { Bell } from 'lucide-react';
-import { useAppStore } from '../../store/useAppStore';
-import { unreadCount } from '../../store/toastSlice';
+
 import { DEFAULT_NOTIFICATION_SETTINGS } from '../../features/notifications/notificationHistory';
 import { cn } from '../../lib/utils';
+import { unreadCount } from '../../store/toastSlice';
+import { useAppStore } from '../../store/useAppStore';
 import { Tooltip } from '../ui/Tooltip';
 
 interface NotificationBellProps {
@@ -10,13 +11,14 @@ interface NotificationBellProps {
     size?: 'status' | 'title';
 }
 
+/** Open the notification center and display its unread count. */
 export function NotificationBell({
     tooltipPosition = 'top',
     size = 'status',
 }: NotificationBellProps) {
-    const history = useAppStore(state => state.notificationHistory);
-    const notificationCenterOpen = useAppStore(state => state.notificationCenterOpen);
-    const toggleNotificationCenter = useAppStore(state => state.toggleNotificationCenter);
+    const history = useAppStore((state) => state.notificationHistory);
+    const notificationCenterOpen = useAppStore((state) => state.notificationCenterOpen);
+    const toggleNotificationCenter = useAppStore((state) => state.toggleNotificationCenter);
     const unread = unreadCount(history);
 
     return (
@@ -31,7 +33,8 @@ export function NotificationBell({
                 className={cn(
                     'relative shrink-0 rounded-md text-app-muted hover:text-app-text hover:bg-app-surface border border-transparent hover:border-app-border/40 transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/60 focus-visible:ring-offset-0',
                     size === 'title' ? 'h-7 w-7' : 'h-6 w-6',
-                    notificationCenterOpen && 'text-app-accent bg-app-accent/10 border-app-accent/20',
+                    notificationCenterOpen &&
+                        'text-app-accent bg-app-accent/10 border-app-accent/20',
                 )}
                 aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
                 aria-expanded={notificationCenterOpen}
@@ -47,9 +50,10 @@ export function NotificationBell({
     );
 }
 
+/** Resolve the notification bell location from the current preferences. */
 export function useNotificationBellPlacement() {
-    const position = useAppStore(state =>
-        state.settings.notifications?.position ?? DEFAULT_NOTIFICATION_SETTINGS.position,
+    const position = useAppStore(
+        (state) => state.settings.notifications?.position ?? DEFAULT_NOTIFICATION_SETTINGS.position,
     );
     return {
         position,

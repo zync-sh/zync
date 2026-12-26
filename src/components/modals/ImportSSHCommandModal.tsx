@@ -1,12 +1,13 @@
-import { useState, useEffect } from 'react';
-import { Modal } from '../ui/Modal';
-import { Button } from '../ui/Button';
-import { Select } from '../ui/Select';
-import { GroupSelector } from '../ui/GroupSelector';
 // import { parseSSHCommand } from '../../lib/sshCommandParser'; // Removed
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import { useAppStore } from '../../store/useAppStore';
+import { useEffect, useState } from 'react';
+
 import { defaultTunnelName } from '../../features/tunnels/domain/tunnelTypes';
+import { useAppStore } from '../../store/useAppStore';
+import { Button } from '../ui/Button';
+import { GroupSelector } from '../ui/GroupSelector';
+import { Modal } from '../ui/Modal';
+import { Select } from '../ui/Select';
 
 interface ImportSSHCommandModalProps {
     isOpen: boolean;
@@ -29,11 +30,12 @@ interface ParseResult {
     errors: string[];
 }
 
+/** Preview tunnel definitions parsed from an SSH command before importing them. */
 export function ImportSSHCommandModal({
     isOpen,
     onClose,
     connectionId,
-    onImport
+    onImport,
 }: ImportSSHCommandModalProps) {
     const [command, setCommand] = useState('');
     const [parseResult, setParseResult] = useState<ParseResult | null>(null);
@@ -41,9 +43,9 @@ export function ImportSSHCommandModal({
     const [group, setGroup] = useState<string | undefined>(undefined);
     const [isImporting, setIsImporting] = useState(false);
 
-    const connections = useAppStore(state => state.connections);
-    const tunnels = useAppStore(state => state.tunnels);
-    const showToast = useAppStore(state => state.showToast);
+    const connections = useAppStore((state) => state.connections);
+    const tunnels = useAppStore((state) => state.tunnels);
+    const showToast = useAppStore((state) => state.showToast);
 
     // Reset state when modal opens
     useEffect(() => {
@@ -66,14 +68,16 @@ export function ImportSSHCommandModal({
 
             try {
                 // Call backend to parse command
-                const result = await window.ipcRenderer.invoke('ssh_parse_command', { command }) as ParseResult;
+                const result = (await window.ipcRenderer.invoke('ssh_parse_command', {
+                    command,
+                })) as ParseResult;
                 setParseResult(result);
             } catch (error) {
                 console.error('Failed to parse SSH command:', error);
                 setParseResult({
                     success: false,
                     tunnels: [],
-                    errors: [`Failed to parse command: ${error}`]
+                    errors: [`Failed to parse command: ${error}`],
                 });
             }
         }, 500); // Debounce
@@ -81,8 +85,11 @@ export function ImportSSHCommandModal({
         return () => clearTimeout(timer);
     }, [command]);
 
+    /** Import a connection from the supplied SSH command. */
     const handleImport = async () => {
-        if (!parseResult?.success || !selectedConnectionId) return;
+        if (!parseResult?.success || !selectedConnectionId) {
+            return;
+        }
 
         setIsImporting(true);
         try {
@@ -91,12 +98,14 @@ export function ImportSSHCommandModal({
                 const newTunnel = {
                     id: crypto.randomUUID(),
                     connectionId: selectedConnectionId,
-                    name: tunnel.name || defaultTunnelName(
-                        tunnel.type,
-                        tunnel.localPort,
-                        tunnel.remoteHost,
-                        tunnel.remotePort,
-                    ),
+                    name:
+                        tunnel.name ||
+                        defaultTunnelName(
+                            tunnel.type,
+                            tunnel.localPort,
+                            tunnel.remoteHost,
+                            tunnel.remotePort,
+                        ),
                     type: tunnel.type,
                     localPort: tunnel.localPort,
                     remoteHost: tunnel.remoteHost,
@@ -121,15 +130,20 @@ export function ImportSSHCommandModal({
         }
     };
 
-    const hostOptions = connections.map(c => ({
+    const hostOptions = connections.map((c) => ({
         label: c.name || c.host,
         value: c.id,
-        icon: c.icon
+        icon: c.icon,
     }));
 
-    const existingGroups = Array.from(new Set(
-        Object.values(tunnels).flat().map(t => t.group).filter((g): g is string => !!g && g !== 'Ungrouped')
-    )).sort();
+    const existingGroups = Array.from(
+        new Set(
+            Object.values(tunnels)
+                .flat()
+                .map((t) => t.group)
+                .filter((g): g is string => !!g && g !== 'Ungrouped'),
+        ),
+    ).sort();
     return (
         <Modal
             isOpen={isOpen}
@@ -150,7 +164,8 @@ export function ImportSSHCommandModal({
                         autoFocus
                     />
                     <p className="text-[10px] text-app-muted mt-2 px-1 opacity-70">
-                        Supports <code>-L</code> (Local), <code>-R</code> (Remote), and <code>-D</code> (SOCKS) flags.
+                        Supports <code>-L</code> (Local), <code>-R</code> (Remote), and{' '}
+                        <code>-D</code> (SOCKS) flags.
                     </p>
                 </div>
 
@@ -168,7 +183,7 @@ export function ImportSSHCommandModal({
                             />
                         </div>
                     )}
-                    <div className={!connectionId ? "" : "col-span-2"}>
+                    <div className={!connectionId ? '' : 'col-span-2'}>
                         <label className="text-xs font-semibold text-app-muted uppercase tracking-wider block mb-2 px-1">
                             Assign Group
                         </label>
@@ -187,12 +202,18 @@ export function ImportSSHCommandModal({
                         <h4 className="text-xs font-semibold text-app-text mb-3 flex items-center gap-2">
                             {parseResult.success ? (
                                 <>
-                                    <CheckCircle2 size={14} className="text-app-success" />
+                                    <CheckCircle2
+                                        size={14}
+                                        className="text-app-success"
+                                    />
                                     <span>Found {parseResult.tunnels.length} Tunnels</span>
                                 </>
                             ) : (
                                 <>
-                                    <AlertCircle size={14} className="text-red-400" />
+                                    <AlertCircle
+                                        size={14}
+                                        className="text-red-400"
+                                    />
                                     <span className="text-red-400">Parse Error</span>
                                 </>
                             )}
@@ -201,7 +222,10 @@ export function ImportSSHCommandModal({
                         {parseResult.success ? (
                             <div className="space-y-2 max-h-[150px] overflow-y-auto pr-1">
                                 {parseResult.tunnels.map((t, i) => (
-                                    <div key={i} className="flex items-center gap-3 p-2 rounded bg-app-surface/50 border border-app-border/20 text-xs text-app-muted">
+                                    <div
+                                        key={i}
+                                        className="flex items-center gap-3 p-2 rounded bg-app-surface/50 border border-app-border/20 text-xs text-app-muted"
+                                    >
                                         <div className="flex items-center gap-1.5 font-mono">
                                             <span className="text-app-text/90 font-bold">
                                                 {t.type === 'remote' ? t.remotePort : t.localPort}
@@ -211,17 +235,19 @@ export function ImportSSHCommandModal({
                                                 {t.type === 'dynamic'
                                                     ? 'SOCKS (any host)'
                                                     : t.type === 'local'
-                                                        ? `${t.remoteHost}:${t.remotePort}`
-                                                        : `localhost:${t.localPort}`}
+                                                      ? `${t.remoteHost}:${t.remotePort}`
+                                                      : `localhost:${t.localPort}`}
                                             </span>
                                         </div>
-                                        <span className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider ${
-                                            t.type === 'dynamic'
-                                                ? 'bg-violet-500/10 text-violet-400 border border-violet-500/20'
-                                                : t.type === 'remote'
-                                                    ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
-                                                    : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                                            }`}>
+                                        <span
+                                            className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider ${
+                                                t.type === 'dynamic'
+                                                    ? 'bg-violet-500/10 text-violet-400 border border-violet-500/20'
+                                                    : t.type === 'remote'
+                                                      ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
+                                                      : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                                            }`}
+                                        >
                                             {t.type === 'dynamic' ? 'socks' : t.type}
                                         </span>
                                     </div>
@@ -240,7 +266,10 @@ export function ImportSSHCommandModal({
                 )}
 
                 <div className="flex justify-end gap-3 pt-2">
-                    <Button variant="ghost" onClick={onClose}>
+                    <Button
+                        variant="ghost"
+                        onClick={onClose}
+                    >
                         Cancel
                     </Button>
                     <Button
@@ -257,4 +286,5 @@ export function ImportSSHCommandModal({
 }
 
 import { registerModal } from '../../lib/modalRegistry';
+
 registerModal('importSSHCommand', ImportSSHCommandModal);
