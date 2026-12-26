@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { defaultTunnelName } from '../../features/tunnels/domain/tunnelTypes';
 import { useAppStore } from '../../store/useAppStore';
 import { Button } from '../ui/Button';
+import { TextareaControl } from '../ui/FieldControl.js';
 import { GroupSelector } from '../ui/GroupSelector';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
@@ -156,7 +157,7 @@ export function ImportSSHCommandModal({
                     <label className="text-xs font-semibold text-app-muted uppercase tracking-wider block mb-2 px-1">
                         Paste SSH Command
                     </label>
-                    <textarea
+                    <TextareaControl
                         value={command}
                         onChange={(e) => setCommand(e.target.value)}
                         placeholder="ssh -L 8080:localhost:80 -D 1080 -R 9000:localhost:3000 user@host..."

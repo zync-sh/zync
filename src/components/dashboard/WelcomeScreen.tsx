@@ -17,8 +17,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { Connection } from '../../store/connectionSlice';
 import { useAppStore } from '../../store/useAppStore';
 import { AddTunnelModal } from '../modals/AddTunnelModal';
+import { Button } from '../ui/Button.js';
 import type { ContextMenuItem } from '../ui/ContextMenu';
 import { ContextMenu } from '../ui/ContextMenu';
+import { InputControl } from '../ui/FieldControl.js';
+import { IconButton } from '../ui/IconButton.js';
 import { TopbarDropdown } from '../ui/TopbarDropdown';
 import { ConnectionCard } from './welcome/ConnectionCard';
 import { DashboardClock } from './welcome/DashboardClock';
@@ -86,13 +89,15 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
             <p className="text-xs text-app-muted/40 mb-5 max-w-xs leading-relaxed">
                 Quick-connect above or add a saved connection to get started.
             </p>
-            <button
+            <Button
+                size="custom"
+                variant="primary"
                 type="button"
                 onClick={onAdd}
                 className="px-4 py-2 bg-app-accent text-control-on-primary rounded-xl text-xs font-medium enabled:hover:bg-control-primary-hover transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/50"
             >
                 Add Connection
-            </button>
+            </Button>
         </div>
     );
 }
@@ -537,23 +542,28 @@ export function WelcomeScreen() {
                             />
 
                             {/* Command Palette */}
-                            <button
+                            <IconButton
+                                size="custom"
+                                variant="ghost"
                                 type="button"
                                 onClick={handleCommandPalette}
-                                aria-label="Open command palette"
                                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-app-border/40 bg-app-surface/30 hover:bg-app-surface/60 hover:border-app-border/70 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
-                            >
-                                <Command
-                                    size={14}
-                                    className="text-app-muted shrink-0"
-                                />
-                                <span className="text-xs font-medium text-app-text/80">
-                                    Palette
-                                </span>
-                                <kbd className="ml-1 px-1.5 py-0.5 bg-app-bg/60 border border-app-border/50 rounded text-[10px] font-mono text-app-muted/70 leading-none">
-                                    {cmdKey}
-                                </kbd>
-                            </button>
+                                label="Open command palette"
+                                icon={
+                                    <>
+                                        <Command
+                                            size={14}
+                                            className="text-app-muted shrink-0"
+                                        />
+                                        <span className="text-xs font-medium text-app-text/80">
+                                            Palette
+                                        </span>
+                                        <kbd className="ml-1 px-1.5 py-0.5 bg-app-bg/60 border border-app-border/50 rounded text-[10px] font-mono text-app-muted/70 leading-none">
+                                            {cmdKey}
+                                        </kbd>
+                                    </>
+                                }
+                            />
                         </motion.div>
 
                         <AddTunnelModal
@@ -573,7 +583,7 @@ export function WelcomeScreen() {
                                         className="absolute left-1 text-app-muted/30 pointer-events-none"
                                         aria-hidden="true"
                                     />
-                                    <input
+                                    <InputControl
                                         type="search"
                                         value={filterTerm}
                                         onChange={(e) => setFilterTerm(e.target.value)}

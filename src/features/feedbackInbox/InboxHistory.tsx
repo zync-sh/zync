@@ -1,6 +1,8 @@
 import { ArrowLeft, MessageSquareOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { Button } from '../../components/ui/Button.js';
+import { IconButton } from '../../components/ui/IconButton.js';
 import {
     closeConversation,
     fetchInbox,
@@ -189,7 +191,14 @@ export function InboxHistory({
                     role="alert"
                     className="text-sm text-app-danger"
                 >
-                    {error} <button onClick={onRefresh}>Retry</button>
+                    {error}{' '}
+                    <Button
+                        size="custom"
+                        variant="ghost"
+                        onClick={onRefresh}
+                    >
+                        Retry
+                    </Button>
                 </p>
             )}
             {!threads.length && (
@@ -243,13 +252,18 @@ export function InboxHistory({
                 {selected && (
                     <article className="min-w-0 space-y-3">
                         <div className="flex items-center gap-2 border-b border-app-border pb-3">
-                            <button
+                            <IconButton
+                                size="custom"
+                                variant="ghost"
                                 onClick={() => setSelected(null)}
-                                aria-label="Back to conversations"
                                 className="rounded p-1.5 text-app-muted hover:bg-app-surface hover:text-app-text"
-                            >
-                                <ArrowLeft size={16} />
-                            </button>
+                                label="Back to conversations"
+                                icon={
+                                    <>
+                                        <ArrowLeft size={16} />
+                                    </>
+                                }
+                            />
                             <div className="min-w-0">
                                 <p className="break-words text-sm font-medium">
                                     {selectedThread?.category}
@@ -336,7 +350,9 @@ export function InboxHistory({
                                     Your messages will stay in history. Neither you nor the Zync
                                     team can send more replies, and this cannot be undone.
                                 </p>
-                                <button
+                                <Button
+                                    size="custom"
+                                    variant="ghost"
                                     disabled={busy}
                                     onClick={() =>
                                         void action(async () => {
@@ -356,14 +372,16 @@ export function InboxHistory({
                                     className="mr-2 rounded-md border border-app-border px-3 py-2 font-medium text-app-text hover:bg-app-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent disabled:opacity-50"
                                 >
                                     {busy ? 'Ending…' : 'End conversation'}
-                                </button>
-                                <button
+                                </Button>
+                                <Button
+                                    size="custom"
+                                    variant="ghost"
                                     disabled={busy}
                                     onClick={() => setConfirmClose(false)}
                                     className="rounded-md px-3 py-2 text-app-muted hover:text-app-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent disabled:opacity-50"
                                 >
                                     Keep open
-                                </button>
+                                </Button>
                             </div>
                         )}
                         {closed && (

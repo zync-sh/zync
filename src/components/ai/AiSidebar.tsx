@@ -15,6 +15,7 @@ import { cn } from '../../lib/utils';
 import { useAppStore } from '../../store/useAppStore';
 import { useVaultStore } from '../../vault/useVaultStore';
 import { SidebarChrome, SidebarContent } from '../layout/sidebar/SidebarChrome';
+import { IconButton } from '../ui/IconButton.js';
 import { AgentIcon } from './AgentIcon';
 import { AiChatMessage } from './AiChatMessage';
 import { AiProviderModelPicker } from './AiProviderModelPicker';
@@ -500,20 +501,32 @@ export function AiSidebar({
                             </span>
                         </div>
                         <div className="flex items-center gap-0.5">
-                            <button
+                            <IconButton
+                                size="custom"
+                                variant="ghost"
                                 onClick={isAgentMode ? handleClearAgentThread : handleClearHistory}
                                 className="p-1 rounded hover:bg-app-surface/60 text-app-muted hover:text-app-danger transition-colors"
                                 title="Clear"
-                            >
-                                <Trash2 size={13} />
-                            </button>
-                            <button
+                                label="Clear"
+                                icon={
+                                    <>
+                                        <Trash2 size={13} />
+                                    </>
+                                }
+                            />
+                            <IconButton
+                                size="custom"
+                                variant="ghost"
                                 onClick={closeAiSidebar}
                                 className="p-1 rounded hover:bg-app-surface/60 text-app-muted hover:text-app-text transition-colors"
                                 title="Close"
-                            >
-                                <X size={13} />
-                            </button>
+                                label="Close"
+                                icon={
+                                    <>
+                                        <X size={13} />
+                                    </>
+                                }
+                            />
                         </div>
                     </div>
 
@@ -567,12 +580,18 @@ export function AiSidebar({
                                     <FileCode size={9} />
                                 )}
                                 <span className="truncate flex-1">{attachedContext.label}</span>
-                                <button
+                                <IconButton
+                                    size="custom"
+                                    variant="ghost"
                                     onClick={() => setAttachedContext(null)}
                                     className="shrink-0 hover:text-app-danger transition-colors"
-                                >
-                                    <X size={9} />
-                                </button>
+                                    label="Remove attached context"
+                                    icon={
+                                        <>
+                                            <X size={9} />
+                                        </>
+                                    }
+                                />
                             </div>
                         )}
 
@@ -595,18 +614,26 @@ export function AiSidebar({
                                 )}
                             />
                             {agentRunning ? (
-                                <button
+                                <IconButton
+                                    size="custom"
+                                    variant="ghost"
                                     onClick={handleStopAgent}
                                     className="shrink-0 flex items-center justify-center w-8 h-8 rounded-lg bg-app-danger/10 text-app-danger hover:bg-app-danger/20 active:scale-95 transition-all outline-none"
                                     title="Stop Agent"
-                                >
-                                    <Square
-                                        size={12}
-                                        fill="currentColor"
-                                    />
-                                </button>
+                                    label="Stop Agent"
+                                    icon={
+                                        <>
+                                            <Square
+                                                size={12}
+                                                fill="currentColor"
+                                            />
+                                        </>
+                                    }
+                                />
                             ) : (
-                                <button
+                                <IconButton
+                                    size="custom"
+                                    variant="ghost"
                                     onClick={handleSubmit}
                                     disabled={isLoading || !query.trim()}
                                     className={cn(
@@ -617,19 +644,23 @@ export function AiSidebar({
                                               ? 'bg-app-accent text-control-on-primary shadow shadow-app-accent/20 enabled:hover:bg-control-primary-hover active:scale-95'
                                               : 'bg-app-surface/60 text-app-muted/50 cursor-not-allowed',
                                     )}
-                                >
-                                    {isLoading ? (
-                                        <Square
-                                            size={12}
-                                            fill="currentColor"
-                                        />
-                                    ) : (
-                                        <Send
-                                            size={13}
-                                            className="-ml-0.5"
-                                        />
-                                    )}
-                                </button>
+                                    label="Send message"
+                                    icon={
+                                        <>
+                                            {isLoading ? (
+                                                <Square
+                                                    size={12}
+                                                    fill="currentColor"
+                                                />
+                                            ) : (
+                                                <Send
+                                                    size={13}
+                                                    className="-ml-0.5"
+                                                />
+                                            )}
+                                        </>
+                                    }
+                                />
                             )}
                         </div>
 

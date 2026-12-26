@@ -8,6 +8,7 @@ import type { FileTransferRequest } from '../../features/files/application/execu
 import { type Connection, useAppStore } from '../../store/useAppStore';
 import { OSIcon } from '../icons/OSIcon';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton.js';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { Select, type SelectOption } from '../ui/Select';
@@ -376,25 +377,31 @@ export function CopyToServerModal({
                                             <span className="text-[10px] font-bold text-app-muted uppercase tracking-widest">
                                                 Quick Traverse
                                             </span>
-                                            <button
+                                            <IconButton
+                                                size="custom"
+                                                variant="ghost"
                                                 onClick={() => setSuggestions([])}
                                                 className="text-app-muted hover:text-app-text transition-colors"
-                                            >
-                                                <span className="sr-only">Close</span>
-                                                <svg
-                                                    width="10"
-                                                    height="10"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth="2"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                >
-                                                    <path d="M18 6 6 18" />
-                                                    <path d="m6 6 12 12" />
-                                                </svg>
-                                            </button>
+                                                label="Close suggestions"
+                                                icon={
+                                                    <>
+                                                        <span className="sr-only">Close</span>
+                                                        <svg
+                                                            width="10"
+                                                            height="10"
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            strokeWidth="2"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        >
+                                                            <path d="M18 6 6 18" />
+                                                            <path d="m6 6 12 12" />
+                                                        </svg>
+                                                    </>
+                                                }
+                                            />
                                         </div>
                                         <div className="p-1 max-h-60 overflow-y-auto custom-scrollbar">
                                             <button
@@ -458,18 +465,22 @@ export function CopyToServerModal({
                                 {/* Quick-Path Chips */}
                                 {selectedServerId && (
                                     <div className="flex flex-wrap gap-1.5 px-0.5">
-                                        <button
+                                        <Button
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={goToHome}
                                             className="px-2 py-0.5 rounded-full bg-app-surface border border-app-border text-[9px] font-bold text-app-accent hover:bg-app-accent/10 hover:border-app-accent/30 transition-all"
                                         >
                                             ~ Home
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={goToRoot}
                                             className="px-2 py-0.5 rounded-full bg-app-surface border border-app-border text-[9px] font-bold text-app-muted hover:bg-app-surface/80 hover:border-app-border/80 transition-all"
                                         >
                                             / Root
-                                        </button>
+                                        </Button>
                                         {isFetchingSuggestions && (
                                             <div className="flex items-center gap-1.5 px-2 py-0.5">
                                                 <div className="w-1.5 h-1.5 rounded-full bg-app-accent animate-ping" />

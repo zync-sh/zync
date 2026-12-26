@@ -2,6 +2,7 @@ import { KeyRound, Laptop, Shield, Trash2 } from 'lucide-react';
 
 import type { KeyPassphraseRetention } from '../../features/connections/application/keyPassphrasePrompt';
 import { cn } from '../../lib/utils';
+import { Button } from '../ui/Button.js';
 
 interface KeyPassphraseRetentionOptionsProps {
     value: KeyPassphraseRetention;
@@ -98,15 +99,17 @@ export function KeyPassphraseRetentionOptions({
                 <p className="text-[10px] leading-4 text-app-muted/70">{selectedDescription}</p>
             )}
             {rememberedOnDevice && onForgetFromDevice && (
-                <button
+                <Button
+                    size="custom"
+                    variant="ghost"
                     type="button"
                     disabled={isForgetting}
                     onClick={onForgetFromDevice}
-                    className="inline-flex items-center gap-1.5 text-[10px] text-app-muted hover:text-red-400 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 text-[10px] text-app-muted hover:text-control-danger disabled:opacity-50"
                 >
                     <Trash2 size={11} />
                     {isForgetting ? 'Forgetting...' : 'Forget this key from this device'}
-                </button>
+                </Button>
             )}
         </div>
     );

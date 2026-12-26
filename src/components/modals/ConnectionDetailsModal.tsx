@@ -4,6 +4,7 @@ import { resolveHostIcon } from '../../features/connections/domain/hostAppearanc
 import { cn } from '../../lib/utils';
 import { Connection } from '../../store/useAppStore'; // Updated Import
 import { OSIcon } from '../icons/OSIcon';
+import { IconButton } from '../ui/IconButton.js';
 import { Modal } from '../ui/Modal';
 
 interface ConnectionDetailsModalProps {
@@ -190,13 +191,19 @@ function DetailItem({
                     {value}
                 </div>
                 {copyable && (
-                    <button
+                    <IconButton
+                        size="custom"
+                        variant="ghost"
                         onClick={() => navigator.clipboard.writeText(value)}
                         className="opacity-0 group-hover:opacity-100 p-1 hover:bg-app-surface rounded text-app-muted hover:text-app-accent transition-all"
                         title="Copy"
-                    >
-                        <Code size={12} />
-                    </button>
+                        label="Copy"
+                        icon={
+                            <>
+                                <Code size={12} />
+                            </>
+                        }
+                    />
                 )}
             </div>
         </div>

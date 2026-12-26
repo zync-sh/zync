@@ -2,6 +2,7 @@ import { CheckCircle2, ClipboardList, ShieldAlert, Terminal, XCircle } from 'luc
 
 import type { PlanMessage } from '../../ai/types/agent';
 import { cn } from '../../lib/utils';
+import { Button } from '../ui/Button.js';
 
 interface PlanBubbleProps {
     message: PlanMessage;
@@ -127,22 +128,26 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
             {/* Action buttons */}
             {isPending && (
                 <div className="border-t border-app-border/20 px-3 py-2 flex gap-2">
-                    <button
+                    <Button
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         onClick={onApprove}
                         className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-app-success text-[12px] font-medium transition-colors"
                     >
                         <CheckCircle2 size={13} />
                         Approve & Execute
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         onClick={onReject}
                         className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-app-surface/40 hover:bg-app-surface/70 text-app-muted/70 text-[12px] font-medium transition-colors"
                     >
                         <XCircle size={13} />
                         Reject
-                    </button>
+                    </Button>
                 </div>
             )}
         </div>

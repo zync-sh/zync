@@ -4,6 +4,7 @@ import { memo, useCallback } from 'react';
 import type { AiDisplayEntry } from '../../ai/types/common';
 import { cn } from '../../lib/utils';
 import { useAppStore } from '../../store/useAppStore';
+import { Button } from '../ui/Button.js';
 import { AgentIcon } from './AgentIcon';
 import { AiSetupErrorCard } from './AiSetupErrorCard';
 import type { ProviderValue } from './providerCatalog';
@@ -47,14 +48,16 @@ function CopyButton({ text }: { text: string }) {
     }, [text]);
 
     return (
-        <button
+        <Button
+            size="custom"
+            variant="ghost"
             onClick={handleCopy}
             className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium text-app-muted hover:text-app-text hover:bg-app-surface/60 transition-colors"
             title="Copy to clipboard"
         >
             <Copy size={10} />
             Copy
-        </button>
+        </Button>
     );
 }
 
@@ -188,7 +191,9 @@ export const AiChatMessage = memo(function AiChatMessage({
                                     </div>
                                     {onRunCommand && (
                                         <div className="px-3 py-2 border-t border-app-border/20 bg-app-surface/40">
-                                            <button
+                                            <Button
+                                                size="custom"
+                                                variant="primary"
                                                 onClick={() => onRunCommand(result.command)}
                                                 className="group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide bg-app-accent/10 text-app-accent border border-app-accent/20 hover:bg-app-accent hover:text-control-on-primary transition-all w-fit shadow-sm shadow-app-accent/5"
                                             >
@@ -198,7 +203,7 @@ export const AiChatMessage = memo(function AiChatMessage({
                                                     fill="currentColor"
                                                 />
                                                 RUN IN TERMINAL
-                                            </button>
+                                            </Button>
                                         </div>
                                     )}
                                 </div>

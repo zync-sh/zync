@@ -2,6 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { FileKey, FolderOpen, KeyRound, Lock } from 'lucide-react';
 
 import { SshAgentHelp } from '../../../connections/SshAgentHelp.js';
+import { InputControl } from '../../../ui/FieldControl.js';
+import { IconButton } from '../../../ui/IconButton.js';
 
 interface AuthPanelProps {
     isAuthOpen: boolean;
@@ -44,7 +46,7 @@ export function AuthPanel({
                                 className="absolute left-3 top-1/2 -translate-y-1/2 text-app-muted/40 pointer-events-none"
                                 aria-hidden="true"
                             />
-                            <input
+                            <InputControl
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
@@ -62,7 +64,7 @@ export function AuthPanel({
                             >
                                 :
                             </span>
-                            <input
+                            <InputControl
                                 type="number"
                                 value={portOverride}
                                 onChange={(e) => setPortOverride(e.target.value)}
@@ -80,7 +82,7 @@ export function AuthPanel({
                                     className="absolute left-3 top-1/2 -translate-y-1/2 text-app-muted/40 pointer-events-none"
                                     aria-hidden="true"
                                 />
-                                <input
+                                <InputControl
                                     type="text"
                                     value={privateKeyPath}
                                     onChange={(e) => setPrivateKeyPath(e.target.value)}
@@ -90,15 +92,20 @@ export function AuthPanel({
                                     className="w-full bg-app-surface/60 border border-app-border/40 rounded-xl pl-8 pr-3 py-2 text-xs text-app-text placeholder:text-app-muted/30 focus:border-app-accent/50 outline-none transition-colors font-mono disabled:opacity-40"
                                 />
                             </div>
-                            <button
+                            <IconButton
+                                size="custom"
+                                variant="ghost"
                                 type="button"
                                 onClick={onBrowseKey}
-                                aria-label="Browse for private key file"
                                 disabled={useSshAgent}
                                 className="px-3 bg-app-surface/60 border border-app-border/40 rounded-xl text-app-muted/50 hover:text-app-accent hover:border-app-accent/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 disabled:opacity-40"
-                            >
-                                <FolderOpen size={13} />
-                            </button>
+                                label="Browse for private key file"
+                                icon={
+                                    <>
+                                        <FolderOpen size={13} />
+                                    </>
+                                }
+                            />
                         </div>
                         {setUseSshAgent && (
                             <div className="col-span-2 flex items-center gap-1">

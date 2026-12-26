@@ -5,6 +5,7 @@ import { shellEntryForIcon } from '../../../lib/shells/bundledShellIcon';
 import type { ShellEntry } from '../../../lib/shells/types';
 import type { AppSettings } from '../../../store/settingsSlice';
 import { ShellIcon } from '../../icons/ShellIcon';
+import { InputControl } from '../../ui/FieldControl.js';
 import { Select } from '../../ui/Select';
 import { withOrphanSelectOption } from '../../ui/selectOptions';
 import { Section } from '../common/Section';
@@ -196,7 +197,7 @@ export function TerminalTab({
                                         Minutes before background host PTYs suspend
                                     </p>
                                 </div>
-                                <input
+                                <InputControl
                                     type="number"
                                     min={1}
                                     max={60}

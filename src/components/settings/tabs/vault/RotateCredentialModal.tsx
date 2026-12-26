@@ -3,6 +3,7 @@ import { useShowHostAddressesInLists } from '../../../../features/connections/pr
 import { isPasswordCredentialKind } from '../../../../vault/credentialTypes';
 import type { VaultItem } from '../../../../vault/ipc';
 import { Button } from '../../../ui/Button';
+import { TextareaControl } from '../../../ui/FieldControl.js';
 import { Input } from '../../../ui/Input';
 import { Modal } from '../../../ui/Modal';
 import { CredentialFileButton } from './CredentialFileButton';
@@ -100,7 +101,7 @@ export function RotateCredentialModal({
                                     disabled={isLoading || !isOpen}
                                 />
                             </div>
-                            <textarea
+                            <TextareaControl
                                 id="vault-rotate-private-key"
                                 value={secret}
                                 onChange={(event) => onSecretChange(event.target.value)}

@@ -80,6 +80,7 @@ import { SshAgentPanel } from '../connections/SshAgentPanel';
 import { SshAlgorithmsDialog } from '../connections/SshAlgorithmsDialog';
 import { useHostNetworkPreference } from '../connections/useHostNetworkPreference';
 import { Button } from '../ui/Button';
+import { InputControl, TextareaControl } from '../ui/FieldControl.js';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
@@ -116,7 +117,7 @@ function PastedKeyTextarea({
 }) {
     return (
         <div className="space-y-2">
-            <textarea
+            <TextareaControl
                 value={value}
                 className="w-full h-28 rounded-lg border border-app-border bg-app-bg px-3 py-2 text-xs font-mono text-app-text placeholder:text-app-muted/50 resize-none focus:outline-none focus:ring-1 focus:ring-app-accent/50"
                 placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----"
@@ -1759,7 +1760,7 @@ export function AddConnectionModal({
                                                             <label className="text-[10px] text-app-muted shrink-0">
                                                                 Vault label
                                                             </label>
-                                                            <input
+                                                            <InputControl
                                                                 type="text"
                                                                 value={keyVaultLabel}
                                                                 onChange={(e) =>

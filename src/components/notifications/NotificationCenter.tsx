@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { BellOff, BellRing, Settings2, Trash2, Volume2, VolumeX, X } from 'lucide-react';
-import { ZPortal } from '../ui/ZPortal';
-import { useAppStore } from '../../store/useAppStore';
-import { toastAccentClass, toastTypeIcon } from './notificationAppearance';
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from 'react';
+
 import {
     DEFAULT_NOTIFICATION_SETTINGS,
-    notificationCenterClass,
     type NotificationPosition,
+    notificationCenterClass,
 } from '../../features/notifications/notificationHistory';
 import { cn } from '../../lib/utils';
+import { useAppStore } from '../../store/useAppStore';
+import { Button } from '../ui/Button.js';
+import { IconButton } from '../ui/IconButton.js';
+import { ZPortal } from '../ui/ZPortal';
+import { toastAccentClass, toastTypeIcon } from './notificationAppearance';
 
 const POSITION_OPTIONS: ReadonlyArray<{ value: NotificationPosition; label: string }> = [
     { value: 'top-left', label: 'Top left' },
@@ -23,24 +26,32 @@ const RELATIVE_TIME_TICK_MS = 15_000;
 
 function formatRelativeTime(createdAt: number, now: number): string {
     const delta = Math.max(0, now - createdAt);
-    if (delta < 15_000) return 'Just now';
-    if (delta < 60_000) return `${Math.floor(delta / 1000)}s ago`;
-    if (delta < 3_600_000) return `${Math.floor(delta / 60_000)}m ago`;
-    if (delta < 86_400_000) return `${Math.floor(delta / 3_600_000)}h ago`;
+    if (delta < 15_000) {
+        return 'Just now';
+    }
+    if (delta < 60_000) {
+        return `${Math.floor(delta / 1000)}s ago`;
+    }
+    if (delta < 3_600_000) {
+        return `${Math.floor(delta / 60_000)}m ago`;
+    }
+    if (delta < 86_400_000) {
+        return `${Math.floor(delta / 3_600_000)}h ago`;
+    }
     return `${Math.floor(delta / 86_400_000)}d ago`;
 }
 
 export function NotificationCenter() {
-    const open = useAppStore(state => state.notificationCenterOpen);
-    const history = useAppStore(state => state.notificationHistory);
-    const closeNotificationCenter = useAppStore(state => state.closeNotificationCenter);
-    const clearNotifications = useAppStore(state => state.clearNotifications);
-    const removeNotification = useAppStore(state => state.removeNotification);
-    const runNotificationAction = useAppStore(state => state.runNotificationAction);
-    const notificationSettings = useAppStore(state =>
-        state.settings.notifications ?? DEFAULT_NOTIFICATION_SETTINGS,
+    const open = useAppStore((state) => state.notificationCenterOpen);
+    const history = useAppStore((state) => state.notificationHistory);
+    const closeNotificationCenter = useAppStore((state) => state.closeNotificationCenter);
+    const clearNotifications = useAppStore((state) => state.clearNotifications);
+    const removeNotification = useAppStore((state) => state.removeNotification);
+    const runNotificationAction = useAppStore((state) => state.runNotificationAction);
+    const notificationSettings = useAppStore(
+        (state) => state.settings.notifications ?? DEFAULT_NOTIFICATION_SETTINGS,
     );
-    const updateSettings = useAppStore(state => state.updateSettings);
+    const updateSettings = useAppStore((state) => state.updateSettings);
     const [prefsOpen, setPrefsOpen] = useState(false);
     const [now, setNow] = useState(() => Date.now());
     const panelRef = useRef<HTMLDivElement>(null);
@@ -75,14 +86,20 @@ export function NotificationCenter() {
         } else if (event.key === 'End') {
             nextIndex = lastIndex;
         }
-        if (nextIndex === null) return;
+        if (nextIndex === null) {
+            return;
+        }
         event.preventDefault();
         const nextOption = POSITION_OPTIONS[nextIndex];
-        if (nextOption) selectPosition(nextOption.value);
+        if (nextOption) {
+            selectPosition(nextOption.value);
+        }
     };
 
     useEffect(() => {
-        if (!open) return;
+        if (!open) {
+            return;
+        }
 
         const getFocusable = (root: HTMLElement): HTMLElement[] => {
             const nodes = root.querySelectorAll<HTMLElement>(
@@ -90,8 +107,12 @@ export function NotificationCenter() {
             );
             return [...nodes].filter((el) => {
                 // Respect roving tabindex (e.g. radiogroup): only tabIndex >= 0 is a Tab stop.
-                if (el.tabIndex < 0) return false;
-                if (el.getAttribute('aria-hidden') === 'true') return false;
+                if (el.tabIndex < 0) {
+                    return false;
+                }
+                if (el.getAttribute('aria-hidden') === 'true') {
+                    return false;
+                }
                 const style = window.getComputedStyle(el);
                 return style.display !== 'none' && style.visibility !== 'hidden';
             });
@@ -103,7 +124,9 @@ export function NotificationCenter() {
                 closeNotificationCenter();
                 return;
             }
-            if (event.key !== 'Tab' || !panelRef.current) return;
+            if (event.key !== 'Tab' || !panelRef.current) {
+                return;
+            }
 
             const focusable = getFocusable(panelRef.current);
             if (focusable.length === 0) {
@@ -131,8 +154,13 @@ export function NotificationCenter() {
 
         const onPointer = (event: MouseEvent) => {
             const target = event.target as HTMLElement | null;
-            if (!target) return;
-            if (target.closest('[data-notification-center]') || target.closest('[data-notification-bell]')) {
+            if (!target) {
+                return;
+            }
+            if (
+                target.closest('[data-notification-center]') ||
+                target.closest('[data-notification-bell]')
+            ) {
                 return;
             }
             closeNotificationCenter();
@@ -157,7 +185,9 @@ export function NotificationCenter() {
     }, [open]);
 
     useEffect(() => {
-        if (!open) return;
+        if (!open) {
+            return;
+        }
 
         const active = document.activeElement;
         previousFocusRef.current = active instanceof HTMLElement ? active : null;
@@ -177,7 +207,9 @@ export function NotificationCenter() {
         };
     }, [open]);
 
-    if (!open) return null;
+    if (!open) {
+        return null;
+    }
 
     return (
         <ZPortal className="pointer-events-auto">
@@ -203,35 +235,47 @@ export function NotificationCenter() {
                     </span>
                     <div className="flex items-center gap-1">
                         {history.length > 0 && (
-                            <button
+                            <Button
+                                size="custom"
+                                variant="ghost"
                                 type="button"
                                 onClick={clearNotifications}
                                 className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-medium text-app-muted hover:bg-app-surface hover:text-app-text"
                             >
                                 <Trash2 size={11} />
                                 Clear all
-                            </button>
+                            </Button>
                         )}
-                        <button
+                        <IconButton
+                            size="custom"
+                            variant="ghost"
                             type="button"
-                            onClick={() => setPrefsOpen(prefsWereOpen => !prefsWereOpen)}
+                            onClick={() => setPrefsOpen((prefsWereOpen) => !prefsWereOpen)}
                             className={cn(
                                 'rounded-md p-1 text-app-muted hover:bg-app-surface hover:text-app-text',
                                 prefsOpen && 'bg-app-accent/15 text-app-accent',
                             )}
                             aria-expanded={prefsOpen}
-                            aria-label="Notification settings"
-                        >
-                            <Settings2 size={13} />
-                        </button>
-                        <button
+                            label="Notification settings"
+                            icon={
+                                <>
+                                    <Settings2 size={13} />
+                                </>
+                            }
+                        />
+                        <IconButton
+                            size="custom"
+                            variant="ghost"
                             type="button"
                             onClick={closeNotificationCenter}
                             className="rounded-md p-1 text-app-muted hover:bg-app-surface hover:text-app-text"
-                            aria-label="Close notifications"
-                        >
-                            <X size={13} />
-                        </button>
+                            label="Close notifications"
+                            icon={
+                                <>
+                                    <X size={13} />
+                                </>
+                            }
+                        />
                     </div>
                 </div>
                 {prefsOpen && (
@@ -259,7 +303,9 @@ export function NotificationCenter() {
                                             aria-checked={selected}
                                             tabIndex={selected ? 0 : -1}
                                             onClick={() => selectPosition(option.value)}
-                                            onKeyDown={event => handlePositionKeyDown(event, index)}
+                                            onKeyDown={(event) =>
+                                                handlePositionKeyDown(event, index)
+                                            }
                                             className={cn(
                                                 'rounded-md border px-2 py-1 text-[10px] font-medium transition-colors',
                                                 selected
@@ -276,7 +322,11 @@ export function NotificationCenter() {
                         <div className="flex items-center gap-1">
                             <button
                                 type="button"
-                                onClick={() => patchNotifications({ doNotDisturb: !notificationSettings.doNotDisturb })}
+                                onClick={() =>
+                                    patchNotifications({
+                                        doNotDisturb: !notificationSettings.doNotDisturb,
+                                    })
+                                }
                                 className={cn(
                                     'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-[10px] font-medium transition-colors',
                                     notificationSettings.doNotDisturb
@@ -285,12 +335,20 @@ export function NotificationCenter() {
                                 )}
                                 aria-pressed={notificationSettings.doNotDisturb}
                             >
-                                {notificationSettings.doNotDisturb ? <BellOff size={12} /> : <BellRing size={12} />}
+                                {notificationSettings.doNotDisturb ? (
+                                    <BellOff size={12} />
+                                ) : (
+                                    <BellRing size={12} />
+                                )}
                                 Do not disturb
                             </button>
                             <button
                                 type="button"
-                                onClick={() => patchNotifications({ playSound: !notificationSettings.playSound })}
+                                onClick={() =>
+                                    patchNotifications({
+                                        playSound: !notificationSettings.playSound,
+                                    })
+                                }
                                 className={cn(
                                     'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-[10px] font-medium transition-colors',
                                     notificationSettings.playSound
@@ -299,7 +357,11 @@ export function NotificationCenter() {
                                 )}
                                 aria-pressed={notificationSettings.playSound}
                             >
-                                {notificationSettings.playSound ? <Volume2 size={12} /> : <VolumeX size={12} />}
+                                {notificationSettings.playSound ? (
+                                    <Volume2 size={12} />
+                                ) : (
+                                    <VolumeX size={12} />
+                                )}
                                 Sound
                             </button>
                         </div>
@@ -307,12 +369,15 @@ export function NotificationCenter() {
                 )}
                 {history.length === 0 ? (
                     <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-app-muted">
-                        <BellOff size={18} className="opacity-60" />
+                        <BellOff
+                            size={18}
+                            className="opacity-60"
+                        />
                         <p className="text-xs">No notifications</p>
                     </div>
                 ) : (
                     <ul className="min-h-0 flex-1 overflow-y-auto py-1">
-                        {history.map(item => (
+                        {history.map((item) => (
                             <li
                                 key={item.id}
                                 className={cn(
@@ -320,35 +385,48 @@ export function NotificationCenter() {
                                     toastAccentClass(item.type),
                                 )}
                             >
-                                <span className="mt-0.5">{toastTypeIcon(item.type, 'w-3.5 h-3.5 shrink-0')}</span>
+                                <span className="mt-0.5">
+                                    {toastTypeIcon(item.type, 'w-3.5 h-3.5 shrink-0')}
+                                </span>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs leading-4 text-app-text">{item.message}</p>
+                                    <p className="text-xs leading-4 text-app-text">
+                                        {item.message}
+                                    </p>
                                     <p className="mt-0.5 text-[10px] text-app-muted">
                                         {formatRelativeTime(item.createdAt, now)}
                                     </p>
                                     {item.actions && item.actions.length > 0 && (
                                         <div className="mt-1.5 flex flex-wrap gap-1">
-                                            {item.actions.map(action => (
-                                                <button
+                                            {item.actions.map((action) => (
+                                                <Button
+                                                    size="custom"
+                                                    variant="ghost"
                                                     key={action.id}
                                                     type="button"
-                                                    onClick={() => runNotificationAction(item.id, action.id)}
+                                                    onClick={() =>
+                                                        runNotificationAction(item.id, action.id)
+                                                    }
                                                     className="rounded-md bg-app-bg px-2 py-0.5 text-[10px] font-medium text-app-text hover:bg-app-border"
                                                 >
                                                     {action.label}
-                                                </button>
+                                                </Button>
                                             ))}
                                         </div>
                                     )}
                                 </div>
-                                <button
+                                <IconButton
+                                    size="custom"
+                                    variant="ghost"
                                     type="button"
                                     onClick={() => removeNotification(item.id)}
                                     className="shrink-0 rounded-md p-0.5 text-app-muted opacity-0 transition-opacity hover:bg-app-bg hover:text-app-text hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/60 group-hover:opacity-100"
-                                    aria-label="Clear notification"
-                                >
-                                    <X size={12} />
-                                </button>
+                                    label="Clear notification"
+                                    icon={
+                                        <>
+                                            <X size={12} />
+                                        </>
+                                    }
+                                />
                             </li>
                         ))}
                     </ul>

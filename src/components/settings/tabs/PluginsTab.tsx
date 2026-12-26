@@ -2,6 +2,8 @@ import { clsx } from 'clsx';
 import { Play, RefreshCw } from 'lucide-react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
+import { Button } from '../../ui/Button.js';
+
 export type PluginTab = 'installed' | 'marketplace' | 'developer';
 
 interface PluginsTabProps {
@@ -110,14 +112,16 @@ export function PluginsTab({
                             </p>
                         </div>
                     </div>
-                    <button
+                    <Button
+                        size="custom"
+                        variant="primary"
                         type="button"
                         onClick={onRestartNow}
                         className="px-3 py-1.5 rounded-md bg-[var(--color-app-accent)] text-control-on-primary text-[10px] font-medium enabled:hover:bg-control-primary-hover transition-all flex items-center gap-1.5 shadow-sm"
                     >
                         <Play size={10} />
                         Restart Now
-                    </button>
+                    </Button>
                 </div>
             )}
 

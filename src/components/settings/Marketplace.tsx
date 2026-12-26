@@ -11,6 +11,7 @@ import {
     getPluginCategoryLabel,
     type PluginCategory,
 } from '../editor/providers';
+import { Button } from '../ui/Button.js';
 import { Select } from '../ui/Select';
 import { IconResolver } from './common/IconResolver';
 
@@ -266,7 +267,9 @@ export function Marketplace({
                                             {localVersion &&
                                                 compareVersion(plugin.version, localVersion) >
                                                     0 && (
-                                                    <button
+                                                    <Button
+                                                        size="custom"
+                                                        variant="primary"
                                                         onClick={() => handleInstall(plugin)}
                                                         disabled={
                                                             processing ||
@@ -282,7 +285,7 @@ export function Marketplace({
                                                         }
                                                         className={clsx(
                                                             'px-2 py-1 rounded text-[10px] font-medium flex items-center gap-1.5 transition-colors',
-                                                            'bg-blue-700 text-white hover:opacity-90',
+                                                            'bg-app-accent text-control-on-primary enabled:hover:bg-control-primary-hover',
                                                             (processing ||
                                                                 !plugin.registryVerified ||
                                                                 revoked) &&
@@ -296,15 +299,17 @@ export function Marketplace({
                                                             <Download className="w-3 h-3" />
                                                         )}
                                                         Update
-                                                    </button>
+                                                    </Button>
                                                 )}
                                             {!localPlugin?.path.startsWith('builtin://') && (
-                                                <button
+                                                <Button
+                                                    size="custom"
+                                                    variant="ghost"
                                                     onClick={() => handleUninstall(plugin.id)}
                                                     disabled={processing}
                                                     className={clsx(
                                                         'px-2 py-1 rounded text-[10px] font-medium flex items-center gap-1.5 transition-colors',
-                                                        'bg-[var(--color-app-surface)] hover:bg-red-500/10 hover:text-app-danger text-[var(--color-app-muted)]',
+                                                        'bg-[var(--color-app-surface)] hover:bg-app-danger/10 hover:text-app-danger text-[var(--color-app-muted)]',
                                                         processing &&
                                                             'opacity-50 cursor-not-allowed',
                                                     )}
@@ -315,11 +320,13 @@ export function Marketplace({
                                                         <Trash2 className="w-3 h-3" />
                                                     )}
                                                     Uninstall
-                                                </button>
+                                                </Button>
                                             )}
                                         </div>
                                     ) : (
-                                        <button
+                                        <Button
+                                            size="custom"
+                                            variant="primary"
                                             onClick={() => handleInstall(plugin)}
                                             disabled={
                                                 processing || !plugin.registryVerified || revoked
@@ -350,7 +357,7 @@ export function Marketplace({
                                                 : plugin.registryVerified
                                                   ? 'Install'
                                                   : 'Unavailable'}
-                                        </button>
+                                        </Button>
                                     )}
                                 </div>
                                 <p className="text-[11px] text-[var(--color-app-muted)] mt-1 line-clamp-1 opacity-80">

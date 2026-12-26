@@ -170,7 +170,7 @@ export const FolderItem = memo(function FolderItem({
                     variant="ghost"
                     size="icon"
                     aria-label="Delete folder"
-                    className="h-5 w-5 hover:text-red-400"
+                    className="h-5 w-5 hover:text-control-danger"
                     onClick={(e) => {
                         e.stopPropagation();
                         onDeleteFolder(node.path);

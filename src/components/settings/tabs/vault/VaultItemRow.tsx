@@ -9,6 +9,7 @@ import {
 } from '../../../../vault/credentialTypes';
 import type { VaultItem } from '../../../../vault/ipc';
 import { Button } from '../../../ui/Button';
+import { IconButton } from '../../../ui/IconButton.js';
 
 export interface VaultItemActions {
     onInspect: (itemId: string) => void;
@@ -133,15 +134,20 @@ export const VaultItemRow = memo(function VaultItemRow({
                     <History size={12} />
                     History
                 </Button>
-                <button
+                <IconButton
+                    size="custom"
+                    variant="ghost"
                     type="button"
                     onClick={() => actions.current.onDelete(item.id, item.label)}
                     className="focus:opacity-100 focus-visible:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-400/40 p-1.5 rounded-md text-[var(--color-app-muted)] hover:text-app-danger hover:bg-red-400/10 transition-all"
                     title="Delete item"
-                    aria-label={`Delete ${displayLabel}`}
-                >
-                    <Trash2 size={14} />
-                </button>
+                    label={`Delete ${displayLabel}`}
+                    icon={
+                        <>
+                            <Trash2 size={14} />
+                        </>
+                    }
+                />
             </div>
         </div>
     );

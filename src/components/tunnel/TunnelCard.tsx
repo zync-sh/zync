@@ -19,6 +19,8 @@ import {
 } from '../../features/tunnels/presentation/tunnelDisplay';
 import { cn } from '../../lib/utils';
 import { OSIcon } from '../icons/OSIcon';
+import { Button } from '../ui/Button.js';
+import { IconButton } from '../ui/IconButton.js';
 
 export interface TunnelConfig {
     id: string;
@@ -182,7 +184,9 @@ function StatusToggle({
     compact?: boolean;
 }) {
     return (
-        <button
+        <Button
+            size="custom"
+            variant="ghost"
             type="button"
             onClick={onClick}
             className={cn(
@@ -215,7 +219,7 @@ function StatusToggle({
                 )}
             </span>
             {isActive ? 'Running' : 'Start'}
-        </button>
+        </Button>
     );
 }
 
@@ -287,41 +291,65 @@ function CardActions({
     return (
         <div className="flex items-center gap-0.5">
             {(tunnel.type === 'local' || isDynamic) && (
-                <button
+                <IconButton
+                    size="custom"
+                    variant="ghost"
                     type="button"
                     onClick={onCopy}
                     className="rounded-md p-1.5 text-app-muted transition-colors hover:bg-app-surface hover:text-app-text"
                     title={isDynamic ? 'Copy SOCKS URL' : 'Copy local address'}
-                >
-                    <Copy size={13} />
-                </button>
+                    label={isDynamic ? 'Copy SOCKS URL' : 'Copy local address'}
+                    icon={
+                        <>
+                            <Copy size={13} />
+                        </>
+                    }
+                />
             )}
             {tunnel.type === 'local' && isActive && (
-                <button
+                <IconButton
+                    size="custom"
+                    variant="ghost"
                     type="button"
                     onClick={() => onOpenBrowser(tunnel.localPort)}
                     className="rounded-md p-1.5 text-app-muted transition-colors hover:bg-app-surface hover:text-app-text"
                     title="Open in browser"
-                >
-                    <ExternalLink size={13} />
-                </button>
+                    label="Open in browser"
+                    icon={
+                        <>
+                            <ExternalLink size={13} />
+                        </>
+                    }
+                />
             )}
-            <button
+            <IconButton
+                size="custom"
+                variant="ghost"
                 type="button"
                 onClick={onEdit}
                 className="rounded-md p-1.5 text-app-muted transition-colors hover:bg-app-surface hover:text-app-text"
                 title="Edit"
-            >
-                <MoreHorizontal size={13} />
-            </button>
-            <button
+                label="Edit"
+                icon={
+                    <>
+                        <MoreHorizontal size={13} />
+                    </>
+                }
+            />
+            <IconButton
+                size="custom"
+                variant="ghost"
                 type="button"
                 onClick={onDelete}
-                className="rounded-md p-1.5 text-app-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
+                className="rounded-md p-1.5 text-app-muted transition-colors hover:bg-app-danger/10 hover:text-control-danger"
                 title="Delete"
-            >
-                <Trash2 size={13} />
-            </button>
+                label="Delete"
+                icon={
+                    <>
+                        <Trash2 size={13} />
+                    </>
+                }
+            />
         </div>
     );
 }

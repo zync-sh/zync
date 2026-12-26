@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from 'react';
 
 import type { UpdateInfo, UpdateStatus } from '../../../store/updateSlice';
+import { Button } from '../../ui/Button.js';
 import type { Contributor } from '../hooks/useAboutStats';
 
 interface AboutTabProps {
@@ -78,7 +79,9 @@ export function AboutTab({
                     <span className="w-1 h-1 rounded-full bg-[var(--color-app-muted)]/60" />
                     <span className="text-xs text-[var(--color-app-muted)]">{platformLabel}</span>
                 </div>
-                <button
+                <Button
+                    size="custom"
+                    variant="primary"
                     onClick={onUpdateAction}
                     disabled={updateStatus === 'checking' || updateStatus === 'downloading'}
                     className={`
@@ -116,7 +119,7 @@ export function AboutTab({
                         {updateStatus === 'not-available' && 'Up to date'}
                         {updateStatus === 'error' && 'Update Failed (Retry)'}
                     </span>
-                </button>
+                </Button>
 
                 {updateStatus === 'downloading' && (
                     <div
@@ -144,7 +147,9 @@ export function AboutTab({
                         v{updateInfo.version} ready to install
                     </p>
                 )}
-                <button
+                <Button
+                    size="custom"
+                    variant="ghost"
                     onClick={onOpenReleaseNotes}
                     className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 text-xs text-[var(--color-app-muted)] hover:text-app-accent transition-colors rounded-md hover:bg-[var(--color-app-surface)]/50 cursor-pointer"
                 >
@@ -154,7 +159,7 @@ export function AboutTab({
                         size={12}
                         className="transition-transform duration-200"
                     />
-                </button>
+                </Button>
 
                 {import.meta.env.DEV && (
                     <div className="mt-3 pt-2.5 border-t border-[var(--color-app-border)]/40 flex flex-wrap items-center justify-center gap-2">

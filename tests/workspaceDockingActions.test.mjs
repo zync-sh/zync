@@ -1264,6 +1264,7 @@ function harness(
                 './PaneLayoutView': { PaneLayoutView: () => null },
                 './PaneLeafView': { PaneLeafView: () => null },
                 '../ui/Button': { Button },
+                '../ui/IconButton.js': { IconButton: Button },
             },
             { window },
         );

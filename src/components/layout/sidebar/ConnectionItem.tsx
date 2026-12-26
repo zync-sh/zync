@@ -250,7 +250,7 @@ export const ConnectionItem = memo(function ConnectionItem({
                                             label="Disconnect"
                                             icon={<Unplug size={12} />}
                                             className={cn(
-                                                'h-5 w-5 rounded-md p-1 text-app-muted hover:bg-app-surface hover:text-red-400',
+                                                'h-5 w-5 rounded-md p-1 text-app-muted hover:bg-app-surface hover:text-control-danger',
                                                 CONTROL_INSET_FOCUS_CLASSES,
                                             )}
                                             onKeyDown={(e) => e.stopPropagation()}

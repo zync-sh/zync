@@ -2,6 +2,7 @@ import { listen } from '@tauri-apps/api/event';
 import { Bug } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { Button } from '../../components/ui/Button.js';
 import { Modal } from '../../components/ui/Modal';
 import { useAppStore } from '../../store/useAppStore';
 import { getExistingInstallId } from '../installation/identity';
@@ -229,7 +230,9 @@ export function FeedbackInbox() {
                         >
                             Refresh inbox
                         </button>
-                        <button
+                        <Button
+                            size="custom"
+                            variant="ghost"
                             type="button"
                             onClick={reportIssue}
                             className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-app-border px-2.5 py-1.5 text-xs font-medium text-app-text transition-colors hover:bg-app-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/60"
@@ -239,7 +242,7 @@ export function FeedbackInbox() {
                                 aria-hidden="true"
                             />
                             Report issue
-                        </button>
+                        </Button>
                     </div>
                     {!legacyClaimed && legacyInstallId && (
                         <div className="space-y-2 rounded-lg border border-app-border bg-app-surface/40 p-3 text-xs">
@@ -250,13 +253,15 @@ export function FeedbackInbox() {
                                 existing installation ID rather than the newer private inbox
                                 credential. Only connect surveys on your own device.
                             </p>
-                            <button
+                            <Button
+                                size="custom"
+                                variant="primary"
                                 disabled={claiming}
                                 onClick={() => void connectEarlierSurveys()}
                                 className="rounded-md bg-app-accent px-3 py-2 font-medium text-control-on-primary disabled:opacity-50"
                             >
                                 {claiming ? 'Connecting…' : 'Connect earlier surveys'}
-                            </button>
+                            </Button>
                         </div>
                     )}
                     {claimResult && (

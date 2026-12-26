@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 
+import { IconButton } from '../ui/IconButton.js';
 import { Input } from '../ui/Input';
 
 interface KeyPassphraseInputProps {
@@ -39,15 +40,16 @@ export function KeyPassphraseInput({
                 onKeyUp={(event) => setCapsLock(event.getModifierState('CapsLock'))}
                 onBlur={() => setCapsLock(false)}
                 rightElement={
-                    <button
+                    <IconButton
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         className="text-app-muted hover:text-app-text"
-                        aria-label={visible ? 'Hide key passphrase' : 'Show key passphrase'}
                         title={visible ? 'Hide key passphrase' : 'Show key passphrase'}
                         onClick={() => setVisible((current) => !current)}
-                    >
-                        {visible ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
+                        label={visible ? 'Hide key passphrase' : 'Show key passphrase'}
+                        icon={<>{visible ? <EyeOff size={15} /> : <Eye size={15} />}</>}
+                    />
                 }
             />
             {capsLock && <p className="px-1 text-[10px] text-app-warning">Caps Lock is on</p>}

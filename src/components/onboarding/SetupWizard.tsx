@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 
 import { cn } from '../../lib/utils';
 import { useAppStore } from '../../store/useAppStore';
+import { Button } from '../ui/Button.js';
 
 // @ts-ignore
 const ipc = window.ipcRenderer;
@@ -323,18 +324,22 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
                                     </div>
 
                                     <div className="flex justify-between pt-4">
-                                        <button
+                                        <Button
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={handleBack}
                                             className="px-4 py-2 text-sm font-medium text-app-muted hover:text-app-text"
                                         >
                                             Back
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={handleNext}
                                             className="px-6 py-2 bg-app-text text-app-bg text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
                                         >
                                             Next
-                                        </button>
+                                        </Button>
                                     </div>
                                 </motion.div>
                             )}
@@ -427,18 +432,22 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
                                     </div>
 
                                     <div className="flex justify-between pt-4">
-                                        <button
+                                        <Button
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={handleBack}
                                             className="px-4 py-2 text-sm font-medium text-app-muted hover:text-app-text"
                                         >
                                             Back
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={handleNext}
                                             className="px-6 py-2 bg-app-text text-app-bg text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
                                         >
                                             Next
-                                        </button>
+                                        </Button>
                                     </div>
                                 </motion.div>
                             )}
@@ -539,18 +548,22 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
                                     </div>
 
                                     <div className="flex justify-between pt-4">
-                                        <button
+                                        <Button
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={handleBack}
                                             className="px-4 py-2 text-sm font-medium text-app-muted hover:text-app-text"
                                         >
                                             Back
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
+                                            size="custom"
+                                            variant="ghost"
                                             onClick={handleNext}
                                             className="px-6 py-2 bg-app-text text-app-bg text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
                                         >
                                             Next
-                                        </button>
+                                        </Button>
                                     </div>
                                 </motion.div>
                             )}
@@ -575,12 +588,14 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
                                         </p>
                                     </div>
 
-                                    <button
+                                    <Button
+                                        size="custom"
+                                        variant="primary"
                                         onClick={handleFinish}
                                         className="w-full py-3 bg-app-accent text-control-on-primary font-bold rounded-xl shadow-lg shadow-app-accent/20 enabled:hover:bg-control-primary-hover active:scale-95 transition-all text-sm"
                                     >
                                         Launch Zync
-                                    </button>
+                                    </Button>
                                 </motion.div>
                             )}
                         </AnimatePresence>

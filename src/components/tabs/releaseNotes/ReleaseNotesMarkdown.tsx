@@ -27,6 +27,7 @@ import { rewriteMarkdownMediaUrls } from '../../../lib/releaseNotes/mediaUrls';
 import { getNodeText } from '../../../lib/releaseNotes/reactText';
 import { RELEASE_NOTES_SANITIZE_SCHEMA } from '../../../lib/releaseNotes/sanitizeSchema';
 import { releaseNotesUrlTransform } from '../../../lib/releaseNotes/urlTransform';
+import { Button } from '../../ui/Button.js';
 import { KeyboardKey } from '../../ui/KeyboardKey';
 import { ReleaseNotesImage, ReleaseNotesVideo } from './ReleaseNotesMedia';
 
@@ -125,7 +126,9 @@ function CodeBlock({
                 <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--color-app-muted)]">
                     {language || 'code'}
                 </span>
-                <button
+                <Button
+                    size="custom"
+                    variant="ghost"
                     type="button"
                     onClick={copy}
                     className="flex items-center gap-1 text-[10px] text-[var(--color-app-muted)] transition-colors hover:text-[var(--color-app-text)]"
@@ -139,7 +142,7 @@ function CodeBlock({
                         <Copy size={11} />
                     )}
                     {copied ? 'Copied!' : 'Copy'}
-                </button>
+                </Button>
             </div>
             <SyntaxHighlighter
                 language={language}

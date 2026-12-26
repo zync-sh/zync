@@ -10,6 +10,7 @@ import {
 } from '../../lib/releaseNotes/headings';
 import { getNodeText } from '../../lib/releaseNotes/reactText';
 import { useAppStore } from '../../store/useAppStore';
+import { Button } from '../ui/Button.js';
 import { ReleaseNotesMarkdown } from './releaseNotes/ReleaseNotesMarkdown';
 
 interface GithubRelease {
@@ -339,12 +340,14 @@ const ReleaseNotesTab: React.FC = () => {
                         )}
 
                         {thisTab && (
-                            <button
+                            <Button
+                                size="custom"
+                                variant="primary"
                                 onClick={() => closeTab(thisTab.id)}
                                 className="rounded-md bg-[var(--color-app-accent)] px-4 py-1.5 text-xs font-medium text-control-on-primary transition-all enabled:hover:bg-control-primary-hover"
                             >
                                 Got it!
-                            </button>
+                            </Button>
                         )}
                     </div>
                 </div>

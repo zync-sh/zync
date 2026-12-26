@@ -17,6 +17,7 @@ import { cn } from '../../lib/utils';
 import { useAppStore } from '../../store/useAppStore';
 import type { DockTabPointerHandlers } from '../layout/tabDock';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton.js';
 import { PaneSurfaceLayer } from '../workspace/PaneSurfaceLayer';
 import { usePaneSurfaceGeometry } from '../workspace/usePaneSurfaceGeometry';
 import { WorkspaceDockingFrame } from '../workspace/WorkspaceDockingFrame';
@@ -435,23 +436,35 @@ export function TerminalManager({
                                     />
                                 )}
                                 <span className="truncate flex-1">{tab.title}</span>
-                                <button
+                                <IconButton
+                                    size="custom"
+                                    variant="ghost"
                                     onClick={(e) => handleCloseTab(tab.id, e)}
-                                    className="opacity-0 group-hover:opacity-100 hover:bg-app-bg p-0.5 rounded text-app-muted hover:text-red-400 transition-all"
-                                >
-                                    <X size={10} />
-                                </button>
+                                    className="opacity-0 group-hover:opacity-100 hover:bg-app-bg p-0.5 rounded text-app-muted hover:text-control-danger transition-all"
+                                    label="Close terminal tab"
+                                    icon={
+                                        <>
+                                            <X size={10} />
+                                        </>
+                                    }
+                                />
                             </div>
                         ))}
                     </div>
 
-                    <button
+                    <IconButton
+                        size="custom"
+                        variant="ghost"
                         onClick={handleNewTab}
                         className="h-6 w-6 flex items-center justify-center rounded text-app-muted hover:text-app-text hover:bg-app-surface transition-colors"
                         title="New Terminal Tab"
-                    >
-                        <Plus size={14} />
-                    </button>
+                        label="New Terminal Tab"
+                        icon={
+                            <>
+                                <Plus size={14} />
+                            </>
+                        }
+                    />
                 </div>
             )}
 

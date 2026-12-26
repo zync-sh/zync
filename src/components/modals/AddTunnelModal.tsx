@@ -15,6 +15,7 @@ import { type Connection, type TunnelConfig, useAppStore } from '../../store/use
 import { OSIcon } from '../icons/OSIcon';
 import { Button } from '../ui/Button';
 import { GroupSelector } from '../ui/GroupSelector';
+import { IconButton } from '../ui/IconButton.js';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { Select } from '../ui/Select';
@@ -673,9 +674,10 @@ export function AddTunnelModal({
                                                                     />
                                                                 </div>
                                                                 <div className="col-span-1 flex justify-end">
-                                                                    <button
+                                                                    <IconButton
+                                                                        size="custom"
+                                                                        variant="ghost"
                                                                         type="button"
-                                                                        aria-label="Remove bulk forward row"
                                                                         onClick={() => {
                                                                             const newRows =
                                                                                 bulkRows.filter(
@@ -687,17 +689,23 @@ export function AddTunnelModal({
                                                                         disabled={
                                                                             bulkRows.length <= 1
                                                                         }
-                                                                        className="p-1.5 text-app-muted opacity-0 group-hover:opacity-100 transition-all rounded-md hover:bg-red-500/10 hover:text-red-400 disabled:opacity-0"
-                                                                    >
-                                                                        <Trash2 size={14} />
-                                                                    </button>
+                                                                        className="p-1.5 text-app-muted opacity-0 group-hover:opacity-100 transition-all rounded-md hover:bg-app-danger/10 hover:text-control-danger disabled:opacity-0"
+                                                                        label="Remove bulk forward row"
+                                                                        icon={
+                                                                            <>
+                                                                                <Trash2 size={14} />
+                                                                            </>
+                                                                        }
+                                                                    />
                                                                 </div>
                                                             </motion.div>
                                                         ))}
                                                     </AnimatePresence>
                                                 </div>
 
-                                                <button
+                                                <Button
+                                                    size="custom"
+                                                    variant="ghost"
                                                     type="button"
                                                     onClick={() =>
                                                         setBulkRows([
@@ -714,7 +722,7 @@ export function AddTunnelModal({
                                                 >
                                                     <Plus size={14} />
                                                     Add row
-                                                </button>
+                                                </Button>
                                             </div>
                                         </motion.div>
                                     )}

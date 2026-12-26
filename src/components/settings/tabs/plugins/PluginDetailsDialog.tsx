@@ -11,6 +11,8 @@ import {
     getPluginPermissionDefinition,
     type InstalledPlugin,
 } from '../../../../features/plugins/types';
+import { Button } from '../../../ui/Button.js';
+import { IconButton } from '../../../ui/IconButton.js';
 import { Modal } from '../../../ui/Modal';
 import { IconResolver } from '../../common/IconResolver';
 
@@ -162,15 +164,20 @@ export function PluginDetailsDialog({
                             {plugin.manifest.id} · v{plugin.manifest.version}
                         </p>
                     </div>
-                    <button
+                    <IconButton
+                        size="custom"
+                        variant="ghost"
                         type="button"
                         onClick={onClose}
                         disabled={isProcessing}
                         className="rounded-md p-1.5 text-[var(--color-app-muted)] hover:bg-[var(--color-app-surface)] hover:text-[var(--color-app-text)] disabled:opacity-50"
-                        aria-label="Close plugin details"
-                    >
-                        <X size={16} />
-                    </button>
+                        label="Close plugin details"
+                        icon={
+                            <>
+                                <X size={16} />
+                            </>
+                        }
+                    />
                 </div>
 
                 <div className="flex-1 space-y-5 overflow-y-auto p-5">
@@ -272,14 +279,16 @@ export function PluginDetailsDialog({
                                         </p>
                                     </div>
                                     {canEditOptional && (
-                                        <button
+                                        <Button
+                                            size="custom"
+                                            variant="primary"
                                             type="button"
                                             onClick={() => void savePermissions()}
                                             disabled={!selectionChanged || isProcessing}
                                             className="rounded-md bg-[var(--color-app-accent)] px-2.5 py-1.5 text-[10px] font-semibold text-control-on-primary disabled:opacity-40"
                                         >
                                             {isProcessing ? 'Applying…' : 'Apply changes'}
-                                        </button>
+                                        </Button>
                                     )}
                                 </div>
                                 <div className="space-y-2">
@@ -387,7 +396,9 @@ export function PluginDetailsDialog({
                                             </p>
                                         </div>
                                     </div>
-                                    <button
+                                    <Button
+                                        size="custom"
+                                        variant="ghost"
                                         type="button"
                                         onClick={() => void rollback()}
                                         disabled={isProcessing}
@@ -397,7 +408,7 @@ export function PluginDetailsDialog({
                                         {isProcessing
                                             ? 'Restoring…'
                                             : `Restore ${details.rollback.version}`}
-                                    </button>
+                                    </Button>
                                 </section>
                             )}
 
@@ -418,15 +429,17 @@ export function PluginDetailsDialog({
                                     </div>
                                 </div>
                                 {!plugin.path.startsWith('builtin://') && (
-                                    <button
+                                    <Button
+                                        size="custom"
+                                        variant="ghost"
                                         type="button"
                                         onClick={() => void clearData()}
                                         disabled={isProcessing || details.storage.keyCount === 0}
-                                        className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-medium text-app-danger hover:bg-red-500/10 disabled:opacity-40"
+                                        className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-medium text-app-danger hover:bg-app-danger/10 disabled:opacity-40"
                                     >
                                         <Trash2 size={12} />
                                         Clear data
-                                    </button>
+                                    </Button>
                                 )}
                             </section>
                         </>

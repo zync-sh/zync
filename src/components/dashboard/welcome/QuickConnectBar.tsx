@@ -15,6 +15,7 @@ import { isXtermKeyboardTarget } from '../../../lib/shortcuts';
 import { cn } from '../../../lib/utils';
 import type { Connection } from '../../../store/connectionSlice';
 import { useAppStore } from '../../../store/useAppStore';
+import { Button } from '../../ui/Button.js';
 import { AuthPanel } from './quick-connect/AuthPanel';
 import { parseConnectionString, parsePort, parseSSHCommand } from './quick-connect/parsing';
 import { SuggestionsDropdown } from './quick-connect/SuggestionsDropdown';
@@ -420,7 +421,9 @@ export function QuickConnectBar({
                             Save
                         </label>
 
-                        <button
+                        <Button
+                            size="custom"
+                            variant="primary"
                             type="submit"
                             disabled={!input.trim()}
                             aria-label="Connect"
@@ -431,7 +434,7 @@ export function QuickConnectBar({
                                 size={11}
                                 aria-hidden="true"
                             />
-                        </button>
+                        </Button>
                     </div>
                 </div>
 
