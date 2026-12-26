@@ -162,6 +162,8 @@ async function checkModalWork(page: Page, url: string) {
     await duplicate.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Saved credential', exact: true }).click();
     await page.getByLabel('Vault credential').click();
+    // The 100-item picker mounts only visible rows until the user filters the list.
+    await page.getByRole('combobox', { name: /Filter Vault credential/i }).fill('Credential 99');
     await page.getByRole('option', { name: /^Credential 99/ }).click();
     assert.ok((await takeReads()).credentials > 0);
     await page.getByRole('button', { name: 'Close', exact: true }).click();
