@@ -57,6 +57,7 @@ export interface SyncCollectionStatus {
 export interface SyncCollectionSetupResult {
     status: SyncCollectionStatus;
     recoveryKey?: string;
+    incompleteRotation?: { code: string; warning: string };
 }
 
 export interface SyncRemoteCollectionSummary {
@@ -445,11 +446,12 @@ async function runStatusRefreshingMutation<T>(
         try {
             providerStatus = await refreshProviderStatus(provider);
         } catch (error) {
+            const lastSync = resultLastSync(result);
             providerStatus = fallbackStatus(
                 provider,
                 {
                     connected: true,
-                    lastSync: resultLastSync(result),
+                    ...(lastSync === undefined ? {} : { lastSync }),
                 },
                 error,
             );
@@ -468,12 +470,14 @@ export const syncIpc = {
         provider: SyncProvider,
         args: SyncCollectionChangePassphraseArgs,
     ): Promise<SyncCollectionStatus> => {
-        const result = await invokeCore<SyncCollectionStatus>('sync_collection_change_passphrase', {
+        return runStatusRefreshingMutation<SyncCollectionStatus>(
             provider,
-            args,
-        });
-        notifySyncStatusChanged(provider);
-        return result;
+            'sync_collection_change_passphrase',
+            {
+                provider,
+                args,
+            },
+        );
     },
     /** Read the collection key and recovery setup status on this device. */
     collectionStatus: async (provider: SyncProvider): Promise<SyncCollectionStatus> =>

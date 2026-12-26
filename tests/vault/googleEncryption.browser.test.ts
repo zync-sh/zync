@@ -45,6 +45,18 @@ try {
         route.request().url().startsWith(base) ? route.continue() : route.abort(),
     );
     await page.goto(new URL(fixture, base).href);
+    const domainActions = page
+        .getByTestId('domain-card')
+        .getByRole('button', { name: /^(Upload|Restore)$/ });
+    assert.ok((await domainActions.count()) > 0);
+    for (const action of await domainActions.all()) {
+        assert.equal(await action.isDisabled(), false);
+    }
+    await page.getByRole('button', { name: 'Toggle OAuth busy' }).click();
+    for (const action of await domainActions.all()) {
+        assert.equal(await action.isDisabled(), false);
+    }
+    await page.getByRole('button', { name: 'Toggle OAuth busy' }).click();
     await page.getByRole('button', { name: 'Change backup passphrase', exact: true }).click();
     let dialog = page.getByRole('dialog', { name: 'Change Google Backup Passphrase' });
     await dialog.getByLabel('Current backup passphrase').fill('old-passphrase');
@@ -85,6 +97,13 @@ try {
     assert.equal((await calls(page, 'sync_collection_forget_key')).length, 0);
     await page.getByRole('button', { name: 'Forget this device', exact: true }).click();
     await confirm.getByRole('button', { name: 'Forget this device', exact: true }).click();
+    await page.waitForFunction(
+        () => document.querySelector('[data-testid=pending]')?.textContent === 'true',
+    );
+    for (const action of await domainActions.all()) {
+        assert.ok(await action.isDisabled());
+    }
+    await page.evaluate(() => window.dispatchEvent(new Event('fixture:complete-forget')));
     await page.waitForFunction(
         () =>
             JSON.parse(document.querySelector('[data-testid=status]')!.textContent!).keyCached ===
@@ -151,6 +170,55 @@ try {
         );
         await changeDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     }
+    await page.getByRole('button', { name: 'Generate recovery result' }).click();
+    let recoveryDialog = page.getByRole('dialog', { name: 'Recovery-key Rotation Incomplete' });
+    await recoveryDialog
+        .getByText('Rotation incomplete. Save the new key and keep the previous one.')
+        .waitFor();
+    assert.equal(
+        (await recoveryDialog.locator('.font-mono .text-app-accent').allTextContents()).join('-'),
+        'fixture-uncertain-key',
+    );
+    const feedback = JSON.parse(await page.getByTestId('recovery-feedback').innerText());
+    assert.equal(feedback.type, 'warning');
+    assert.equal(feedback.message.includes('fixture-uncertain-key'), false);
+    await recoveryDialog.getByRole('button', { name: /saved my recovery key/i }).click();
+    await recoveryDialog.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Generate recovery result' }).click();
+    recoveryDialog = page.getByRole('dialog', { name: 'Google Encryption Recovery Key' });
+    await recoveryDialog.waitFor();
+    assert.equal(
+        JSON.parse(await page.getByTestId('recovery-feedback').innerText()).type,
+        'success',
+    );
+    assert.equal(
+        (await recoveryDialog.locator('.font-mono .text-app-accent').allTextContents()).join('-'),
+        'fixture-confirmed-key',
+    );
+    await recoveryDialog.getByRole('button', { name: /saved my recovery key/i }).click();
+    await recoveryDialog.waitFor({ state: 'hidden' });
+    await page.evaluate(() => window.dispatchEvent(new Event('fixture:expire-key')));
+    await page.getByRole('button', { name: 'Change backup passphrase', exact: true }).click();
+    const expired = page.getByRole('dialog', { name: 'Change Google Backup Passphrase' });
+    await expired.getByLabel('Current backup passphrase').fill('old-passphrase');
+    await expired.getByLabel('New backup passphrase', { exact: true }).fill('new-passphrase');
+    await expired.getByLabel('Confirm new backup passphrase').fill('new-passphrase');
+    await expired.getByRole('button', { name: 'Change passphrase', exact: true }).click();
+    await expired
+        .getByRole('alert')
+        .filter({ hasText: 'Unlock Google encryption first' })
+        .waitFor();
+    await page.waitForFunction(
+        () =>
+            JSON.parse(document.querySelector('[data-testid=status]')!.textContent!).keyCached ===
+            false,
+    );
+    assert.ok(
+        await page
+            .getByRole('button', { name: 'Change backup passphrase', exact: true })
+            .isDisabled(),
+    );
+    await expired.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.deepEqual(errors, []);
     console.log(
         'Google encryption change, failure, duplicate-submit, secret clearing, forget confirmation, setup and remembered/session unlock checks passed.',

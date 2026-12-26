@@ -125,7 +125,8 @@ export default function SyncBackupWorkspacePanel() {
                     hostsSyncEnabled={panel.hostsSyncEnabled}
                     isUpdatingDomainPolicy={panel.isUpdatingDomainPolicy}
                     domainPolicies={panel.domainPolicies}
-                    isSettingUpCollection={panel.isSettingUpCollection || isCollectionSecurityBusy}
+                    isSettingUpCollection={panel.isSettingUpCollection}
+                    isCollectionSecurityBusy={isCollectionSecurityBusy}
                     isUnlockingCollection={panel.isUnlockingCollection}
                     isLockingCollection={panel.isLockingCollection}
                     isRegeneratingCollectionRecoveryKey={panel.isRegeneratingCollectionRecoveryKey}
