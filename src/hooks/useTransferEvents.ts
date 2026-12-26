@@ -1,56 +1,84 @@
-import { useEffect } from 'react';
 import { listen } from '@tauri-apps/api/event';
-import { useAppStore } from '../store/useAppStore';
-import { getTransferEventProjection, type TransferProgressEvent, type TransferSuccessEvent, type TransferErrorEvent } from '../features/files/application/transferEventProjection';
-import { nativeFileTransferReceipt } from '../features/files/application/nativeFileTransfer';
+import { useEffect } from 'react';
 
+import { nativeFileTransferReceipt } from '../features/files/application/nativeFileTransfer';
+import { restoreTransferHistory } from '../features/files/application/restoreTransferHistory';
+import {
+    getTransferEventProjection,
+    type TransferErrorEvent,
+    type TransferProgressEvent,
+    type TransferSuccessEvent,
+} from '../features/files/application/transferEventProjection';
+import { useAppStore } from '../store/useAppStore';
+
+/** Subscribe before reading recovery history so live transfers stay authoritative. */
 export function useTransferEvents() {
     useEffect(() => {
         const projection = getTransferEventProjection(useAppStore.getState, () => {
-            useAppStore.getState().setLastAction('Could not refresh the transfer destination', 'error');
+            useAppStore
+                .getState()
+                .setLastAction('Could not refresh the transfer destination', 'error');
         });
-        let disposed = false;
+        const controller = new AbortController();
+        const { signal } = controller;
         const unlisteners: Array<() => void> = [];
-        const register = async <T,>(name: string, handler: (payload: T) => void) => {
+        /** Unsubscribe even when native registration completes after unmount. */
+        const register = async <T>(name: string, handler: (payload: T) => void) => {
             try {
-                const unlisten = await listen<T>(name, event => {
-                    if (!disposed) handler(event.payload);
+                const unlisten = await listen<T>(name, (event) => {
+                    if (!signal.aborted) {
+                        handler(event.payload);
+                    }
                 });
-                if (disposed) unlisten();
-                else unlisteners.push(unlisten);
+                if (signal.aborted) {
+                    unlisten();
+                } else {
+                    unlisteners.push(unlisten);
+                }
             } catch {
-                if (!disposed) useAppStore.getState().setLastAction('Transfer status updates are unavailable', 'error');
+                if (!signal.aborted) {
+                    useAppStore
+                        .getState()
+                        .setLastAction('Transfer status updates are unavailable', 'error');
+                }
             }
         };
+        /** Validate started and terminal events before updating live transfers. */
         const receiveNative = (value: unknown) => {
-            projection.native(nativeFileTransferReceipt(value));
+            try {
+                projection.native(nativeFileTransferReceipt(value));
+            } catch {
+                useAppStore.getState().setLastAction('Invalid native transfer status', 'error');
+            }
         };
-        // Subscribe before reading history. A late snapshot cannot resurrect a
-        // terminal event received while that read was in flight.
         void Promise.all([
             register<TransferProgressEvent>('transfer-progress', projection.progress),
             register<TransferSuccessEvent>('transfer-success', projection.success),
             register<TransferErrorEvent>('transfer-error', projection.error),
-            register<unknown>('file-transfer-started', value => {
-                try { receiveNative(value); }
-                catch { useAppStore.getState().setLastAction('Invalid native transfer status', 'error'); }
-            }),
-            register<unknown>('file-transfer-outcome', value => {
-                try { receiveNative(value); }
-                catch { useAppStore.getState().setLastAction('Invalid native transfer status', 'error'); }
-            }),
-        ]).then(async () => {
-            const history: unknown = await window.ipcRenderer.invoke('fs_transfer_history');
-            if (disposed) return;
-            if (!Array.isArray(history) || history.length > 256) throw new Error('Invalid transfer recovery history');
-            for (const value of history) useAppStore.getState().receiveNativeTransfer(nativeFileTransferReceipt(value));
-        }).catch(() => {
-            if (!disposed) useAppStore.getState().setLastAction('Transfer recovery history is unavailable; existing files were not modified', 'error');
-        });
+            register<unknown>('file-transfer-started', receiveNative),
+            register<unknown>('file-transfer-outcome', receiveNative),
+        ])
+            .then(() =>
+                restoreTransferHistory(
+                    () => window.ipcRenderer.invoke('fs_transfer_history'),
+                    (receipt) => useAppStore.getState().receiveNativeTransfer(receipt),
+                    signal,
+                ),
+            )
+            .catch(() => {
+                if (!signal.aborted) {
+                    useAppStore
+                        .getState()
+                        .setLastAction(
+                            'Transfer recovery history is unavailable; existing files were not modified',
+                            'error',
+                        );
+                }
+            });
 
         return () => {
-            disposed = true;
-            unlisteners.forEach(unlisten => unlisten());
+            controller.abort();
+            unlisteners.forEach((unlisten) => unlisten());
         };
     }, []);
 }

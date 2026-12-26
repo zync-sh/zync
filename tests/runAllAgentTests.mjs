@@ -101,6 +101,7 @@ export const tests = [
     'tests/files/fileActivationFocus.test.ts',
     'tests/files/transferState.test.ts',
     'tests/files/transferOperations.test.ts',
+    'tests/files/restoreTransferHistory.test.ts',
     'tests/files/fileSystemRefresh.test.ts',
     'tests/layoutMotion.test.mjs',
     'tests/files/filePanelLayout.test.ts',
