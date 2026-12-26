@@ -1,10 +1,15 @@
+/// Keep security mutations and status-driven expiration from racing on one device.
+static COLLECTION_SECURITY_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 use super::collection::{
-    clear_collection_key_cache, collection_key_cache_metadata_fresh,
-    collection_key_wrap_object_name, enforce_collection_key_cache_ttl, has_recovery_key_slot,
-    load_collection_key, load_manifest, regenerate_recovery_key, remote_key_wrap_from_manifest,
-    save_manifest, set_collection_key_cache_ttl, setup_manifest,
-    unlock_collection_key_with_passphrase, unlock_collection_key_with_recovery_key,
-    RemoteCollectionKeyWrapV1, SYNC_COLLECTION_KEY_CACHE_TTL_SECS,
+    apply_remote_key_wrap_to_manifest, clear_collection_key_cache,
+    collection_key_cache_metadata_fresh, collection_key_wrap_object_name, commit_passphrase_change,
+    enforce_collection_key_cache_ttl, has_recovery_key_slot, load_collection_key, load_manifest,
+    lock_collection_on_device, prepare_passphrase_change, regenerate_recovery_key,
+    remote_key_wrap_from_manifest, save_manifest, set_collection_key_cache_ttl,
+    setup_manifest_with_remember, unlock_collection_key_with_passphrase,
+    unlock_collection_key_with_recovery_key, RemoteCollectionKeyWrapV1,
+    SYNC_COLLECTION_KEY_CACHE_TTL_SECS,
 };
 use super::domain_hosts::{apply_hosts_restore_records, load_hosts_sync_records, HostSyncRecord};
 use super::domain_settings::{
@@ -423,6 +428,7 @@ fn resolve_discovered_sync_collection_id(
     }
 }
 
+/// Report the device preference together with actual availability of the selected unlock key.
 fn collection_status_from_manifest(
     provider: SyncProviderKind,
     manifest: Option<super::types::SyncCollectionManifest>,
@@ -434,7 +440,8 @@ fn collection_status_from_manifest(
             sync_collection_id: Some(m.sync_collection_id.clone()),
             key_policy_mode: Some(m.key_policy_mode),
             has_recovery_key: has_recovery_key_slot(&m),
-            key_cached: collection_key_cache_metadata_fresh(&m),
+            key_cached: collection_key_cache_metadata_fresh(&m) && load_collection_key(&m).is_ok(),
+            remember_on_device: m.remember_on_device.unwrap_or(true),
             key_cache_ttl_secs: Some(
                 m.key_cache_ttl_secs
                     .unwrap_or(SYNC_COLLECTION_KEY_CACHE_TTL_SECS),
@@ -447,6 +454,7 @@ fn collection_status_from_manifest(
             key_policy_mode: None,
             has_recovery_key: false,
             key_cached: false,
+            remember_on_device: false,
             key_cache_ttl_secs: None,
         },
     }
@@ -3637,11 +3645,13 @@ pub async fn sync_settings_restore(
     })
 }
 
+/// Read actual unlock availability and expire outdated device keys.
 #[tauri::command]
 pub async fn sync_collection_status(
     app: tauri::AppHandle,
     provider: String,
 ) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     let kind = parse_provider(&provider)?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
     let mut manifest =
@@ -3667,6 +3677,7 @@ pub async fn sync_collection_discover_remote(
     Ok(SyncCollectionDiscoverResult { collections })
 }
 
+/// Configure Google encryption with an explicit remembered or session-only unlock choice.
 #[tauri::command]
 pub async fn sync_collection_setup(
     app: tauri::AppHandle,
@@ -3674,6 +3685,7 @@ pub async fn sync_collection_setup(
     provider: String,
     args: SyncCollectionSetupArgs,
 ) -> Result<SyncCollectionSetupResult, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     clear_connections_drive_snapshot();
     let kind = parse_provider(&provider)?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
@@ -3770,7 +3782,7 @@ pub async fn sync_collection_setup(
     };
     let linking_existing_backup = remote_key_wrap.is_some();
 
-    let outcome = setup_manifest(
+    let outcome = setup_manifest_with_remember(
         &provider_data_dir,
         kind,
         args.key_policy_mode,
@@ -3779,6 +3791,7 @@ pub async fn sync_collection_setup(
         discovered_sync_collection_id,
         remote_key_wrap,
         recovery_key.as_deref(),
+        args.remember_on_device,
     )
     .map_err(|e| sync_error_to_string(&e))?;
 
@@ -3849,12 +3862,14 @@ async fn upload_remote_collection_key_wrap(
     Ok(())
 }
 
+/// Authenticate a backup secret and retain its key according to the device preference.
 #[tauri::command]
 pub async fn sync_collection_unlock(
     app: tauri::AppHandle,
     provider: String,
     args: SyncCollectionUnlockArgs,
 ) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     let kind = parse_provider(&provider)?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
     let mut manifest = load_manifest(&provider_data_dir, kind)
@@ -3864,6 +3879,7 @@ pub async fn sync_collection_unlock(
                 .to_string()
         })?;
 
+    manifest.remember_on_device = args.remember_on_device.or(manifest.remember_on_device);
     let recovery_key = args
         .recovery_key
         .as_deref()
@@ -3884,18 +3900,38 @@ pub async fn sync_collection_unlock(
                 SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH
             ));
         }
-        unlock_collection_key_with_passphrase(&provider_data_dir, &mut manifest, passphrase)
-            .map_err(|e| sync_error_to_string(&e))?;
+        if let Err(local_error) =
+            unlock_collection_key_with_passphrase(&provider_data_dir, &mut manifest, passphrase)
+        {
+            if local_error.code != "sync_collection_key_unwrap_failed" {
+                return Err(sync_error_to_string(&local_error));
+            }
+            // Another device may have changed the passphrase since this manifest was saved.
+            let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
+            let remote = download_remote_collection_key_wrap(
+                provider_impl.as_ref(),
+                &app,
+                &manifest.sync_collection_id,
+            )
+            .await?
+            .ok_or_else(|| sync_error_to_string(&local_error))?;
+            apply_remote_key_wrap_to_manifest(&mut manifest, &remote)
+                .map_err(|e| sync_error_to_string(&e))?;
+            unlock_collection_key_with_passphrase(&provider_data_dir, &mut manifest, passphrase)
+                .map_err(|e| sync_error_to_string(&e))?;
+        }
     }
 
     Ok(collection_status_from_manifest(kind, Some(manifest)))
 }
 
+/// Publish and commit a new recovery wrap while preserving the collection data key.
 #[tauri::command]
 pub async fn sync_collection_regenerate_recovery_key(
     app: tauri::AppHandle,
     provider: String,
 ) -> Result<SyncCollectionSetupResult, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     let kind = parse_provider(&provider)?;
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
@@ -3936,39 +3972,119 @@ pub async fn sync_collection_regenerate_recovery_key(
     })
 }
 
+/// Authenticate the current Drive passphrase and replace its wrap without rewriting backup records.
+#[tauri::command]
+pub async fn sync_collection_change_passphrase(
+    app: tauri::AppHandle,
+    provider: String,
+    args: super::types::SyncCollectionChangePassphraseArgs,
+) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
+    let current = zeroize::Zeroizing::new(args.current_passphrase);
+    let next = zeroize::Zeroizing::new(args.new_passphrase);
+    if current.trim().len() < SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH
+        || next.trim().len() < SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH
+    {
+        return Err(format!(
+            "[invalid_sync_passphrase_length] Passphrases must be at least {} characters.",
+            SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH
+        ));
+    }
+    let kind = parse_provider(&provider)?;
+    let data_dir = crate::commands::get_data_dir(&app);
+    let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
+    let mut previous = load_manifest(&data_dir, kind)
+        .map_err(|e| sync_error_to_string(&e))?
+        .ok_or_else(|| {
+            "[sync_collection_not_configured] Set up Google encryption first.".to_string()
+        })?;
+    enforce_collection_key_cache_ttl(&data_dir, &mut previous)
+        .map_err(|e| sync_error_to_string(&e))?;
+    if !collection_key_cache_metadata_fresh(&previous) {
+        return Err("[sync_collection_key_missing] Unlock Google encryption before changing its passphrase.".to_string());
+    }
+    let remote = download_remote_collection_key_wrap(
+        provider_impl.as_ref(),
+        &app,
+        &previous.sync_collection_id,
+    )
+    .await?;
+    // Older collections may have only a local wrap; current-passphrase and
+    // cached-key checks still authenticate it before creating the cloud wrap.
+    if let Some(remote) = remote {
+        apply_remote_key_wrap_to_manifest(&mut previous, &remote)
+            .map_err(|e| sync_error_to_string(&e))?;
+    }
+    let preparation = previous.clone();
+    let changed = tauri::async_runtime::spawn_blocking(move || {
+        prepare_passphrase_change(&preparation, current.trim(), next.trim())
+    })
+    .await
+    .map_err(|_| {
+        "[sync_collection_passphrase_change_failed] Could not prepare the passphrase change."
+            .to_string()
+    })?
+    .map_err(|e| sync_error_to_string(&e))?;
+    commit_passphrase_change(
+        &previous,
+        &changed,
+        |manifest| {
+            let provider = provider_impl.as_ref();
+            let app = &app;
+            async move {
+                upload_remote_collection_key_wrap(provider, app, &manifest)
+                    .await
+                    .map_err(|error| {
+                        super::types::SyncError::new(
+                            "sync_collection_key_wrap_upload_failed",
+                            error,
+                        )
+                    })
+            }
+        },
+        |manifest| save_manifest(&data_dir, manifest),
+    )
+    .await
+    .map_err(|e| sync_error_to_string(&e))?;
+    Ok(collection_status_from_manifest(kind, Some(changed)))
+}
+
+/// Clear Google collection unlock material on this device.
 #[tauri::command]
 pub async fn sync_collection_lock(
     app: tauri::AppHandle,
     provider: String,
 ) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     let kind = parse_provider(&provider)?;
-    let provider_data_dir = crate::commands::get_data_dir(&app);
-    let manifest = load_manifest(&provider_data_dir, kind).map_err(|e| sync_error_to_string(&e))?;
-    let mut manifest = manifest.ok_or_else(|| {
-        "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-            .to_string()
-    })?;
-    clear_collection_key_cache(&manifest).map_err(|e| sync_error_to_string(&e))?;
-    manifest.key_cache_unlocked_at = None;
-    manifest.updated_at = now_secs();
-    save_manifest(&provider_data_dir, &manifest).map_err(|e| sync_error_to_string(&e))?;
+    let data_dir = crate::commands::get_data_dir(&app);
+    let manifest =
+        lock_collection_on_device(&data_dir, kind, false).map_err(|e| sync_error_to_string(&e))?;
     Ok(collection_status_from_manifest(kind, Some(manifest)))
 }
 
+/// Remove remembered and session unlock keys and persist the device opt-out.
 #[tauri::command]
 pub async fn sync_collection_forget_key(
     app: tauri::AppHandle,
     provider: String,
 ) -> Result<SyncCollectionStatus, String> {
-    sync_collection_lock(app, provider).await
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
+    let kind = parse_provider(&provider)?;
+    let data_dir = crate::commands::get_data_dir(&app);
+    let manifest =
+        lock_collection_on_device(&data_dir, kind, true).map_err(|e| sync_error_to_string(&e))?;
+    Ok(collection_status_from_manifest(kind, Some(manifest)))
 }
 
+/// Update the existing bounded device unlock lifetime.
 #[tauri::command]
 pub async fn sync_collection_set_cache_ttl(
     app: tauri::AppHandle,
     provider: String,
     ttl_secs: u64,
 ) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     if !(300..=604800).contains(&ttl_secs) {
         return Err(
             "[invalid_sync_cache_ttl] Cache TTL must be between 300 and 604800 seconds."
@@ -5732,6 +5848,7 @@ mod tests {
             recovery_key_wrap_ciphertext: None,
             key_cache_unlocked_at: None,
             key_cache_ttl_secs: None,
+            remember_on_device: None,
             has_recovery_key: false,
             created_at: 1,
             updated_at: 1,
