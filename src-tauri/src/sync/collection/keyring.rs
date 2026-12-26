@@ -1,6 +1,8 @@
 use super::super::profiles::now_secs;
 use super::super::types::{SyncCollectionManifest, SyncError, SyncResult};
-use super::manifest::save_manifest;
+use super::manifest::{
+    save_manifest, save_manifest_checked, ManifestPublication, ManifestWriteError,
+};
 use base64::Engine;
 
 pub const SYNC_COLLECTION_KEY_CACHE_TTL_SECS: u64 = 12 * 60 * 60;
@@ -116,6 +118,19 @@ pub(super) fn persist_collection_key_and_manifest(
     manifest: &SyncCollectionManifest,
     key: &[u8; 32],
 ) -> SyncResult<()> {
+    persist_collection_key_and_manifest_using(data_dir, manifest, key, save_manifest_checked)
+}
+
+/// Keep credential storage consistent with read-back state, including errors after publication.
+pub(super) fn persist_collection_key_and_manifest_using<Save>(
+    data_dir: &Path,
+    manifest: &SyncCollectionManifest,
+    key: &[u8; 32],
+    save: Save,
+) -> SyncResult<()>
+where
+    Save: FnOnce(&Path, &SyncCollectionManifest) -> Result<(), ManifestWriteError>,
+{
     let account = collection_key_account(manifest);
     let previous_secret = load_optional_collection_key_secret(&account)?;
     let mut session = session_keys().lock().map_err(|_| {
@@ -129,7 +144,21 @@ pub(super) fn persist_collection_key_and_manifest(
     } else {
         delete_collection_key_secret(&account)?;
     }
-    if let Err(error) = save_manifest(data_dir, manifest) {
+    if let Err(write_error) = save(data_dir, manifest) {
+        let error = write_error.error;
+        if write_error.publication == ManifestPublication::Published {
+            if manifest.remember_on_device == Some(false) {
+                session.insert(account, Zeroizing::new(*key));
+            } else {
+                session.remove(&account);
+            }
+            return Err(SyncError::new("sync_collection_write_not_durable", format!("Unlock settings were published but their durability could not be confirmed. Unlock storage matches the published settings. {}", error.message)));
+        }
+        if write_error.publication == ManifestPublication::Unknown {
+            session.remove(&account);
+            let cleanup = delete_collection_key_secret(&account);
+            return Err(SyncError::new("sync_collection_manifest_state_unknown", format!("The saved unlock policy could not be verified. Unlock again after resolving the storage error. {}{}", error.message, cleanup.err().map(|e| format!(" Removing remembered unlock also failed: {}", e.message)).unwrap_or_default())));
+        }
         let rollback_result = match previous_secret {
             Some(secret) => save_collection_key_secret(&account, &secret),
             None => delete_collection_key_secret(&account),

@@ -12,9 +12,10 @@ pub use lifecycle::{
     regenerate_recovery_key, set_collection_key_cache_ttl, setup_manifest_with_remember,
     unlock_collection_key_with_passphrase, unlock_collection_key_with_recovery_key,
 };
-pub use manifest::{load_manifest, save_manifest};
+pub use manifest::{load_manifest, save_manifest, save_manifest_checked};
 pub use security::{
-    commit_passphrase_change, lock_collection_on_device, prepare_passphrase_change,
+    commit_key_wrap_change, lock_collection_on_device, prepare_passphrase_change,
+    recovery_rotation_response, KeyWrapChange,
 };
 pub use wrap::apply_remote_key_wrap_to_manifest;
 pub use wrap::{

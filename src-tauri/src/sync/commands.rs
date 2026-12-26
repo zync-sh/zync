@@ -3,13 +3,13 @@ static COLLECTION_SECURITY_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::co
 
 use super::collection::{
     apply_remote_key_wrap_to_manifest, clear_collection_key_cache,
-    collection_key_cache_metadata_fresh, collection_key_wrap_object_name, commit_passphrase_change,
+    collection_key_cache_metadata_fresh, collection_key_wrap_object_name, commit_key_wrap_change,
     enforce_collection_key_cache_ttl, has_recovery_key_slot, load_collection_key, load_manifest,
-    lock_collection_on_device, prepare_passphrase_change, regenerate_recovery_key,
-    remote_key_wrap_from_manifest, save_manifest, set_collection_key_cache_ttl,
-    setup_manifest_with_remember, unlock_collection_key_with_passphrase,
-    unlock_collection_key_with_recovery_key, RemoteCollectionKeyWrapV1,
-    SYNC_COLLECTION_KEY_CACHE_TTL_SECS,
+    lock_collection_on_device, prepare_passphrase_change, recovery_rotation_response,
+    regenerate_recovery_key, remote_key_wrap_from_manifest, save_manifest, save_manifest_checked,
+    set_collection_key_cache_ttl, setup_manifest_with_remember,
+    unlock_collection_key_with_passphrase, unlock_collection_key_with_recovery_key, KeyWrapChange,
+    RemoteCollectionKeyWrapV1, SYNC_COLLECTION_KEY_CACHE_TTL_SECS,
 };
 use super::domain_hosts::{apply_hosts_restore_records, load_hosts_sync_records, HostSyncRecord};
 use super::domain_settings::{
@@ -3814,6 +3814,7 @@ pub async fn sync_collection_setup(
     Ok(SyncCollectionSetupResult {
         status,
         recovery_key: outcome.recovery_key,
+        incomplete_rotation: None,
     })
 }
 
@@ -3935,41 +3936,55 @@ pub async fn sync_collection_regenerate_recovery_key(
     let kind = parse_provider(&provider)?;
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
-    // Keep the pre-rotation manifest so we can restore Drive if local save fails after upload.
-    let previous_manifest = load_manifest(&provider_data_dir, kind)
+    let mut previous_manifest = load_manifest(&provider_data_dir, kind)
         .map_err(|e| sync_error_to_string(&e))?
         .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
+            "[sync_collection_not_configured] Set up Google encryption first.".to_string()
         })?;
-    // In-memory only until Drive upload + local save succeed — prior local slot stays intact on failure.
-    let outcome =
-        regenerate_recovery_key(&provider_data_dir, kind).map_err(|e| sync_error_to_string(&e))?;
-    upload_remote_collection_key_wrap(provider_impl.as_ref(), &app, &outcome.manifest).await?;
-    if let Err(error) = save_manifest(&provider_data_dir, &outcome.manifest) {
-        let save_error = sync_error_to_string(&error);
-        // Upload already replaced the remote wrap; put the previous one back so the old
-        // recovery key keeps working. Do not return the new key.
-        if let Err(rollback_error) =
-            upload_remote_collection_key_wrap(provider_impl.as_ref(), &app, &previous_manifest)
-                .await
-        {
-            eprintln!(
-                "[sync] Recovery-key rotation: local save failed ({save_error}) and remote rollback failed ({rollback_error})"
-            );
-            return Err(format!(
-                "[sync_collection_recovery_rotation_inconsistent] Local recovery key could not be saved ({save_error}), and restoring the previous Drive wrap also failed ({rollback_error}). Retry regenerate while online; keep your previous recovery key until rotation succeeds."
-            ));
-        }
-        return Err(format!(
-            "[sync_collection_recovery_rotation_save_failed] Local recovery key could not be saved after Drive upload ({save_error}). The previous Drive wrap was restored; your old recovery key still works. Retry regenerate."
-        ));
+    if let Some(remote) = download_remote_collection_key_wrap(
+        provider_impl.as_ref(),
+        &app,
+        &previous_manifest.sync_collection_id,
+    )
+    .await?
+    {
+        apply_remote_key_wrap_to_manifest(&mut previous_manifest, &remote)
+            .map_err(|e| sync_error_to_string(&e))?;
     }
-    let status = collection_status_from_manifest(kind, Some(outcome.manifest));
-    Ok(SyncCollectionSetupResult {
-        status,
-        recovery_key: outcome.recovery_key,
-    })
+    let outcome =
+        regenerate_recovery_key(previous_manifest.clone()).map_err(|e| sync_error_to_string(&e))?;
+    let commit = commit_key_wrap_change(
+        KeyWrapChange::RecoveryKey,
+        &previous_manifest,
+        &outcome.manifest,
+        |manifest| {
+            let provider = provider_impl.as_ref();
+            let app = &app;
+            async move {
+                upload_remote_collection_key_wrap(provider, app, &manifest)
+                    .await
+                    .map_err(|error| {
+                        super::types::SyncError::new(
+                            "sync_collection_key_wrap_upload_failed",
+                            error,
+                        )
+                    })
+            }
+        },
+        |manifest| save_manifest_checked(&provider_data_dir, manifest),
+    )
+    .await;
+    let manifest = if commit.is_ok() {
+        outcome.manifest
+    } else {
+        load_manifest(&provider_data_dir, kind)
+            .ok()
+            .flatten()
+            .unwrap_or(previous_manifest)
+    };
+    let status = collection_status_from_manifest(kind, Some(manifest));
+    recovery_rotation_response(status, outcome.recovery_key, commit)
+        .map_err(|e| sync_error_to_string(&e))
 }
 
 /// Authenticate the current Drive passphrase and replace its wrap without rewriting backup records.
@@ -4025,7 +4040,8 @@ pub async fn sync_collection_change_passphrase(
             .to_string()
     })?
     .map_err(|e| sync_error_to_string(&e))?;
-    commit_passphrase_change(
+    commit_key_wrap_change(
+        KeyWrapChange::Passphrase,
         &previous,
         &changed,
         |manifest| {
@@ -4042,7 +4058,7 @@ pub async fn sync_collection_change_passphrase(
                     })
             }
         },
-        |manifest| save_manifest(&data_dir, manifest),
+        |manifest| save_manifest_checked(&data_dir, manifest),
     )
     .await
     .map_err(|e| sync_error_to_string(&e))?;

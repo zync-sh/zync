@@ -278,6 +278,16 @@ pub struct SyncCollectionSetupResult {
     pub status: SyncCollectionStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incomplete_rotation: Option<IncompleteRecoveryRotation>,
+}
+
+/// Non-secret warning accompanying recovery material that may already be active after an uncertain write.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IncompleteRecoveryRotation {
+    pub code: &'static str,
+    pub warning: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]

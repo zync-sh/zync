@@ -1,5 +1,6 @@
 use super::{
     keyring::load_collection_key,
+    manifest::{ManifestPublication, ManifestWriteError},
     wrap::{base64_data, unwrap_collection_key_trying_modes, wrap_collection_key},
 };
 use crate::sync::{
@@ -7,6 +8,30 @@ use crate::sync::{
     types::{SyncCollectionManifest, SyncError, SyncKeyPolicyMode, SyncResult},
 };
 use zeroize::Zeroizing;
+
+/// Retain potentially active recovery material on uncertain publication without treating it as confirmed success.
+pub fn recovery_rotation_response(
+    status: crate::sync::types::SyncCollectionStatus,
+    recovery_key: Option<String>,
+    commit: SyncResult<()>,
+) -> SyncResult<crate::sync::types::SyncCollectionSetupResult> {
+    let incomplete_rotation = match commit {
+        Ok(()) => None,
+        Err(error) if recovery_key.is_some() && matches!(error.code,
+            "sync_collection_recovery_rotation_inconsistent" | "sync_collection_recovery_rotation_upload_failed") => {
+            Some(crate::sync::types::IncompleteRecoveryRotation {
+                code: error.code,
+                warning: format!("Recovery-key rotation is incomplete. The new key may already be active. Save this key and keep your previous recovery key until rotation is confirmed. {}", error.message),
+            })
+        }
+        Err(error) => return Err(error),
+    };
+    Ok(crate::sync::types::SyncCollectionSetupResult {
+        status,
+        recovery_key,
+        incomplete_rotation,
+    })
+}
 
 /// Remove device unlock material without deleting collection metadata or encrypted records.
 pub fn lock_collection_on_device(
@@ -30,31 +55,87 @@ pub fn lock_collection_on_device(
     Ok(manifest)
 }
 
-/// Publish first, then save locally; restore the previous Drive wrap if the local commit fails.
-pub async fn commit_passphrase_change<Upload, UploadFuture, Save>(
+/// Select actionable recovery guidance for the wrap being changed.
+#[derive(Clone, Copy)]
+pub enum KeyWrapChange {
+    Passphrase,
+    RecoveryKey,
+}
+
+/// Bound transaction failures to stable native error codes.
+enum WrapFailure {
+    Upload,
+    Save,
+    Inconsistent,
+}
+
+impl KeyWrapChange {
+    /// Keep existing error codes while distinguishing password and recovery-key operations.
+    fn error(self, stage: WrapFailure, message: String) -> SyncError {
+        let code = match (self, stage) {
+            (Self::Passphrase, WrapFailure::Upload) => {
+                "sync_collection_passphrase_change_upload_failed"
+            }
+            (Self::Passphrase, WrapFailure::Save) => {
+                "sync_collection_passphrase_change_save_failed"
+            }
+            (Self::Passphrase, WrapFailure::Inconsistent) => {
+                "sync_collection_passphrase_change_inconsistent"
+            }
+            (Self::RecoveryKey, WrapFailure::Upload) => {
+                "sync_collection_recovery_rotation_upload_failed"
+            }
+            (Self::RecoveryKey, WrapFailure::Save) => {
+                "sync_collection_recovery_rotation_save_failed"
+            }
+            (Self::RecoveryKey, WrapFailure::Inconsistent) => {
+                "sync_collection_recovery_rotation_inconsistent"
+            }
+        };
+        SyncError::new(code, message)
+    }
+
+    /// Explain how to retain access when publication or rollback could not be confirmed.
+    fn recovery_hint(self) -> &'static str {
+        match self { Self::Passphrase => "Keep both passphrases and try them when unlocking online.", Self::RecoveryKey => "Keep your previous recovery key and retry regeneration while Google encryption remains unlocked." }
+    }
+}
+
+/// Publish remotely, then locally; restore published local changes before rolling back Drive.
+pub async fn commit_key_wrap_change<Upload, UploadFuture, Save>(
+    operation: KeyWrapChange,
     previous: &SyncCollectionManifest,
     changed: &SyncCollectionManifest,
     mut upload: Upload,
-    save: Save,
+    mut save: Save,
 ) -> SyncResult<()>
 where
     Upload: FnMut(SyncCollectionManifest) -> UploadFuture,
     UploadFuture: std::future::Future<Output = SyncResult<()>>,
-    Save: FnOnce(&SyncCollectionManifest) -> SyncResult<()>,
+    Save: FnMut(&SyncCollectionManifest) -> Result<(), ManifestWriteError>,
 {
-    upload(changed.clone()).await.map_err(|error| SyncError::new(
-        "sync_collection_passphrase_change_upload_failed",
-        format!("Could not confirm the Drive update. Keep both passphrases. If the new passphrase was accepted before the connection failed, use it to unlock again when online. {}", error.message),
-    ))?;
-    if let Err(error) = save(changed) {
-        if upload(previous.clone()).await.is_err() {
-            return Err(SyncError::new("sync_collection_passphrase_change_inconsistent", "Drive accepted the new passphrase, but this device could not save it or restore the previous Drive metadata. Keep both passphrases and unlock with the new passphrase when online."));
-        }
-        return Err(SyncError::new(
-            "sync_collection_passphrase_change_save_failed",
+    upload(changed.clone()).await.map_err(|error| {
+        operation.error(
+            WrapFailure::Upload,
             format!(
-                "The local update failed. The previous Drive passphrase was restored. {}",
+                "Could not confirm the Drive update. {} {}",
+                operation.recovery_hint(),
                 error.message
+            ),
+        )
+    })?;
+    if let Err(write_error) = save(changed) {
+        if write_error.publication != ManifestPublication::NotPublished && save(previous).is_err() {
+            return Err(operation.error(WrapFailure::Inconsistent, format!("The Drive update was accepted, but restoring the local encryption metadata could not be confirmed. {}", operation.recovery_hint())));
+        }
+        if upload(previous.clone()).await.is_err() {
+            return Err(operation.error(WrapFailure::Inconsistent, format!("The local update failed and restoring the previous Drive metadata could not be confirmed. {}", operation.recovery_hint())));
+        }
+        return Err(operation.error(
+            WrapFailure::Save,
+            format!(
+                "The local update failed. The previous Drive encryption metadata was restored. {}",
+                write_error.error.message
             ),
         ));
     }

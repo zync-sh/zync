@@ -232,17 +232,10 @@ Enter the original passphrase, or recover from a device that still has the key."
     })
 }
 
+/// Prepare a recovery slot from the reconciled current wrap without rereading stale local metadata.
 pub fn regenerate_recovery_key(
-    data_dir: &Path,
-    provider: SyncProviderKind,
+    mut manifest: SyncCollectionManifest,
 ) -> SyncResult<SyncCollectionSetupOutcome> {
-    let mut manifest = load_manifest(data_dir, provider)?.ok_or_else(|| {
-        SyncError::new(
-            "sync_collection_not_configured",
-            "Sync collection is not configured. Set up sync key first.",
-        )
-    })?;
-
     let collection_key = load_collection_key(&manifest).map_err(|_| {
         SyncError::new(
             "sync_collection_key_missing",
@@ -265,7 +258,6 @@ pub fn regenerate_recovery_key(
 
     // Do not save here — caller must upload the remote wrap first, then persist.
     // That way a failed Drive upload leaves the previous local recovery slot intact.
-    let _ = data_dir;
     Ok(SyncCollectionSetupOutcome {
         manifest,
         recovery_key: Some(recovery_key),
