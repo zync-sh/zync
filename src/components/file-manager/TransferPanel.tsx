@@ -266,7 +266,7 @@ export function TransferPanel({ onClose, indicatorRef }: TransferPanelProps) {
                                                 transfer.status === 'cancelling' ||
                                                 cancellingIds.has(transfer.id)
                                             }
-                                            className="px-1.5 py-0.5 rounded text-rose-500 hover:bg-rose-500/10 transition-colors ml-2 flex items-center text-[9px] font-bold uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="px-1.5 py-0.5 rounded text-app-danger hover:bg-rose-500/10 transition-colors ml-2 flex items-center text-[9px] font-bold uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed"
                                             type="button"
                                         >
                                             {transfer.status === 'cancelling'

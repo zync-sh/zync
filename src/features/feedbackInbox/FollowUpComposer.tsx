@@ -113,7 +113,7 @@ export function FollowUpComposer({
             {error && (
                 <p
                     role="alert"
-                    className="text-xs text-red-400"
+                    className="text-xs text-app-danger"
                 >
                     {error}
                 </p>
@@ -123,7 +123,7 @@ export function FollowUpComposer({
                 <button
                     type="submit"
                     disabled={disabled || sending || !draft.trim() || !replyTo}
-                    className="h-9 shrink-0 rounded-lg bg-app-accent px-3 text-xs font-semibold text-app-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 focus-visible:ring-offset-app-panel disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-9 shrink-0 rounded-lg bg-app-accent px-3 text-xs font-semibold text-control-on-primary transition-colors enabled:hover:bg-control-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 focus-visible:ring-offset-app-panel disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {sending ? 'Sending…' : 'Send reply'}
                 </button>

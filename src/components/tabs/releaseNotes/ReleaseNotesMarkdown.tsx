@@ -40,12 +40,12 @@ const ALERT_STYLES: Record<AlertKind, { label: string; className: string; icon: 
     note: {
         label: 'Note',
         icon: Info,
-        className: 'border-blue-500/30 bg-blue-500/10 text-blue-400',
+        className: 'border-blue-500/30 bg-blue-500/10 text-app-info',
     },
     tip: {
         label: 'Tip',
         icon: Lightbulb,
-        className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
+        className: 'border-emerald-500/30 bg-emerald-500/10 text-app-success',
     },
     important: {
         label: 'Important',
@@ -55,12 +55,12 @@ const ALERT_STYLES: Record<AlertKind, { label: string; className: string; icon: 
     warning: {
         label: 'Warning',
         icon: AlertTriangle,
-        className: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+        className: 'border-amber-500/30 bg-amber-500/10 text-app-warning',
     },
     caution: {
         label: 'Caution',
         icon: AlertOctagon,
-        className: 'border-red-500/30 bg-red-500/10 text-red-400',
+        className: 'border-red-500/30 bg-red-500/10 text-app-danger',
     },
 };
 
@@ -133,7 +133,7 @@ function CodeBlock({
                     {copied ? (
                         <Check
                             size={11}
-                            className="text-emerald-400"
+                            className="text-app-success"
                         />
                     ) : (
                         <Copy size={11} />
@@ -275,7 +275,7 @@ export const ReleaseNotesMarkdown = memo(function ReleaseNotesMarkdown({
                         {codeContent}
                     </CodeBlock>
                 ) : (
-                    <code className="rounded border border-[var(--color-app-border)]/50 bg-[var(--color-app-surface)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--color-app-accent)]">
+                    <code className="rounded border border-[var(--color-app-border)]/50 bg-[var(--color-app-surface)] px-1.5 py-0.5 font-mono text-[12px] text-app-accent">
                         {children}
                     </code>
                 );
@@ -330,7 +330,7 @@ export const ReleaseNotesMarkdown = memo(function ReleaseNotesMarkdown({
                         href={href}
                         target={internal ? undefined : '_blank'}
                         rel={internal ? undefined : 'noreferrer'}
-                        className="text-[var(--color-app-accent)] hover:underline"
+                        className="text-app-accent hover:underline"
                     >
                         {children}
                     </a>

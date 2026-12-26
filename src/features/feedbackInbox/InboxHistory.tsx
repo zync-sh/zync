@@ -187,7 +187,7 @@ export function InboxHistory({
             {error && (
                 <p
                     role="alert"
-                    className="text-sm text-red-400"
+                    className="text-sm text-app-danger"
                 >
                     {error} <button onClick={onRefresh}>Retry</button>
                 </p>
@@ -217,7 +217,7 @@ export function InboxHistory({
                                         {thread.category} · {thread.closedAt ? 'Closed' : 'Open'}
                                     </span>
                                     {thread.unread > 0 && (
-                                        <span className="shrink-0 rounded-full bg-app-accent px-2 py-0.5 text-[10px] font-semibold text-app-bg">
+                                        <span className="shrink-0 rounded-full bg-app-accent px-2 py-0.5 text-[10px] font-semibold text-control-on-primary">
                                             {thread.unread} new
                                         </span>
                                     )}

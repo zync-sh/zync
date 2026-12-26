@@ -34,7 +34,7 @@ export function StatusBarInboxIndicator() {
                 {unread > 0 && (
                     <span
                         aria-hidden="true"
-                        className="absolute -right-1 -top-1 min-w-4 rounded-full bg-app-accent px-1 text-center text-[10px] font-semibold leading-4 text-app-bg"
+                        className="absolute -right-1 -top-1 min-w-4 rounded-full bg-app-accent px-1 text-center text-[10px] font-semibold leading-4 text-control-on-primary"
                     >
                         {unread}
                     </span>

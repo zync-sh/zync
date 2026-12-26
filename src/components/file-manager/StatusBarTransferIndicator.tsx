@@ -161,7 +161,7 @@ export function StatusBarTransferIndicator() {
 
                 {/* Count badge for multiple active transfers */}
                 {activeTransfers.length > 1 && (
-                    <span className="absolute -top-1 -right-1 bg-app-accent text-white text-[7px] font-bold rounded-full min-w-3 h-3 px-0.5 flex items-center justify-center leading-none">
+                    <span className="absolute -top-1 -right-1 bg-app-accent text-control-on-primary text-[7px] font-bold rounded-full min-w-3 h-3 px-0.5 flex items-center justify-center leading-none">
                         {badgeCount}
                     </span>
                 )}

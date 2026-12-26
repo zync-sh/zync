@@ -614,7 +614,7 @@ export function AiSidebar({
                                         isLoading
                                             ? 'bg-app-surface/60 text-app-accent animate-pulse cursor-not-allowed'
                                             : query.trim()
-                                              ? 'bg-gradient-to-r from-app-accent to-purple-500 text-white shadow shadow-app-accent/20 hover:brightness-110 active:scale-95'
+                                              ? 'bg-app-accent text-control-on-primary shadow shadow-app-accent/20 enabled:hover:bg-control-primary-hover active:scale-95'
                                               : 'bg-app-surface/60 text-app-muted/50 cursor-not-allowed',
                                     )}
                                 >

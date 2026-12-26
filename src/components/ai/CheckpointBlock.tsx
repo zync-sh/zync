@@ -41,7 +41,7 @@ export function CheckpointBlock({
                     size={12}
                     className={cn(
                         'shrink-0 mt-px',
-                        answered ? 'text-app-muted/50' : 'text-yellow-400/70',
+                        answered ? 'text-app-muted/50' : 'text-app-warning',
                     )}
                 />
                 <div className="text-[12px] text-app-text/80 leading-relaxed space-y-1.5">
@@ -56,7 +56,7 @@ export function CheckpointBlock({
                                         part.startsWith('`') && part.endsWith('`') ? (
                                             <code
                                                 key={j}
-                                                className="px-1.5 py-0.5 rounded bg-app-surface/60 border border-app-border/40 font-mono text-[11px] text-app-accent/90 break-all"
+                                                className="px-1.5 py-0.5 rounded bg-app-surface/60 border border-app-border/40 font-mono text-[11px] text-app-accent break-all"
                                             >
                                                 {part.slice(1, -1)}
                                             </code>
@@ -77,7 +77,7 @@ export function CheckpointBlock({
                         <>
                             <CheckCircle2
                                 size={10}
-                                className="text-emerald-500/60"
+                                className="text-app-success"
                             />
                             <span>Allowed</span>
                         </>
@@ -85,7 +85,7 @@ export function CheckpointBlock({
                         <>
                             <XCircle
                                 size={10}
-                                className="text-red-500/60"
+                                className="text-app-danger"
                             />
                             <span>Stopped</span>
                         </>
@@ -96,7 +96,7 @@ export function CheckpointBlock({
                     <button
                         type="button"
                         onClick={onContinue}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-emerald-400 bg-emerald-500/8 border border-emerald-500/20 hover:bg-emerald-500/15 transition-colors"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-app-success bg-emerald-500/8 border border-emerald-500/20 hover:bg-emerald-500/15 transition-colors"
                     >
                         <Play
                             size={8}
@@ -109,7 +109,7 @@ export function CheckpointBlock({
                             type="button"
                             onClick={onAlwaysAllow}
                             title="Allow this exact command for the rest of this session without asking again"
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-app-accent/80 bg-app-accent/8 border border-app-accent/20 hover:bg-app-accent/15 transition-colors"
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-app-accent bg-app-accent/8 border border-app-accent/20 hover:bg-app-accent/15 transition-colors"
                         >
                             <ShieldCheck size={8} />
                             Always Allow
@@ -118,7 +118,7 @@ export function CheckpointBlock({
                     <button
                         type="button"
                         onClick={onStop}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-red-400/80 bg-red-500/8 border border-red-500/20 hover:bg-red-500/15 transition-colors"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-app-danger bg-red-500/8 border border-red-500/20 hover:bg-red-500/15 transition-colors"
                     >
                         <Square
                             size={8}

@@ -94,11 +94,11 @@ function LocalWarningBanner() {
         <div className="mx-3 mt-3 flex items-start gap-2 px-3 py-2.5 rounded-lg border border-yellow-500/20 bg-yellow-500/5">
             <AlertTriangle
                 size={12}
-                className="shrink-0 mt-px text-yellow-400/70"
+                className="shrink-0 mt-px text-app-warning"
             />
-            <p className="text-[11px] text-yellow-300/70 leading-relaxed">
+            <p className="text-[11px] text-app-warning leading-relaxed">
                 No SSH connection selected. Commands will run on{' '}
-                <span className="font-medium text-yellow-300/90">your local machine</span>.
+                <span className="font-medium text-app-warning">your local machine</span>.
             </p>
         </div>
     );
@@ -148,7 +148,7 @@ function ThinkingBubble({ text, isActive }: { text: string; isActive: boolean })
         [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-1.5
         [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-1.5
         [&_li]:mb-0.5
-        [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/60 [&_code]:border [&_code]:border-app-border/40 [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-app-accent/90
+        [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/60 [&_code]:border [&_code]:border-app-border/40 [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-app-accent
         [&_pre]:p-2 [&_pre]:rounded-lg [&_pre]:bg-black/20 [&_pre]:overflow-x-auto [&_pre]:mb-1.5
         [&_pre_code]:bg-transparent [&_pre_code]:border-0 [&_pre_code]:p-0 [&_pre_code]:text-app-text/80
         [&_strong]:text-app-text [&_em]:text-app-text/70"
@@ -217,7 +217,7 @@ function DoneBubble({
                 {success ? (
                     <CheckCircle2
                         size={14}
-                        className="shrink-0 text-emerald-400 mt-0.5"
+                        className="shrink-0 text-app-success mt-0.5"
                     />
                 ) : (
                     <XCircle
@@ -262,7 +262,7 @@ function DoneBubble({
                                 key={`${action}-${i}`}
                                 className={cn(
                                     'text-[11px] font-mono leading-relaxed truncate',
-                                    isFailed ? 'text-red-400/70' : 'text-app-muted/60',
+                                    isFailed ? 'text-app-danger' : 'text-app-muted/60',
                                 )}
                             >
                                 {action}
@@ -279,7 +279,7 @@ function DoneBubble({
                         type="button"
                         onClick={revealSession}
                         aria-label={`Open session folder: ${sessionPath}`}
-                        className="flex items-center gap-1.5 text-[10px] text-app-muted/50 hover:text-app-accent/70 transition-colors"
+                        className="flex items-center gap-1.5 text-[10px] text-app-muted/50 hover:text-app-accent transition-colors"
                     >
                         <FolderOpen size={10} />
                         <span className="truncate font-mono">
@@ -298,7 +298,7 @@ function ErrorBubble({ message }: { message: string }) {
         <div className="px-1">
             <AiSetupErrorCard
                 message={message}
-                className="flex flex-col gap-2 px-3 py-2.5 rounded-xl border bg-red-500/5 border-red-500/20 text-red-300/90"
+                className="flex flex-col gap-2 px-3 py-2.5 rounded-xl border bg-red-500/5 border-red-500/20 text-app-danger"
             />
         </div>
     );
@@ -330,10 +330,10 @@ function RunningStatusBar({ messages }: { messages: ConversationMessage[] }) {
     }
 
     return (
-        <div className="flex items-center gap-1.5 px-1 py-1.5 text-[11px] text-app-accent/60 font-medium">
+        <div className="flex items-center gap-1.5 px-1 py-1.5 text-[11px] text-app-accent font-medium">
             <Loader2
                 size={10}
-                className="animate-spin shrink-0 text-app-accent/70"
+                className="animate-spin shrink-0 text-app-accent"
             />
             <span>{label}</span>
         </div>
@@ -807,7 +807,7 @@ export function AgentRunningIndicator({ isRunning }: { isRunning: boolean }) {
         return null;
     }
     return (
-        <div className="flex items-center gap-1.5 text-[10px] text-app-accent/70 font-medium">
+        <div className="flex items-center gap-1.5 text-[10px] text-app-accent font-medium">
             <Loader2
                 size={10}
                 className="animate-spin"

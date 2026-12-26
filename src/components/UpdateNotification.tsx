@@ -153,7 +153,7 @@ export function UpdateNotification() {
                         ) : status === 'error' ? (
                             <AlertTriangle
                                 size={24}
-                                className="text-red-500"
+                                className="text-app-danger"
                             />
                         ) : (
                             <Download size={24} />
@@ -211,7 +211,7 @@ export function UpdateNotification() {
                                     <Button
                                         size="sm"
                                         onClick={startDownload}
-                                        className="bg-app-accent hover:bg-app-accent/90 text-white border-0 shadow-lg shadow-app-accent/20"
+                                        className="border-0 shadow-lg shadow-app-accent/20"
                                     >
                                         Download
                                     </Button>
@@ -221,7 +221,7 @@ export function UpdateNotification() {
                                 <Button
                                     size="sm"
                                     onClick={installUpdate}
-                                    className="w-full bg-app-accent hover:bg-app-accent/90 text-white border-0 shadow-lg shadow-app-accent/20"
+                                    className="w-full border-0 shadow-lg shadow-app-accent/20"
                                 >
                                     Restart & Install
                                 </Button>

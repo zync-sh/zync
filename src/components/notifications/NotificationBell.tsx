@@ -41,7 +41,7 @@ export function NotificationBell({
             >
                 <Bell size={14} />
                 {unread > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-app-accent px-0.5 text-[8px] font-semibold leading-none text-white">
+                    <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-app-accent px-0.5 text-[8px] font-semibold leading-none text-control-on-primary">
                         {unread > 9 ? '9+' : unread}
                     </span>
                 )}

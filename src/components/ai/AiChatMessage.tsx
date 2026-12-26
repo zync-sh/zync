@@ -17,17 +17,17 @@ const SAFETY_CONFIG = {
     safe: {
         label: 'SAFE',
         icon: ShieldCheck,
-        cls: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+        cls: 'text-app-success bg-emerald-500/10 border-emerald-500/20',
     },
     moderate: {
         label: 'MODERATE',
         icon: ShieldAlert,
-        cls: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
+        cls: 'text-app-warning bg-yellow-500/10 border-yellow-500/20',
     },
     dangerous: {
         label: 'DANGEROUS',
         icon: AlertTriangle,
-        cls: 'text-red-400 bg-red-500/10 border-red-500/20',
+        cls: 'text-app-danger bg-red-500/10 border-red-500/20',
     },
 } as const;
 
@@ -190,11 +190,11 @@ export const AiChatMessage = memo(function AiChatMessage({
                                         <div className="px-3 py-2 border-t border-app-border/20 bg-app-surface/40">
                                             <button
                                                 onClick={() => onRunCommand(result.command)}
-                                                className="group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide bg-app-accent/10 text-app-accent border border-app-accent/20 hover:bg-app-accent hover:text-white transition-all w-fit shadow-sm shadow-app-accent/5"
+                                                className="group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide bg-app-accent/10 text-app-accent border border-app-accent/20 hover:bg-app-accent hover:text-control-on-primary transition-all w-fit shadow-sm shadow-app-accent/5"
                                             >
                                                 <Play
                                                     size={10}
-                                                    className="group-hover:text-white transition-colors"
+                                                    className="group-hover:text-control-on-primary transition-colors"
                                                     fill="currentColor"
                                                 />
                                                 RUN IN TERMINAL

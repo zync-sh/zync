@@ -54,7 +54,7 @@ export function ConflictModal({
         >
             <div className="flex flex-col py-2">
                 <div className="flex items-start gap-4 mb-6 px-1">
-                    <div className="w-12 h-12 shrink-0 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/5">
+                    <div className="w-12 h-12 shrink-0 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-app-warning shadow-lg shadow-amber-500/5">
                         <AlertTriangle size={24} />
                     </div>
                     <div className="flex-1 pt-0.5">
@@ -102,7 +102,7 @@ export function ConflictModal({
                         onClick={(event) => handleResolve('overwrite', event.detail)}
                         className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] hover:border-white/10 transition-all text-left group disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500 group-hover:scale-110 transition-transform">
+                        <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-app-danger group-hover:scale-110 transition-transform">
                             <Copy size={16} />
                         </div>
                         <div>
@@ -122,7 +122,7 @@ export function ConflictModal({
                         onClick={(event) => handleResolve('rename', event.detail)}
                         className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] hover:border-white/10 transition-all text-left group disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover:scale-110 transition-transform">
+                        <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-app-info group-hover:scale-110 transition-transform">
                             <FileText size={16} />
                         </div>
                         <div>
@@ -167,7 +167,7 @@ export function ConflictModal({
                                     checked={applyToAll}
                                     onChange={(e) => setApplyToAll(e.target.checked)}
                                 />
-                                <div className="absolute opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none text-white">
+                                <div className="absolute opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none text-control-on-primary">
                                     <svg
                                         xmlns="http://www.w3.org/2000/svg"
                                         className="h-3 w-3"

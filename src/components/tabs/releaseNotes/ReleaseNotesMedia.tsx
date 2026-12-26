@@ -69,7 +69,7 @@ export function ReleaseNotesVideo({
                     href={resolved}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[var(--color-app-accent)]"
+                    className="text-app-accent"
                 >
                     Open video
                 </a>

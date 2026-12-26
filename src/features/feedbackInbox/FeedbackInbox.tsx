@@ -253,7 +253,7 @@ export function FeedbackInbox() {
                             <button
                                 disabled={claiming}
                                 onClick={() => void connectEarlierSurveys()}
-                                className="rounded-md bg-app-accent px-3 py-2 font-medium text-app-bg disabled:opacity-50"
+                                className="rounded-md bg-app-accent px-3 py-2 font-medium text-control-on-primary disabled:opacity-50"
                             >
                                 {claiming ? 'Connecting…' : 'Connect earlier surveys'}
                             </button>
@@ -270,7 +270,7 @@ export function FeedbackInbox() {
                     {error && (
                         <p
                             role="alert"
-                            className="text-sm text-red-400"
+                            className="text-sm text-app-danger"
                         >
                             {error}
                         </p>

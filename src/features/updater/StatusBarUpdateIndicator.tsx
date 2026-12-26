@@ -158,7 +158,7 @@ export function StatusBarUpdateIndicator() {
                 >
                     <Sparkles
                         size={12}
-                        className="text-amber-400 dark:text-amber-300 shrink-0"
+                        className="text-app-warning shrink-0"
                     />
                     <span>
                         {isRestarting ? 'Restarting...' : `Restart to update (${versionLabel})`}
@@ -187,7 +187,7 @@ export function StatusBarUpdateIndicator() {
                     onClick={() => {
                         void openReleasePage();
                     }}
-                    className="h-6 inline-flex items-center gap-1 px-2 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 hover:text-red-300 text-[11px] transition-colors cursor-pointer"
+                    className="h-6 inline-flex items-center gap-1 px-2 rounded-md bg-red-500/10 border border-red-500/20 text-app-danger text-[11px] transition-colors cursor-pointer"
                     aria-label="Update failed. Click for manual download."
                 >
                     <AlertCircle size={12} />

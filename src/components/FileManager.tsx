@@ -2893,7 +2893,7 @@ export const FileManager = memo(function FileManager({
                                 size={36}
                                 className="text-app-accent mb-3"
                             />
-                            <h3 className="text-base font-bold text-white">Drop to Copy Here</h3>
+                            <h3 className="text-base font-bold text-app-text">Drop to Copy Here</h3>
                             <p className="text-xs text-app-muted mt-1">Server-to-server transfer</p>
                         </div>
                     </div>

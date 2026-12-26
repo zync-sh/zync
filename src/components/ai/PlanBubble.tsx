@@ -10,9 +10,9 @@ interface PlanBubbleProps {
 }
 
 const RISK_STYLES: Record<string, string> = {
-    low: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    medium: 'bg-amber-500/10   text-amber-400   border-amber-500/20',
-    high: 'bg-red-500/10     text-red-400     border-red-500/20',
+    low: 'bg-emerald-500/10 text-app-success border-emerald-500/20',
+    medium: 'bg-amber-500/10   text-app-warning   border-amber-500/20',
+    high: 'bg-red-500/10     text-app-danger     border-red-500/20',
 };
 
 /** Display the proposed steps and collect the user's approval or rejection. */
@@ -57,7 +57,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                     <div
                         className={cn(
                             'flex items-center gap-1 text-[10px] font-medium shrink-0',
-                            response === 'approved' ? 'text-emerald-400' : 'text-app-muted/60',
+                            response === 'approved' ? 'text-app-success' : 'text-app-muted/60',
                         )}
                     >
                         {response === 'approved' ? (
@@ -99,7 +99,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                                 {step.requiresApproval && (
                                     <ShieldAlert
                                         size={11}
-                                        className="text-amber-400/80 shrink-0"
+                                        className="text-app-warning shrink-0"
                                         aria-label="Requires approval"
                                         role="img"
                                     />
@@ -114,7 +114,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                                         size={10}
                                         className="text-app-muted/40 shrink-0"
                                     />
-                                    <code className="text-[10px] font-mono text-app-accent/70 truncate">
+                                    <code className="text-[10px] font-mono text-app-accent truncate">
                                         {step.command}
                                     </code>
                                 </div>
@@ -130,7 +130,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                     <button
                         type="button"
                         onClick={onApprove}
-                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-[12px] font-medium transition-colors"
+                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-app-success text-[12px] font-medium transition-colors"
                     >
                         <CheckCircle2 size={13} />
                         Approve & Execute

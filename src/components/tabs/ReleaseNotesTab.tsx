@@ -21,19 +21,22 @@ interface GithubRelease {
 }
 
 const SECTION_BADGES: Record<string, { label: string; color: string }> = {
-    added: { label: '+ Added', color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
-    fixed: { label: '! Fixed', color: 'bg-red-500/15 text-red-400 border-red-500/30' },
-    changed: { label: '* Changed', color: 'bg-blue-500/15 text-blue-400 border-blue-500/30' },
-    security: { label: 'Security', color: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30' },
+    added: { label: '+ Added', color: 'bg-app-success/15 text-app-success border-app-success/30' },
+    fixed: { label: '! Fixed', color: 'bg-app-danger/15 text-app-danger border-app-danger/30' },
+    changed: { label: '* Changed', color: 'bg-blue-500/15 text-app-info border-blue-500/30' },
+    security: {
+        label: 'Security',
+        color: 'bg-app-warning/15 text-app-warning border-app-warning/30',
+    },
     enhancements: {
         label: 'Enhancements',
-        color: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+        color: 'bg-app-accent/15 text-app-accent border-app-accent/30',
     },
     deprecated: {
         label: 'Deprecated',
-        color: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+        color: 'bg-app-warning/15 text-app-warning border-app-warning/30',
     },
-    removed: { label: 'Removed', color: 'bg-red-700/15 text-red-500 border-red-700/30' },
+    removed: { label: 'Removed', color: 'bg-app-danger/15 text-app-danger border-app-danger/30' },
 };
 
 /** Format a release date for display. */
@@ -258,7 +261,7 @@ const ReleaseNotesTab: React.FC = () => {
             <div className="shrink-0 border-b border-[var(--color-app-border)]/50 bg-[var(--color-app-surface)] px-6 py-3.5">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-app-accent)]/20 text-[var(--color-app-accent)]">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-app-accent)]/20 text-app-accent">
                             <Gift size={16} />
                         </div>
                         <div>
@@ -285,7 +288,7 @@ const ReleaseNotesTab: React.FC = () => {
                             >
                                 <Tag
                                     size={11}
-                                    className="text-[var(--color-app-accent)]"
+                                    className="text-app-accent"
                                 />
                                 <span className="font-mono text-[var(--color-app-text)]">
                                     {currentRelease?.tag_name ||
@@ -307,12 +310,12 @@ const ReleaseNotesTab: React.FC = () => {
                                                 setIsDropdownOpen(false);
                                                 contentRef.current?.scrollTo(0, 0);
                                             }}
-                                            className={`w-full px-3 py-2 text-xs transition-colors hover:bg-[var(--color-app-bg)] ${r.tag_name === currentRelease?.tag_name ? 'text-[var(--color-app-accent)]' : 'text-[var(--color-app-text)]'}`}
+                                            className={`w-full px-3 py-2 text-xs transition-colors hover:bg-[var(--color-app-bg)] ${r.tag_name === currentRelease?.tag_name ? 'text-app-accent' : 'text-[var(--color-app-text)]'}`}
                                         >
                                             <div className="flex items-center justify-between">
                                                 <span className="font-mono">{r.tag_name}</span>
                                                 {r.tag_name === `v${appVersion}` && (
-                                                    <span className="rounded-full bg-[var(--color-app-accent)]/20 px-1.5 py-0.5 text-[9px] text-[var(--color-app-accent)]">
+                                                    <span className="rounded-full bg-[var(--color-app-accent)]/20 px-1.5 py-0.5 text-[9px] text-app-accent">
                                                         current
                                                     </span>
                                                 )}
@@ -338,7 +341,7 @@ const ReleaseNotesTab: React.FC = () => {
                         {thisTab && (
                             <button
                                 onClick={() => closeTab(thisTab.id)}
-                                className="rounded-md bg-[var(--color-app-accent)] px-4 py-1.5 text-xs font-medium text-white transition-all hover:brightness-110"
+                                className="rounded-md bg-[var(--color-app-accent)] px-4 py-1.5 text-xs font-medium text-control-on-primary transition-all enabled:hover:bg-control-primary-hover"
                             >
                                 Got it!
                             </button>
@@ -357,7 +360,7 @@ const ReleaseNotesTab: React.FC = () => {
                             <button
                                 key={entry.id}
                                 onClick={() => scrollToSection(entry.id)}
-                                className={`block w-full truncate rounded-md px-2 py-1 text-left text-xs leading-snug transition-colors ${entry.level === 1 ? 'font-semibold' : entry.level === 2 ? 'pl-3 font-medium' : 'pl-5 text-[11px]'} ${activeSection === entry.id ? 'bg-[var(--color-app-accent)]/10 text-[var(--color-app-accent)]' : 'text-[var(--color-app-muted)] hover:bg-[var(--color-app-bg)]/70 hover:text-[var(--color-app-text)]'}`}
+                                className={`block w-full truncate rounded-md px-2 py-1 text-left text-xs leading-snug transition-colors ${entry.level === 1 ? 'font-semibold' : entry.level === 2 ? 'pl-3 font-medium' : 'pl-5 text-[11px]'} ${activeSection === entry.id ? 'bg-[var(--color-app-accent)]/10 text-app-accent' : 'text-[var(--color-app-muted)] hover:bg-[var(--color-app-bg)]/70 hover:text-[var(--color-app-text)]'}`}
                             >
                                 {entry.text}
                             </button>
@@ -378,10 +381,10 @@ const ReleaseNotesTab: React.FC = () => {
                         <div className="mx-auto max-w-3xl px-8 py-6">
                             <div className="mb-8 border-b border-[var(--color-app-border)]/40 pb-6">
                                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-app-accent)]/20 bg-[var(--color-app-accent)]/10 px-2.5 py-1">
-                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-app-accent)]">
+                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-app-accent">
                                         Release
                                     </span>
-                                    <span className="font-mono text-[10px] text-[var(--color-app-accent)]">
+                                    <span className="font-mono text-[10px] text-app-accent">
                                         {currentRelease?.tag_name}
                                     </span>
                                 </div>

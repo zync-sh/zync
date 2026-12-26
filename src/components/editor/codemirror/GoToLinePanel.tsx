@@ -65,7 +65,7 @@ export function GoToLinePanel({
             </div>
 
             {error && (
-                <div className="border-b border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300">
+                <div className="border-b border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-app-warning">
                     {error}
                 </div>
             )}

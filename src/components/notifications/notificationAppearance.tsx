@@ -14,7 +14,7 @@ export function toastTypeIcon(type: ToastType, className = 'w-4 h-4 shrink-0') {
     if (type === 'warning') {
         return <AlertTriangle className={cn(className, 'text-app-warning')} />;
     }
-    return <InfoIcon className={cn(className, 'text-app-accent')} />;
+    return <InfoIcon className={cn(className, 'text-app-info')} />;
 }
 
 /** Map the notification type to its leading border color. */
