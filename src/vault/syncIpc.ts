@@ -489,31 +489,41 @@ export const syncIpc = {
     ): Promise<SyncCollectionDiscoverResult> =>
         invokeCore<SyncCollectionDiscoverResult>('sync_collection_discover_remote', { provider }),
 
-    /** Configure or adopt a collection key and notify dependent backup views. */
+    /** Configure or adopt a key, refreshing dependent views even after a native write error. */
     collectionSetup: async (
         provider: SyncProvider,
         args: SyncCollectionSetupArgs,
     ): Promise<SyncCollectionSetupResult> => {
-        const result = await invokeCore<SyncCollectionSetupResult>('sync_collection_setup', {
-            provider,
-            args,
-        });
-        // Sidebar host inventory listens for this — without it, All Hosts stays on "Unlock…".
-        notifySyncStatusChanged(provider);
-        return result;
+        try {
+            const result = await invokeCore<SyncCollectionSetupResult>('sync_collection_setup', {
+                provider,
+                args,
+            });
+            // Sidebar host inventory listens for this — without it, All Hosts stays on "Unlock…".
+            notifySyncStatusChanged(provider);
+            return result;
+        } catch (error) {
+            await notifySyncStatusOnMutationError(provider, error);
+            throw error;
+        }
     },
 
-    /** Unlock the provider collection key and refresh dependent views. */
+    /** Unlock a key, refreshing dependent views even when native persistence reports failure. */
     collectionUnlock: async (
         provider: SyncProvider,
         args: SyncCollectionUnlockArgs,
     ): Promise<SyncCollectionStatus> => {
-        const result = await invokeCore<SyncCollectionStatus>('sync_collection_unlock', {
-            provider,
-            args,
-        });
-        notifySyncStatusChanged(provider);
-        return result;
+        try {
+            const result = await invokeCore<SyncCollectionStatus>('sync_collection_unlock', {
+                provider,
+                args,
+            });
+            notifySyncStatusChanged(provider);
+            return result;
+        } catch (error) {
+            await notifySyncStatusOnMutationError(provider, error);
+            throw error;
+        }
     },
 
     /** Replace the collection recovery key and return the new recovery material. */
