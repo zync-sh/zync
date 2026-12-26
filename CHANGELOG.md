@@ -99,6 +99,18 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **Google backup encryption recovery.** Recovery-key regeneration preserves
+  the current Drive passphrase. Failed metadata saves reconcile local and
+  remote state before rollback, and device unlock storage follows the saved
+  policy. If rotation cannot be confirmed, Zync shows an explicit warning and
+  keeps the generated recovery key available to save.
+  ([9c1f11d2](https://github.com/zync-sh/zync/commit/9c1f11d2),
+  [139bad7a](https://github.com/zync-sh/zync/commit/139bad7a))
+- **Google backup action state.** Upload and Restore stay disabled while
+  Forget this device is pending. Failed passphrase changes refresh unlock
+  availability, and an unavailable status refresh preserves the last backup
+  timestamp after a successful change.
+  ([139bad7a](https://github.com/zync-sh/zync/commit/139bad7a))
 - **Transfer recovery.** If another process briefly locks the transfer
   history at startup, Zync retries up to three times. Once the lock clears,
   Zync can load interrupted transfers without a restart and keeps any live
