@@ -104,6 +104,7 @@ interface AddConnectionModalProps {
 
 const PICK_AGENT_FORWARDING_KEY = '$pick-agent-forwarding-key';
 
+/** Edit pasted private key material and report changes to the connection form. */
 function PastedKeyTextarea({
     value,
     error,
@@ -122,11 +123,12 @@ function PastedKeyTextarea({
                 onChange={(event) => onChange(event.target.value)}
                 spellCheck={false}
             />
-            {error && <p className="text-[10px] text-red-400">{error}</p>}
+            {error && <p className="text-[10px] text-app-danger">{error}</p>}
         </div>
     );
 }
 
+/** Display the local key inspection result without exposing the key. */
 function PrivateKeyInspectionFeedback({
     inspection,
     allowDeferredPassphrase = false,
@@ -150,7 +152,7 @@ function PrivateKeyInspectionFeedback({
     }
     if (inspection.status === 'valid') {
         return (
-            <p className="flex items-center gap-1 text-[10px] text-emerald-400/80">
+            <p className="flex items-center gap-1 text-[10px] text-app-success">
                 <CheckCircle2 size={10} />
                 {inspection.remembered
                     ? "Passphrase available from this device's credential store."
@@ -162,7 +164,7 @@ function PrivateKeyInspectionFeedback({
     }
     if (inspection.status === 'passphraseRequired') {
         return (
-            <p className="flex items-center gap-1 text-[10px] text-amber-400/90">
+            <p className="flex items-center gap-1 text-[10px] text-app-warning">
                 <KeyRound size={10} />
                 {allowDeferredPassphrase
                     ? 'This key is encrypted. Enter its passphrase now, or leave it blank to be asked when connecting.'
@@ -171,7 +173,7 @@ function PrivateKeyInspectionFeedback({
         );
     }
     return (
-        <p className="flex items-center gap-1 text-[10px] text-red-400">
+        <p className="flex items-center gap-1 text-[10px] text-app-danger">
             <AlertCircle size={10} />
             {inspection.status === 'invalidPassphrase'
                 ? 'The passphrase could not unlock this key.'
@@ -1351,7 +1353,7 @@ export function AddConnectionModal({
                                             className={cn(
                                                 'px-4 py-1.5 rounded-md text-sm font-medium transition-all',
                                                 authMethod === 'password'
-                                                    ? 'bg-app-accent text-white shadow-sm'
+                                                    ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                     : 'text-app-muted hover:text-app-text',
                                             )}
                                         >
@@ -1364,7 +1366,7 @@ export function AddConnectionModal({
                                             className={cn(
                                                 'px-4 py-1.5 rounded-md text-sm font-medium transition-all',
                                                 authMethod === 'key'
-                                                    ? 'bg-app-accent text-white shadow-sm'
+                                                    ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                     : 'text-app-muted hover:text-app-text',
                                             )}
                                         >
@@ -1377,7 +1379,7 @@ export function AddConnectionModal({
                                             className={cn(
                                                 'px-4 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-1.5',
                                                 authMethod === 'agent'
-                                                    ? 'bg-app-accent text-white shadow-sm'
+                                                    ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                     : 'text-app-muted hover:text-app-text',
                                             )}
                                         >
@@ -1392,7 +1394,7 @@ export function AddConnectionModal({
                                                 className={cn(
                                                     'px-4 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-1.5',
                                                     authMethod === 'vault'
-                                                        ? 'bg-app-accent text-white shadow-sm'
+                                                        ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                         : 'text-app-muted hover:text-app-text',
                                                 )}
                                             >
@@ -1435,7 +1437,7 @@ export function AddConnectionModal({
                                                         className={cn(
                                                             'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all',
                                                             passwordStorage === 'host'
-                                                                ? 'bg-app-accent text-white shadow-sm'
+                                                                ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                                 : 'text-app-muted hover:text-app-text',
                                                         )}
                                                     >
@@ -1450,7 +1452,7 @@ export function AddConnectionModal({
                                                         className={cn(
                                                             'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all',
                                                             passwordStorage === 'vault'
-                                                                ? 'bg-app-accent text-white shadow-sm'
+                                                                ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                                 : 'text-app-muted hover:text-app-text',
                                                         )}
                                                     >
@@ -1504,7 +1506,7 @@ export function AddConnectionModal({
                                                 className={cn(
                                                     'px-3 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
                                                     keyInputMode === 'file'
-                                                        ? 'bg-app-accent text-white shadow-sm'
+                                                        ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                         : 'text-app-muted hover:text-app-text',
                                                 )}
                                             >
@@ -1516,7 +1518,7 @@ export function AddConnectionModal({
                                                 className={cn(
                                                     'px-3 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
                                                     keyInputMode === 'paste'
-                                                        ? 'bg-app-accent text-white shadow-sm'
+                                                        ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                         : 'text-app-muted hover:text-app-text',
                                                 )}
                                             >
@@ -1578,7 +1580,7 @@ export function AddConnectionModal({
                                             allowDeferredPassphrase
                                         />
                                         {localKeyVaultError && (
-                                            <p className="text-[10px] text-red-400">
+                                            <p className="text-[10px] text-app-danger">
                                                 {localKeyVaultError}
                                             </p>
                                         )}
@@ -1649,7 +1651,7 @@ export function AddConnectionModal({
                                                 className={cn(
                                                     'px-3 py-1 rounded-md text-xs font-medium transition-all',
                                                     vaultInputMode === 'existing'
-                                                        ? 'bg-app-accent text-white shadow-sm'
+                                                        ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                         : 'text-app-muted hover:text-app-text',
                                                 )}
                                             >
@@ -1661,7 +1663,7 @@ export function AddConnectionModal({
                                                 className={cn(
                                                     'px-3 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
                                                     vaultInputMode === 'paste'
-                                                        ? 'bg-app-accent text-white shadow-sm'
+                                                        ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                         : 'text-app-muted hover:text-app-text',
                                                 )}
                                             >
@@ -1673,7 +1675,7 @@ export function AddConnectionModal({
                                                 className={cn(
                                                     'px-3 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
                                                     vaultInputMode === 'import'
-                                                        ? 'bg-app-accent text-white shadow-sm'
+                                                        ? 'bg-app-accent text-control-on-primary shadow-sm'
                                                         : 'text-app-muted hover:text-app-text',
                                                 )}
                                             >
@@ -1768,7 +1770,7 @@ export function AddConnectionModal({
                                                             />
                                                         </div>
                                                         {keyVaultLabelConflict && (
-                                                            <p className="text-[10px] text-amber-400/90 flex items-center gap-1">
+                                                            <p className="text-[10px] text-app-warning flex items-center gap-1">
                                                                 <Shield size={10} /> A vault item
                                                                 with this label already exists.
                                                                 Rename to avoid a duplicate.
@@ -1804,7 +1806,7 @@ export function AddConnectionModal({
                                                     />
                                                 )}
                                                 {vaultInputMode === 'import' && pastedKeyError && (
-                                                    <p className="text-[10px] text-red-400">
+                                                    <p className="text-[10px] text-app-danger">
                                                         {pastedKeyError}
                                                     </p>
                                                 )}
@@ -1823,13 +1825,13 @@ export function AddConnectionModal({
                                                     />
                                                 )}
                                                 {vaultStatus?.status !== 'unlocked' && (
-                                                    <p className="text-[10px] text-amber-400/80 flex items-center gap-1">
+                                                    <p className="text-[10px] text-app-warning flex items-center gap-1">
                                                         <Shield size={10} /> Vault must be unlocked
                                                         to store this key.
                                                     </p>
                                                 )}
                                                 {vaultStatus?.status === 'unlocked' && (
-                                                    <p className="text-[10px] text-emerald-400/70 flex items-center gap-1">
+                                                    <p className="text-[10px] text-app-success flex items-center gap-1">
                                                         <Shield size={10} /> Key will be encrypted
                                                         in vault on save.
                                                     </p>
@@ -1949,7 +1951,7 @@ export function AddConnectionModal({
                                                 key={`${check.message}-${index}`}
                                                 className={cn(
                                                     check.severity === 'warning'
-                                                        ? 'text-amber-300'
+                                                        ? 'text-app-warning'
                                                         : 'text-app-muted',
                                                 )}
                                             >
@@ -1964,8 +1966,8 @@ export function AddConnectionModal({
                                         className={cn(
                                             'w-full rounded-md border px-3 py-2 text-xs',
                                             allowDuplicateEndpoint
-                                                ? 'border-green-500/40 bg-green-500/10 text-green-300'
-                                                : 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+                                                ? 'border-green-500/40 bg-green-500/10 text-app-success'
+                                                : 'border-amber-500/40 bg-amber-500/10 text-app-warning',
                                         )}
                                     >
                                         <p className="font-semibold mb-1">
@@ -1983,8 +1985,8 @@ export function AddConnectionModal({
                                             className={cn(
                                                 'mt-2 flex items-center gap-2 text-[11px]',
                                                 allowDuplicateEndpoint
-                                                    ? 'text-green-200'
-                                                    : 'text-amber-200',
+                                                    ? 'text-app-success'
+                                                    : 'text-app-warning',
                                             )}
                                         >
                                             <input
@@ -2149,7 +2151,7 @@ export function AddConnectionModal({
                                                 Route this connection through another SSH server.
                                             </p>
                                             {jumpCycleWarning && (
-                                                <p className="text-[10px] text-amber-400/90 flex items-center gap-1 mt-1 pl-1">
+                                                <p className="text-[10px] text-app-warning flex items-center gap-1 mt-1 pl-1">
                                                     <AlertCircle size={10} /> Jump chain creates a
                                                     loop. This connection will not be reachable.
                                                 </p>
@@ -2201,7 +2203,7 @@ export function AddConnectionModal({
                                                         options={forwardingOptions}
                                                         placeholder="Select one private key..."
                                                     />
-                                                    <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-amber-400/90">
+                                                    <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-app-warning">
                                                         <Shield
                                                             size={11}
                                                             className="mt-0.5 shrink-0"
@@ -2228,7 +2230,7 @@ export function AddConnectionModal({
                             {network.error && (
                                 <div
                                     role="alert"
-                                    className="px-4 pt-2 text-xs text-red-400"
+                                    className="px-4 pt-2 text-xs text-app-danger"
                                 >
                                     {network.error}{' '}
                                     <Button
@@ -2246,9 +2248,9 @@ export function AddConnectionModal({
                                         className={cn(
                                             'text-xs',
                                             testStatus === 'success'
-                                                ? 'text-green-400'
+                                                ? 'text-app-success'
                                                 : testStatus === 'error'
-                                                  ? 'text-red-400'
+                                                  ? 'text-app-danger'
                                                   : 'text-app-muted',
                                         )}
                                         role="status"
@@ -2314,9 +2316,9 @@ export function AddConnectionModal({
                                         className={cn(
                                             'gap-2 min-w-fit',
                                             testStatus === 'success' &&
-                                                'text-green-500 hover:text-green-600 hover:bg-green-500/10',
+                                                'text-app-success hover:bg-green-500/10',
                                             testStatus === 'error' &&
-                                                'text-red-500 hover:text-red-600 hover:bg-red-500/10',
+                                                'text-app-danger hover:bg-red-500/10',
                                         )}
                                     >
                                         {isTestPending ? (

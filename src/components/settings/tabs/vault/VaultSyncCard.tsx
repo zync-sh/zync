@@ -260,7 +260,7 @@ export function VaultSyncCard({
 }: VaultSyncCardProps) {
     const googleStatusLabel = googleSync?.connected ? 'Connected' : 'Not connected';
     const googleStatusTone = googleSync?.connected
-        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        ? 'bg-emerald-500/15 text-app-success border-emerald-500/30'
         : 'bg-[var(--color-app-surface)] text-[var(--color-app-muted)] border-[var(--color-app-border)]/60';
     // Domain Upload/Restore must not wait on Google OAuth connect (isSyncing).
     const isDomainActionInFlight =
@@ -351,7 +351,7 @@ export function VaultSyncCard({
                             size="sm"
                             onClick={onDisconnect}
                             disabled={isCollectionActionBlocked}
-                            className="gap-1.5 shrink-0 text-[var(--color-app-muted)] hover:text-red-400"
+                            className="gap-1.5 shrink-0 text-[var(--color-app-muted)] hover:text-app-danger"
                         >
                             <LogOut size={13} />
                             Disconnect
@@ -462,7 +462,7 @@ export function VaultSyncCard({
                 )}
 
                 {googleSync?.lastError && (
-                    <p className="text-[11px] leading-relaxed text-red-300/85">
+                    <p className="text-[11px] leading-relaxed text-app-danger">
                         Sync status warning
                         {googleSync?.lastErrorCode ? ` (${googleSync?.lastErrorCode})` : ''}:{' '}
                         {googleSync.lastError}

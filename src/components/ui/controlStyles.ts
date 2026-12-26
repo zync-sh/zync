@@ -19,7 +19,7 @@ export function fieldControlClasses(ariaInvalid: AriaAttributes['aria-invalid'],
     const invalid = ariaInvalid === true || ariaInvalid === 'true';
     return [
         CONTROL_BASE_CLASSES,
-        'w-full border bg-app-surface/50 px-3.5 py-2 text-app-text drag-none',
+        'w-full border bg-app-surface/50 px-3.5 py-2 text-app-text drag-none disabled:text-control-disabled disabled:opacity-100',
         invalid
             ? 'border-control-danger focus-visible:ring-control-danger'
             : expanded

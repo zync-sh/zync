@@ -163,7 +163,7 @@ function TunnelQuickActions({
                         : isActive
                           ? 'text-app-success hover:bg-app-success/10'
                           : tunnel.status === 'error'
-                            ? 'text-red-400 hover:bg-red-400/10'
+                            ? 'text-app-danger hover:bg-red-400/10'
                             : 'text-app-muted hover:bg-app-surface hover:text-app-text',
                 )}
             >
@@ -273,7 +273,7 @@ function TunnelOverflowMenu({
                     </button>
                     <button
                         type="button"
-                        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs text-red-400 hover:bg-red-500/10"
+                        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs text-app-danger hover:bg-red-500/10"
                         onClick={() => {
                             setMenuOpen(false);
                             onDelete(tunnel.id);
@@ -505,6 +505,7 @@ export function useTunnelViewMode() {
     return [viewMode, setViewMode] as const;
 }
 
+/** Switch between the available tunnel list presentations. */
 export function TunnelViewToggle({
     viewMode,
     onChange,
@@ -520,7 +521,7 @@ export function TunnelViewToggle({
                 className={cn(
                     'rounded p-1.5 transition-all',
                     viewMode === 'list'
-                        ? 'bg-app-accent text-white shadow-sm'
+                        ? 'bg-app-accent text-control-on-primary shadow-sm'
                         : 'text-app-muted hover:bg-app-highlight/30 hover:text-app-text',
                 )}
                 title="List view"
@@ -533,7 +534,7 @@ export function TunnelViewToggle({
                 className={cn(
                     'rounded p-1.5 transition-all',
                     viewMode === 'grid'
-                        ? 'bg-app-accent text-white shadow-sm'
+                        ? 'bg-app-accent text-control-on-primary shadow-sm'
                         : 'text-app-muted hover:bg-app-highlight/30 hover:text-app-text',
                 )}
                 title="Grid view"

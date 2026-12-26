@@ -404,8 +404,8 @@ export function Sidebar({ className }: { className?: string }) {
                         size={14}
                         className={
                             contextMenuConnection.status === 'connected'
-                                ? 'text-red-400'
-                                : 'text-emerald-400'
+                                ? 'text-app-danger'
+                                : 'text-app-success'
                         }
                     />
                 ),
@@ -808,7 +808,7 @@ export function Sidebar({ className }: { className?: string }) {
                             className={cn(
                                 'px-0.5 text-[10px] leading-snug',
                                 inventoryStatus === 'error'
-                                    ? 'rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-1.5 text-amber-900 dark:text-amber-200/90'
+                                    ? 'rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-1.5 text-app-warning'
                                     : 'text-app-muted/60',
                             )}
                         >

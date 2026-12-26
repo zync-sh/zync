@@ -76,7 +76,7 @@ export function ConnectionCard({
                         className={cn(
                             'w-7 h-7 rounded-lg flex items-center justify-center transition-colors',
                             isConnected
-                                ? 'bg-green-500/15 text-green-400'
+                                ? 'bg-app-success/15 text-app-success'
                                 : isFav
                                   ? 'bg-yellow-500/10 text-yellow-500/60'
                                   : 'bg-app-surface/80 text-app-muted/50',

@@ -56,14 +56,14 @@ function StatusBadge({ status }: { status: ToolCallMessage['status'] }) {
         return (
             <CheckCircle2
                 size={12}
-                className="text-emerald-400"
+                className="text-app-success"
             />
         );
     }
     return (
         <XCircle
             size={12}
-            className="text-red-400"
+            className="text-app-danger"
         />
     );
 }
@@ -107,12 +107,12 @@ function DiffView({ before, after, path }: { before: string; after: string; path
             </div>
             <div className="grid grid-cols-2 divide-x divide-app-border/20 max-h-48 overflow-y-auto">
                 <div className="bg-red-500/5 p-2 overflow-x-auto">
-                    <pre className="text-red-300/80 whitespace-pre-wrap break-words leading-relaxed">
+                    <pre className="text-app-danger whitespace-pre-wrap break-words leading-relaxed">
                         {before || '(empty)'}
                     </pre>
                 </div>
                 <div className="bg-emerald-500/5 p-2 overflow-x-auto">
-                    <pre className="text-emerald-300/80 whitespace-pre-wrap break-words leading-relaxed">
+                    <pre className="text-app-success whitespace-pre-wrap break-words leading-relaxed">
                         {after || '(empty)'}
                     </pre>
                 </div>
@@ -165,7 +165,7 @@ export function ToolCallBlock({ message, initialExpanded, onExpansionChange }: T
                     className={cn(
                         'shrink-0',
                         status === 'error'
-                            ? 'text-red-400'
+                            ? 'text-app-danger'
                             : status === 'running'
                               ? 'text-app-accent'
                               : 'text-app-muted',
@@ -202,7 +202,7 @@ export function ToolCallBlock({ message, initialExpanded, onExpansionChange }: T
                                 'text-[11px] font-mono leading-relaxed whitespace-pre-wrap break-words',
                                 'max-h-52 overflow-y-auto',
                                 'p-2 rounded-lg bg-black/20',
-                                status === 'error' ? 'text-red-300/80' : 'text-app-text/70',
+                                status === 'error' ? 'text-app-danger' : 'text-app-text/70',
                             )}
                         >
                             {output}

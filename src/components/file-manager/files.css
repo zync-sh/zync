@@ -24,7 +24,7 @@
 .files-column-resizer { position: absolute; inset-block: 0; inset-inline-end: 0; width: 10px; cursor: col-resize; touch-action: none; user-select: none; }
 .files-column-resizer::after { content: ''; position: absolute; inset-block: 5px; inset-inline-end: 1px; width: 1px; background: var(--color-app-border); }
 .files-column-resizer:hover::after, .files-column-resizer:focus-visible::after { background: var(--color-app-accent); }
-.files-column-resizer:focus-visible { outline: 1px solid var(--color-control-focus); outline-offset: -1px; }
+.files-column-resizer:focus-visible { outline: 1px solid var(--zync-focus-ring, var(--color-app-accent)); outline-offset: -1px; }
 /* Name aligns after the 24px selection target, icon, two 8px gaps and 8px cell inset. */
 .files-name-heading { padding-left: calc(var(--files-list-icon-width) + 3rem); }
 .files-summary-main { display: flex; align-items: center; }
@@ -45,12 +45,12 @@
   color: var(--color-app-bg);
 }
 .files-option[aria-selected="true"] .files-selection-box {
-  background-color: var(--color-app-accent);
+  background-color: var(--zync-selection-background, var(--color-app-accent));
   border-color: var(--color-app-accent);
-  color: var(--files-selection-foreground, var(--color-foreground-on-accent, #ffffff));
+  color: var(--zync-selection-foreground, var(--files-selection-foreground, var(--color-foreground-on-accent, #ffffff)));
 }
 /* Keyboard focus marks only the active item, never the whole listing surface. */
-.files-manager:not([data-files-quiet-focus]) .files-selection:focus-visible .files-option[data-focused] { box-shadow: inset 0 0 0 1px var(--color-control-focus, var(--color-app-accent)); }
+.files-manager:not([data-files-quiet-focus]) .files-selection:focus-visible .files-option[data-focused] { box-shadow: inset 0 0 0 1px var(--zync-focus-ring, var(--color-app-accent)); }
 
 .files-list-option[aria-selected="true"] { box-shadow: inset 2px 0 var(--color-app-accent); }
 @container files-content (max-width: 620px) {

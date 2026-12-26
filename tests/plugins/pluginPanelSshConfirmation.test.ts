@@ -515,7 +515,7 @@ assert.match(
 );
 assert.match(
     pluginDetailsSource,
-    /Optional access can be revoked at any time/,
+    /Optional\s+access\s+can\s+be\s+revoked\s+at\s+any\s+time/,
     'installed plugin details must explain revocable optional access',
 );
 assert.match(
@@ -714,11 +714,18 @@ assert.match(
     /await onUninstallPlugin\(plugin\)/,
     'marketplace uninstall delegates to the shared controller',
 );
-assert.match(
-    marketplaceSource,
-    /disabled=\{processing \|\| !plugin\.registryVerified \|\| revoked\}/,
-    'legacy and revoked catalog entries must not be installable',
-);
+// Check each action in isolation so one protected button cannot mask the other.
+const marketplaceButtons = marketplaceSource.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+for (const action of ['Install', 'Update']) {
+    const label = new RegExp(`\\b${action}\\b`);
+    const matches = marketplaceButtons.filter((button) => label.test(button));
+    assert.equal(matches.length, 1, `expected one Marketplace ${action} button`);
+    assert.match(
+        matches[0],
+        /\sdisabled\s*=\s*\{\s*processing\s*\|\|\s*!plugin\.registryVerified\s*\|\|\s*revoked\s*\}/,
+        `Marketplace ${action} must be disabled for busy, unverified or revoked entries`,
+    );
+}
 assert.match(
     installedPluginsSource,
     /const hasUpdate = Boolean\([\s\S]{0,120}registryItem\.registryVerified[\s\S]{0,120}!registryItem\.revokedReason/,

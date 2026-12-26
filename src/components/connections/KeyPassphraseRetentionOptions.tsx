@@ -1,6 +1,7 @@
 import { KeyRound, Laptop, Shield, Trash2 } from 'lucide-react';
-import { cn } from '../../lib/utils';
+
 import type { KeyPassphraseRetention } from '../../features/connections/application/keyPassphrasePrompt';
+import { cn } from '../../lib/utils';
 
 interface KeyPassphraseRetentionOptionsProps {
     value: KeyPassphraseRetention;
@@ -32,6 +33,7 @@ const options = [
     },
 ];
 
+/** Offer the retention choices available for the current private key. */
 export function KeyPassphraseRetentionOptions({
     value,
     onChange,
@@ -40,14 +42,15 @@ export function KeyPassphraseRetentionOptions({
     isForgetting = false,
     onForgetFromDevice,
 }: KeyPassphraseRetentionOptionsProps) {
-    const visibleOptions = options.filter(option => option.value !== 'vault' || vaultAvailable);
+    const visibleOptions = options.filter((option) => option.value !== 'vault' || vaultAvailable);
     // When the parent still holds a hidden value (e.g. 'vault' after vault disappears),
     // fall back so checked state, description, and focus stay aligned.
-    const selected = visibleOptions.find(option => option.value === value) ?? visibleOptions[0];
+    const selected = visibleOptions.find((option) => option.value === value) ?? visibleOptions[0];
     const effectiveValue = selected?.value ?? 'once';
-    const selectedDescription = rememberedOnDevice && effectiveValue === 'once'
-        ? 'Forget this key from the device first to require prompts.'
-        : selected?.description;
+    const selectedDescription =
+        rememberedOnDevice && effectiveValue === 'once'
+            ? 'Forget this key from the device first to require prompts.'
+            : selected?.description;
 
     return (
         <div className="space-y-2">
@@ -67,16 +70,20 @@ export function KeyPassphraseRetentionOptions({
                             role="radio"
                             aria-checked={isSelected}
                             disabled={disabled}
-                            title={disabled
-                                ? 'Forget this key from the device first to require prompts.'
-                                : option.description}
+                            title={
+                                disabled
+                                    ? 'Forget this key from the device first to require prompts.'
+                                    : option.description
+                            }
                             onClick={() => {
-                                if (!disabled) onChange(option.value);
+                                if (!disabled) {
+                                    onChange(option.value);
+                                }
                             }}
                             className={cn(
                                 'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all',
                                 isSelected
-                                    ? 'bg-app-accent text-white shadow-sm'
+                                    ? 'bg-app-accent text-control-on-primary shadow-sm'
                                     : 'text-app-muted hover:text-app-text',
                                 disabled && 'cursor-not-allowed opacity-50 hover:text-app-muted',
                             )}
@@ -88,9 +95,7 @@ export function KeyPassphraseRetentionOptions({
                 })}
             </div>
             {selectedDescription && (
-                <p className="text-[10px] leading-4 text-app-muted/70">
-                    {selectedDescription}
-                </p>
+                <p className="text-[10px] leading-4 text-app-muted/70">{selectedDescription}</p>
             )}
             {rememberedOnDevice && onForgetFromDevice && (
                 <button

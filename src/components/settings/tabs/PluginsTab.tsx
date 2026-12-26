@@ -1,5 +1,5 @@
-import { Play, RefreshCw } from 'lucide-react';
 import { clsx } from 'clsx';
+import { Play, RefreshCw } from 'lucide-react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
 export type PluginTab = 'installed' | 'marketplace' | 'developer';
@@ -18,16 +18,20 @@ const PLUGIN_TABS: Array<{ key: PluginTab; label: string }> = [
     { key: 'developer', label: 'Developer' },
 ];
 
+/** Navigate between plugin management views. */
 export function PluginsTab({
     pluginTab,
     setPluginTab,
     needsRestart,
     onRestartNow,
-    content
+    content,
 }: PluginsTabProps) {
+    /** Move focus and selection to a valid plugin tab. */
     const moveTab = (nextIndex: number) => {
         const nextTab = PLUGIN_TABS[nextIndex];
-        if (!nextTab) return;
+        if (!nextTab) {
+            return;
+        }
         setPluginTab(nextTab.key);
         requestAnimationFrame(() => {
             document.getElementById(`plugins-tab-${nextTab.key}`)?.focus();
@@ -75,10 +79,10 @@ export function PluginsTab({
                             onClick={() => setPluginTab(tab.key)}
                             onKeyDown={(event) => handleTabKeyDown(event, index)}
                             className={clsx(
-                                "flex-1 py-1.5 text-xs font-medium rounded-md transition-all",
+                                'flex-1 py-1.5 text-xs font-medium rounded-md transition-all',
                                 pluginTab === tab.key
-                                    ? "bg-[var(--color-app-accent)] text-white shadow-sm"
-                                    : "text-[var(--color-app-muted)] hover:text-[var(--color-app-text)] hover:bg-[var(--color-app-surface)]"
+                                    ? 'bg-[var(--color-app-accent)] text-control-on-primary shadow-sm'
+                                    : 'text-[var(--color-app-muted)] hover:text-[var(--color-app-text)] hover:bg-[var(--color-app-surface)]',
                             )}
                             type="button"
                         >
@@ -91,18 +95,25 @@ export function PluginsTab({
             {needsRestart && (
                 <div className="mx-0 p-2.5 rounded-lg bg-[var(--color-app-accent)]/10 border border-[var(--color-app-accent)]/20 flex items-center justify-between animate-in slide-in-from-top-2">
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[var(--color-app-accent)]/20 flex items-center justify-center text-[var(--color-app-accent)]">
-                            <RefreshCw size={14} className="animate-spin-slow" />
+                        <div className="w-8 h-8 rounded-full bg-[var(--color-app-accent)]/20 flex items-center justify-center text-app-accent">
+                            <RefreshCw
+                                size={14}
+                                className="animate-spin-slow"
+                            />
                         </div>
                         <div>
-                            <p className="text-[11px] font-semibold text-[var(--color-app-text)]">Restart Required</p>
-                            <p className="text-[10px] text-[var(--color-app-muted)]">Changes will take effect after a restart.</p>
+                            <p className="text-[11px] font-semibold text-[var(--color-app-text)]">
+                                Restart Required
+                            </p>
+                            <p className="text-[10px] text-[var(--color-app-muted)]">
+                                Changes will take effect after a restart.
+                            </p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={onRestartNow}
-                        className="px-3 py-1.5 rounded-md bg-[var(--color-app-accent)] text-white text-[10px] font-medium hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm"
+                        className="px-3 py-1.5 rounded-md bg-[var(--color-app-accent)] text-control-on-primary text-[10px] font-medium enabled:hover:bg-control-primary-hover transition-all flex items-center gap-1.5 shadow-sm"
                     >
                         <Play size={10} />
                         Restart Now

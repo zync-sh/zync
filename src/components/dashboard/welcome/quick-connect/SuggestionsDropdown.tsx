@@ -71,6 +71,7 @@ export function SuggestionsDropdown({
     );
 }
 
+/** Show a matching host and indicate whether it already has a live connection. */
 function SuggestionRow({
     conn,
     index,
@@ -119,7 +120,7 @@ function SuggestionRow({
             </div>
 
             {conn.status === 'connected' && (
-                <span className="text-[9px] text-green-500/70 font-medium shrink-0">live</span>
+                <span className="text-[9px] text-app-success font-medium shrink-0">live</span>
             )}
         </li>
     );

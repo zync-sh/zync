@@ -16,6 +16,17 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Changed
 
+- **Theme contrast.** Primary buttons keep their labels readable when you
+  hover, even with a custom accent. Focus rings, selected text and switch
+  thumbs also adapt to the active theme. Disabled fields stay distinct
+  when you customize control colors.
+  ([f26ba765](https://github.com/zync-sh/zync/commit/f26ba765))
+- **Status colors.** Warnings, errors and success messages now use consistent
+  theme-aware colors across host forms, the workspace, Settings, Vault,
+  File Manager, AI chat and notifications.
+  ([1c7ba742](https://github.com/zync-sh/zync/commit/1c7ba742),
+  [31d49c07](https://github.com/zync-sh/zync/commit/31d49c07),
+  [cf7fbf0a](https://github.com/zync-sh/zync/commit/cf7fbf0a))
 - **SSH authentication errors.** When authentication fails during **Test
   connection**, Zync now suggests what to check based on whether you used
   a password, an SSH key, or a local SSH agent. For saved credentials, the
@@ -75,6 +86,12 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **Transfer recovery.** If another process briefly locks the transfer
+  history at startup, Zync retries up to three times. Once the lock clears,
+  Zync can load interrupted transfers without a restart and keeps any live
+  transfer progress.
+  ([caad4633](https://github.com/zync-sh/zync/commit/caad4633),
+  [0ca710e3](https://github.com/zync-sh/zync/commit/0ca710e3))
 - **Settings navigation.** Sections now switch immediately. When you
   switch quickly between sections, your last selection stays active.
   ([a1cceba3](https://github.com/zync-sh/zync/commit/a1cceba3))

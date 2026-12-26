@@ -24,7 +24,28 @@
 }
 
 @theme inline {
-    --color-control-focus: var(--color-app-accent);
-    --color-control-danger: var(--color-app-danger);
+    /* Text and rings need contrast against a surface. Fills keep the chosen palette. */
+    --text-color-app-accent: var(--zync-accent-foreground, var(--color-app-accent));
+    --text-color-app-success: var(--zync-success-foreground, var(--color-app-success));
+    --text-color-app-warning: var(--zync-warning-foreground, var(--color-app-warning));
+    --text-color-app-danger: var(--zync-danger-foreground, var(--color-app-danger));
+    --text-color-app-info: var(--zync-info-foreground, var(--color-app-accent));
+    --ring-color-app-accent: var(--zync-focus-ring, var(--color-app-accent));
+    --color-control-focus: var(--zync-focus-ring, var(--color-app-accent));
+    --color-control-danger: var(--zync-danger-foreground, var(--color-app-danger));
+    --color-control-disabled: var(--zync-disabled-foreground, var(--color-app-muted));
     --color-control-on-primary: var(--color-foreground-on-accent, #ffffff);
+    --color-control-primary-hover: var(--zync-primary-hover, var(--color-app-accent));
+    --color-action-danger: #b91c1c;
+    --color-action-danger-hover: #991b1b;
+    --color-on-danger: #ffffff;
+}
+
+/* Leave terminal, editor and plugin selection styling under their own control. */
+@layer base {
+    body::selection,
+    :where(input, textarea)::selection {
+        background-color: var(--zync-selection-background, var(--color-app-accent));
+        color: var(--zync-selection-foreground, var(--color-foreground-on-accent, #fff));
+    }
 }

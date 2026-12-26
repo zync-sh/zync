@@ -47,6 +47,7 @@ import {
     useTunnelViewMode,
 } from './TunnelRow';
 
+/** Browse and manage forwarding profiles across connections. */
 export function GlobalTunnelList() {
     const connections = useAppStore((state) => state.connections);
     const tunnelsMap = useAppStore((state) => state.tunnels);
@@ -387,7 +388,7 @@ export function GlobalTunnelList() {
                                         setEditingTunnel(null);
                                         setIsAddModalOpen(true);
                                     }}
-                                    className="h-7 px-2.5 bg-app-accent text-white hover:bg-app-accent/90 text-[10px] font-bold whitespace-nowrap rounded-r-none border-r border-white/20"
+                                    className="h-7 px-2.5 text-[10px] font-bold whitespace-nowrap rounded-r-none border-r border-white/20"
                                 >
                                     <Plus
                                         size={12}
@@ -397,7 +398,7 @@ export function GlobalTunnelList() {
                                 </Button>
                                 <Button
                                     onClick={() => setShowPresetDropdown(!showPresetDropdown)}
-                                    className="h-7 px-1.5 bg-app-accent text-white hover:bg-app-accent/90 rounded-l-none"
+                                    className="h-7 px-1.5 rounded-l-none"
                                     title="Quick Tunnels"
                                 >
                                     <ChevronDown size={12} />
@@ -561,7 +562,7 @@ export function GlobalTunnelList() {
                                                                 group.tunnels,
                                                             );
                                                         }}
-                                                        className="h-6 gap-1 px-2 text-[10px] text-app-muted hover:bg-red-400/10 hover:text-red-400"
+                                                        className="h-6 gap-1 px-2 text-[10px] text-app-muted hover:bg-red-400/10 hover:text-app-danger"
                                                         title="Stop all on this host"
                                                     >
                                                         <Square
@@ -581,7 +582,7 @@ export function GlobalTunnelList() {
                                                             group.tunnels,
                                                         );
                                                     }}
-                                                    className="h-6 gap-1 px-2 text-[10px] text-app-muted hover:bg-green-400/10 hover:text-green-400"
+                                                    className="h-6 gap-1 px-2 text-[10px] text-app-muted hover:bg-green-400/10 hover:text-app-success"
                                                     title="Start all on this host"
                                                 >
                                                     <Play
@@ -697,7 +698,7 @@ export function GlobalTunnelList() {
                                         parseInt(customPort) <= 0 ||
                                         parseInt(customPort) > 65535
                                     }
-                                    className="px-3 text-xs bg-app-accent hover:bg-app-accent/90 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="px-3 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     Use
                                 </Button>

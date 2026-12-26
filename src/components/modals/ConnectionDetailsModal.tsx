@@ -12,6 +12,7 @@ interface ConnectionDetailsModalProps {
     onClose: () => void;
 }
 
+/** Present details of the selected connection. */
 export function ConnectionDetailsModal({
     connection,
     isOpen,
@@ -55,7 +56,7 @@ export function ConnectionDetailsModal({
                                 className={cn(
                                     'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border',
                                     isConnected
-                                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                        ? 'bg-emerald-500/10 text-app-success border-emerald-500/20'
                                         : 'bg-app-muted/10 text-app-muted border-app-border',
                                 )}
                             >

@@ -332,11 +332,13 @@ export function SettingsJsonEditorPanel({ onClose, active = true }: SettingsJson
             {(hasExternalChange || settingsJsonError) && (
                 <div className="border-b border-app-border px-3 py-1.5 text-[11px] text-app-muted space-y-1">
                     {hasExternalChange && (
-                        <div className="text-amber-300">
+                        <div className="text-app-warning">
                             settings.json changed externally. Reload before saving.
                         </div>
                     )}
-                    {settingsJsonError && <div className="text-red-400">{settingsJsonError}</div>}
+                    {settingsJsonError && (
+                        <div className="text-app-danger">{settingsJsonError}</div>
+                    )}
                 </div>
             )}
             <div className="relative flex-1 min-h-0 overflow-hidden">

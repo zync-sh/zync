@@ -1,20 +1,36 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal } from '../ui/Modal';
-import { Button } from '../ui/Button';
-import { Select } from '../ui/Select';
-import { useAppStore } from '../../store/useAppStore';
-import { CheckCircle2, AlertCircle, Loader2, FolderOpen, Search, X, ArrowRight, KeyRound } from 'lucide-react';
-import { cn } from '../../lib/utils';
-import { OSIcon } from '../icons/OSIcon';
-import { registerModal } from '../../lib/modalRegistry';
 import { open } from '@tauri-apps/plugin-dialog';
 import {
+    AlertCircle,
+    ArrowRight,
+    CheckCircle2,
+    FolderOpen,
+    KeyRound,
+    Loader2,
+    Search,
+    X,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import {
+    type AppliedImportPlan,
+    applyImportPlan,
+    buildImportPlanRows,
+    type Connection,
+    type ImportResolution,
+} from '../../features/connections/domain';
+import {
+    type ImportedConnectionPayload,
     importSshConfigBySourceIpc,
     internalizeImportedConnectionsIpc,
-    type ImportedConnectionPayload,
     type SshImportSourceType,
 } from '../../features/connections/infrastructure/connectionIpc';
-import { applyImportPlan, buildImportPlanRows, type AppliedImportPlan, type Connection, type ImportResolution } from '../../features/connections/domain';
+import { registerModal } from '../../lib/modalRegistry';
+import { cn } from '../../lib/utils';
+import { useAppStore } from '../../store/useAppStore';
+import { OSIcon } from '../icons/OSIcon';
+import { Button } from '../ui/Button';
+import { Modal } from '../ui/Modal';
+import { Select } from '../ui/Select';
 
 type ImportReport = {
     selected: number;
@@ -80,8 +96,10 @@ const BULK_CONFLICT_OPTIONS: Array<{ value: ImportResolution; label: string }> =
 
 const IMPORT_TABLE_GRID_CLASS = 'grid-cols-[34px_90px_minmax(0,1.2fr)_minmax(0,1fr)_136px]';
 const IMPORT_ACTION_SELECT_CLASS = 'w-[124px] justify-self-end';
-const IMPORT_ACTION_TRIGGER_CLASS = 'h-8 rounded-md border border-app-border bg-app-bg px-2 text-xs shadow-none';
-const IMPORT_SUMMARY_CHIP_CLASS = 'rounded-md border border-app-border bg-app-surface/70 px-2 py-0.5';
+const IMPORT_ACTION_TRIGGER_CLASS =
+    'h-8 rounded-md border border-app-border bg-app-bg px-2 text-xs shadow-none';
+const IMPORT_SUMMARY_CHIP_CLASS =
+    'rounded-md border border-app-border bg-app-surface/70 px-2 py-0.5';
 
 const IMPORT_SOURCE_OPTIONS: Array<{ value: SshImportSourceType; label: string }> = [
     { value: 'default_ssh', label: '~/.ssh/config' },
@@ -134,6 +152,7 @@ const createDefaultDecisionMap = (
     return defaults;
 };
 
+/** Summarize the import results above the host list. */
 function ImportSummaryBar({
     totalCount,
     selectedCount,
@@ -176,7 +195,9 @@ function ImportSummaryBar({
                                 value={searchQuery}
                                 onChange={(event) => onSearchChange(event.target.value)}
                                 onBlur={() => {
-                                    if (!searchQuery.trim()) onSearchClose();
+                                    if (!searchQuery.trim()) {
+                                        onSearchClose();
+                                    }
                                 }}
                                 onKeyDown={(event) => {
                                     if (event.key === 'Escape') {
@@ -245,6 +266,7 @@ function ImportSummaryBar({
     );
 }
 
+/** Choose the input source and display its import status. */
 function ImportSourceBar({
     sourceType,
     filePath,
@@ -259,17 +281,23 @@ function ImportSourceBar({
     onLoad,
     diagnostics,
 }: ImportSourceBarProps) {
-    const isLoadDisabled = loading
-        || (sourceType === 'file' && !filePath.trim())
-        || (sourceType === 'text' && !textContent.trim());
+    const isLoadDisabled =
+        loading ||
+        (sourceType === 'file' && !filePath.trim()) ||
+        (sourceType === 'text' && !textContent.trim());
 
     if (!expanded) {
         return (
             <div className="px-5 py-2 border-b border-app-border bg-app-bg/40 flex items-center justify-between gap-3">
                 <p className="text-xs text-app-muted">
-                    Import Source: <span className="text-app-text">{IMPORT_SOURCE_LABELS[sourceType]}</span>
+                    Import Source:{' '}
+                    <span className="text-app-text">{IMPORT_SOURCE_LABELS[sourceType]}</span>
                 </p>
-                <Button size="sm" variant="ghost" onClick={onToggleExpanded}>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={onToggleExpanded}
+                >
                     Change
                 </Button>
             </div>
@@ -290,10 +318,20 @@ function ImportSourceBar({
                     className="flex-1"
                     triggerClassName="h-8 rounded-md border border-app-border bg-app-bg px-2 text-xs shadow-none"
                 />
-                <Button size="sm" variant="secondary" onClick={onLoad} disabled={isLoadDisabled}>
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={onLoad}
+                    disabled={isLoadDisabled}
+                >
                     {loading ? 'Loading…' : 'Load'}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={onToggleExpanded} disabled={loading}>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={onToggleExpanded}
+                    disabled={loading}
+                >
                     Done
                 </Button>
             </div>
@@ -306,7 +344,12 @@ function ImportSourceBar({
                         placeholder="Select SSH config file path..."
                         className="h-8 flex-1 rounded-md border border-app-border bg-app-bg px-2 text-xs text-app-text outline-none focus:border-app-accent/60"
                     />
-                    <Button size="sm" variant="ghost" onClick={onBrowseFile} disabled={loading}>
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={onBrowseFile}
+                        disabled={loading}
+                    >
                         Browse
                     </Button>
                 </div>
@@ -326,10 +369,10 @@ function ImportSourceBar({
                     className={cn(
                         'text-[11px]',
                         diagnostics.severity === 'error'
-                            ? 'text-red-400'
+                            ? 'text-app-danger'
                             : diagnostics.severity === 'success'
-                                ? 'text-emerald-300'
-                                : 'text-app-muted'
+                              ? 'text-app-success'
+                              : 'text-app-muted',
                     )}
                 >
                     {diagnostics.message}
@@ -341,8 +384,8 @@ function ImportSourceBar({
 
 /** Preview imported hosts with source-scoped warnings that never enter saved connection records. */
 export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: ImportSshModalProps) {
-    const existingConnections = useAppStore(state => state.connections);
-    const showToast = useAppStore(state => state.showToast);
+    const existingConnections = useAppStore((state) => state.connections);
+    const showToast = useAppStore((state) => state.showToast);
     const [configs, setConfigs] = useState<Connection[]>([]);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [decisions, setDecisions] = useState<Record<string, ImportResolution>>({});
@@ -355,19 +398,24 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
     const [isLoadingConfigs, setIsLoadingConfigs] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [sourceDiagnostics, setSourceDiagnostics] = useState<{ severity: 'info' | 'success' | 'error'; message: string } | null>(null);
+    const [sourceDiagnostics, setSourceDiagnostics] = useState<{
+        severity: 'info' | 'success' | 'error';
+        message: string;
+    } | null>(null);
     const [importReport, setImportReport] = useState<ImportReport | null>(null);
     const [bulkConflictDecision, setBulkConflictDecision] = useState<ImportResolution>('update');
-    const [metadataById, setMetadataById] = useState<Record<string,
-        Pick<ImportedConnectionPayload, 'privateKeyStatus' | 'certificateWarning'>>>({});
+    const [metadataById, setMetadataById] = useState<
+        Record<string, Pick<ImportedConnectionPayload, 'privateKeyStatus' | 'certificateWarning'>>
+    >({});
     const loadRequestIdRef = useRef(0);
     const importRequestIdRef = useRef(0);
     const isModalActiveRef = useRef(false);
     const existingConnectionsOnOpenRef = useRef(existingConnections);
 
+    /** Ignore results for superseded requests and dismissed import dialogs. */
     const isRequestActive = (requestId: number, type: 'load' | 'import') =>
-        isModalActiveRef.current
-        && (type === 'load' ? loadRequestIdRef.current : importRequestIdRef.current) === requestId;
+        isModalActiveRef.current &&
+        (type === 'load' ? loadRequestIdRef.current : importRequestIdRef.current) === requestId;
 
     useEffect(() => {
         isModalActiveRef.current = isOpen;
@@ -427,11 +475,19 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
 
             if (Array.isArray(result)) {
                 const normalizedConnections = result.map(normalizeImportedConnectionPayload);
-                setMetadataById(Object.fromEntries(result.map(connection => [connection.id, {
-                    privateKeyStatus: connection.privateKeyStatus, certificateWarning: connection.certificateWarning,
-                }])));
+                setMetadataById(
+                    Object.fromEntries(
+                        result.map((connection) => [
+                            connection.id,
+                            {
+                                privateKeyStatus: connection.privateKeyStatus,
+                                certificateWarning: connection.certificateWarning,
+                            },
+                        ]),
+                    ),
+                );
                 setConfigs(normalizedConnections);
-                setSelectedIds(new Set(normalizedConnections.map(c => c.id)));
+                setSelectedIds(new Set(normalizedConnections.map((c) => c.id)));
                 setDecisions(createDefaultDecisionMap(baselineConnections, normalizedConnections));
                 setImportReport(null);
                 setSourceDiagnostics({
@@ -469,8 +525,14 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
         }
     };
 
+    /** Read host entries from the selected configuration source. */
     const handleLoadConfigs = () => {
-        void loadConfigsFromSource(sourceType, sourceFilePath, sourceText, existingConnectionsOnOpenRef.current);
+        void loadConfigsFromSource(
+            sourceType,
+            sourceFilePath,
+            sourceText,
+            existingConnectionsOnOpenRef.current,
+        );
     };
 
     /** Clear source-owned diagnostics and selections before loading another import source. */
@@ -490,41 +552,51 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
         }
     };
 
+    /** Read an SSH configuration chosen with the file picker. */
     const handleBrowseFile = async () => {
         try {
             const selected = await open({
                 multiple: false,
                 directory: false,
             });
-            if (!selected) return;
+            if (!selected) {
+                return;
+            }
             const path = Array.isArray(selected) ? selected[0] : selected;
             if (typeof path === 'string') {
                 setSourceFilePath(path);
             }
         } catch (browseError) {
             console.error('Failed to pick SSH config file', browseError);
-            const message = browseError instanceof Error && browseError.message
-                ? browseError.message
-                : 'Unable to open SSH config file.';
+            const message =
+                browseError instanceof Error && browseError.message
+                    ? browseError.message
+                    : 'Unable to open SSH config file.';
             showToast('error', message);
         }
     };
 
+    /** Toggle one host in the import selection. */
     const toggleSelection = (id: string) => {
         const newSet = new Set(selectedIds);
-        if (newSet.has(id)) newSet.delete(id);
-        else newSet.add(id);
+        if (newSet.has(id)) {
+            newSet.delete(id);
+        } else {
+            newSet.add(id);
+        }
         setSelectedIds(newSet);
     };
 
     const rows = useMemo(
         () => buildImportPlanRows(existingConnectionsOnOpenRef.current, configs),
-        [configs]
+        [configs],
     );
 
     const filteredRows = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) return rows;
+        if (!q) {
+            return rows;
+        }
         return rows.filter((row) => {
             const config = row.imported;
             return (
@@ -537,23 +609,26 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
 
     const filteredRowIds = useMemo(
         () => filteredRows.map((row) => row.imported.id),
-        [filteredRows]
+        [filteredRows],
     );
 
     const visibleCount = filteredRowIds.length;
     const selectedCount = selectedIds.size;
-    const selectedKeyAttentionCount = [...selectedIds].filter(id => {
+    const selectedKeyAttentionCount = [...selectedIds].filter((id) => {
         const status = metadataById[id]?.privateKeyStatus;
-        return status === 'passphraseRequired' || status === 'invalidKey' || status === 'unavailable';
+        return (
+            status === 'passphraseRequired' || status === 'invalidKey' || status === 'unavailable'
+        );
     }).length;
     const hasConfigs = configs.length > 0;
-    const allVisibleSelected = visibleCount > 0 && filteredRowIds.every((id) => selectedIds.has(id));
+    const allVisibleSelected =
+        visibleCount > 0 && filteredRowIds.every((id) => selectedIds.has(id));
 
     const selectedRows = rows.filter((row) => selectedIds.has(row.imported.id));
     const conflictRows = selectedRows.filter((row) => row.matchedByName || row.matchedByEndpoint);
     const planSummary = useMemo(
         () => applyImportPlan(existingConnectionsOnOpenRef.current, selectedRows, decisions),
-        [decisions, selectedRows]
+        [decisions, selectedRows],
     );
 
     const toggleAll = () => {
@@ -591,6 +666,7 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
         renamed: planSummary.renamed,
     });
 
+    /** Import the selected hosts and report the outcome. */
     const handleImport = async () => {
         const requestId = ++importRequestIdRef.current;
         setIsImporting(true);
@@ -604,21 +680,25 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
             }
             const selectedConnections = selectedPlanItems.map((item) => item.connection);
             const internalizeResult = await internalizeImportedConnectionsIpc(
-                selectedConnections.map(toImportedConnectionPayload)
+                selectedConnections.map(toImportedConnectionPayload),
             );
             if (!isRequestActive(requestId, 'import')) {
                 return;
             }
 
             if (Array.isArray(internalizeResult)) {
-                const normalizedInternalized = internalizeResult.map(normalizeImportedConnectionPayload);
+                const normalizedInternalized = internalizeResult.map(
+                    normalizeImportedConnectionPayload,
+                );
                 const internalizedById = new Map(
                     normalizedInternalized
                         .filter((connection) => connection?.id)
-                        .map((connection) => [connection.id, connection] as const)
+                        .map((connection) => [connection.id, connection] as const),
                 );
-                const internalizedCount = normalizedInternalized.filter((c, i) =>
-                    c.privateKeyPath && c.privateKeyPath !== selectedConnections[i]?.privateKeyPath
+                const internalizedCount = normalizedInternalized.filter(
+                    (c, i) =>
+                        c.privateKeyPath &&
+                        c.privateKeyPath !== selectedConnections[i]?.privateKeyPath,
                 ).length;
                 console.log(`[Import] Internalized keys for ${internalizedCount} connections.`);
                 const mergedPlanItems = selectedPlanItems.map((item) => {
@@ -710,9 +790,15 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                             onApplyConflictDecision={applyConflictDecision}
                         />
                         {selectedKeyAttentionCount > 0 && (
-                            <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-[11px] text-amber-200">
-                                <KeyRound size={13} className="shrink-0" />
-                                {selectedKeyAttentionCount} selected connection{selectedKeyAttentionCount === 1 ? '' : 's'} {selectedKeyAttentionCount === 1 ? 'needs' : 'need'} key credentials checked after import.
+                            <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-[11px] text-app-warning">
+                                <KeyRound
+                                    size={13}
+                                    className="shrink-0"
+                                />
+                                {selectedKeyAttentionCount} selected connection
+                                {selectedKeyAttentionCount === 1 ? '' : 's'}{' '}
+                                {selectedKeyAttentionCount === 1 ? 'needs' : 'need'} key credentials
+                                checked after import.
                             </div>
                         )}
                     </>
@@ -725,37 +811,54 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                             <div className="grid grid-cols-2 gap-2 text-xs">
                                 <div className="rounded-md border border-app-border bg-app-bg px-2.5 py-2">
                                     <p className="text-app-muted">Selected</p>
-                                    <p className="mt-1 text-app-text font-semibold">{importReport.selected}</p>
+                                    <p className="mt-1 text-app-text font-semibold">
+                                        {importReport.selected}
+                                    </p>
                                 </div>
                                 <div className="rounded-md border border-app-border bg-app-bg px-2.5 py-2">
                                     <p className="text-app-muted">Conflicts handled</p>
-                                    <p className="mt-1 text-app-text font-semibold">{importReport.conflicted}</p>
+                                    <p className="mt-1 text-app-text font-semibold">
+                                        {importReport.conflicted}
+                                    </p>
                                 </div>
                                 <div className="rounded-md border border-app-border bg-app-bg px-2.5 py-2">
                                     <p className="text-app-muted">Created</p>
-                                    <p className="mt-1 text-app-text font-semibold">{importReport.created}</p>
+                                    <p className="mt-1 text-app-text font-semibold">
+                                        {importReport.created}
+                                    </p>
                                 </div>
                                 <div className="rounded-md border border-app-border bg-app-bg px-2.5 py-2">
                                     <p className="text-app-muted">Updated</p>
-                                    <p className="mt-1 text-app-text font-semibold">{importReport.updated}</p>
+                                    <p className="mt-1 text-app-text font-semibold">
+                                        {importReport.updated}
+                                    </p>
                                 </div>
                                 <div className="rounded-md border border-app-border bg-app-bg px-2.5 py-2 col-span-2">
                                     <p className="text-app-muted">Skipped</p>
-                                    <p className="mt-1 text-app-text font-semibold">{importReport.skipped}</p>
+                                    <p className="mt-1 text-app-text font-semibold">
+                                        {importReport.skipped}
+                                    </p>
                                 </div>
                             </div>
 
                             {importReport.renamed.length > 0 && (
                                 <div className="rounded-md border border-app-border bg-app-bg px-2.5 py-2">
-                                    <p className="text-xs font-medium text-app-text">Auto-renamed to avoid conflicts</p>
+                                    <p className="text-xs font-medium text-app-text">
+                                        Auto-renamed to avoid conflicts
+                                    </p>
                                     <ul className="mt-2 space-y-1 text-xs text-app-muted">
                                         {importReport.renamed.slice(0, 8).map((entry) => (
-                                            <li key={entry.id} className="truncate">
+                                            <li
+                                                key={entry.id}
+                                                className="truncate"
+                                            >
                                                 {entry.from} → {entry.to}
                                             </li>
                                         ))}
                                         {importReport.renamed.length > 8 && (
-                                            <li className="text-app-muted">+{importReport.renamed.length - 8} more</li>
+                                            <li className="text-app-muted">
+                                                +{importReport.renamed.length - 8} more
+                                            </li>
                                         )}
                                     </ul>
                                 </div>
@@ -767,10 +870,16 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                             <p>Scanning SSH config...</p>
                         </div>
                     ) : error ? (
-                        <div className="flex flex-col items-center justify-center h-full text-red-500 gap-3 p-4 text-center">
+                        <div className="flex flex-col items-center justify-center h-full text-app-danger gap-3 p-4 text-center">
                             <AlertCircle className="w-8 h-8" />
                             <p>{error}</p>
-                            <Button variant="secondary" size="sm" onClick={handleLoadConfigs}>Retry</Button>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={handleLoadConfigs}
+                            >
+                                Retry
+                            </Button>
                         </div>
                     ) : configs.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-full text-app-muted gap-3">
@@ -780,12 +889,21 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                         </div>
                     ) : (
                         <div>
-                            <div className={cn('grid items-center gap-2 border-b border-app-border bg-app-surface/20 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-app-muted', IMPORT_TABLE_GRID_CLASS)}>
+                            <div
+                                className={cn(
+                                    'grid items-center gap-2 border-b border-app-border bg-app-surface/20 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-app-muted',
+                                    IMPORT_TABLE_GRID_CLASS,
+                                )}
+                            >
                                 <span />
                                 <span className="border-l border-app-border/70 pl-3">Status</span>
-                                <span className="border-l border-app-border/70 pl-3">Connection</span>
+                                <span className="border-l border-app-border/70 pl-3">
+                                    Connection
+                                </span>
                                 <span className="border-l border-app-border/70 pl-3">Endpoint</span>
-                                <span className="border-l border-app-border/70 pl-3 text-right pr-1">Action</span>
+                                <span className="border-l border-app-border/70 pl-3 text-right pr-1">
+                                    Action
+                                </span>
                             </div>
                             {filteredRows.length === 0 && (
                                 <div className="px-3 py-8 text-center text-xs text-app-muted">
@@ -795,11 +913,13 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                             {filteredRows.map((row) => {
                                 const config = row.imported;
                                 const isSelected = selectedIds.has(config.id);
-                                const matchedConnection = row.matchedByName || row.matchedByEndpoint;
+                                const matchedConnection =
+                                    row.matchedByName || row.matchedByEndpoint;
                                 const hasConflict = !!matchedConnection;
                                 const statusLabel = hasConflict ? 'Conflict' : 'New';
                                 const keyStatus = metadataById[config.id]?.privateKeyStatus;
-                                const certificateWarning = metadataById[config.id]?.certificateWarning;
+                                const certificateWarning =
+                                    metadataById[config.id]?.certificateWarning;
 
                                 return (
                                     <div
@@ -817,61 +937,95 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                                         className={cn(
                                             `grid ${IMPORT_TABLE_GRID_CLASS} items-center gap-2 border-b border-app-border/60 px-4 py-2 cursor-pointer transition-colors group`,
                                             isSelected
-                                                ? "bg-app-accent/6"
-                                                : "bg-app-bg hover:bg-app-surface/40"
+                                                ? 'bg-app-accent/6'
+                                                : 'bg-app-bg hover:bg-app-surface/40',
                                         )}
                                     >
                                         <div
                                             className={cn(
-                                                "w-4.5 h-4.5 rounded border flex items-center justify-center transition-colors shrink-0",
+                                                'w-4.5 h-4.5 rounded border flex items-center justify-center transition-colors shrink-0',
                                                 isSelected
-                                                    ? "bg-app-accent border-app-accent text-white"
-                                                    : "bg-app-bg border-app-border text-transparent group-hover:border-app-muted"
+                                                    ? 'bg-app-accent border-app-accent text-control-on-primary'
+                                                    : 'bg-app-bg border-app-border text-transparent group-hover:border-app-muted',
                                             )}
                                         >
-                                            <CheckCircle2 size={12} className={cn("transition-transform", isSelected ? "scale-100" : "scale-0")} />
+                                            <CheckCircle2
+                                                size={12}
+                                                className={cn(
+                                                    'transition-transform',
+                                                    isSelected ? 'scale-100' : 'scale-0',
+                                                )}
+                                            />
                                         </div>
 
                                         <div className="flex items-center gap-1.5 text-xs">
                                             <span
                                                 className={cn(
                                                     'inline-block h-2 w-2 rounded-full',
-                                                    hasConflict ? 'bg-amber-400' : 'bg-emerald-400'
+                                                    hasConflict ? 'bg-amber-400' : 'bg-emerald-400',
                                                 )}
                                             />
-                                            <span className={cn(hasConflict ? 'text-amber-300' : 'text-emerald-300')}>
+                                            <span
+                                                className={cn(
+                                                    hasConflict
+                                                        ? 'text-app-warning'
+                                                        : 'text-app-success',
+                                                )}
+                                            >
                                                 {statusLabel}
                                             </span>
                                         </div>
 
                                         <div className="min-w-0">
-                                            <div className={cn("text-[13px] font-medium truncate", isSelected ? "text-app-text" : "text-app-muted group-hover:text-app-text")}>
+                                            <div
+                                                className={cn(
+                                                    'text-[13px] font-medium truncate',
+                                                    isSelected
+                                                        ? 'text-app-text'
+                                                        : 'text-app-muted group-hover:text-app-text',
+                                                )}
+                                            >
                                                 {config.name || config.host}
                                             </div>
                                             {hasConflict && (
                                                 <div className="mt-0.5 text-[11px] text-app-muted truncate">
-                                                    Existing: {matchedConnection?.name || matchedConnection?.host}
+                                                    Existing:{' '}
+                                                    {matchedConnection?.name ||
+                                                        matchedConnection?.host}
                                                 </div>
                                             )}
                                             {keyStatus === 'passphraseRequired' && (
-                                                <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-amber-300">
-                                                    <KeyRound size={10} /> Encrypted key needs a passphrase
+                                                <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-app-warning">
+                                                    <KeyRound size={10} /> Encrypted key needs a
+                                                    passphrase
                                                 </div>
                                             )}
-                                            {(keyStatus === 'invalidKey' || keyStatus === 'unavailable') && (
-                                                <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-amber-300">
-                                                    <AlertCircle size={10} /> Key file needs attention
+                                            {(keyStatus === 'invalidKey' ||
+                                                keyStatus === 'unavailable') && (
+                                                <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-app-warning">
+                                                    <AlertCircle size={10} /> Key file needs
+                                                    attention
                                                 </div>
                                             )}
-                                            {certificateWarning && <p role="status" className="mt-1 whitespace-normal text-[11px] text-amber-300">
-                                                {certificateWarning}
-                                            </p>}
+                                            {certificateWarning && (
+                                                <p
+                                                    role="status"
+                                                    className="mt-1 whitespace-normal text-[11px] text-app-warning"
+                                                >
+                                                    {certificateWarning}
+                                                </p>
+                                            )}
                                         </div>
 
                                         <div className="min-w-0 text-[11px] text-app-muted">
-                                            <div className="truncate">{config.host}:{config.port || 22}</div>
+                                            <div className="truncate">
+                                                {config.host}:{config.port || 22}
+                                            </div>
                                             <div className="mt-0.5 flex items-center gap-1 truncate">
-                                                <OSIcon icon="Terminal" className="w-3 h-3 opacity-70" />
+                                                <OSIcon
+                                                    icon="Terminal"
+                                                    className="w-3 h-3 opacity-70"
+                                                />
                                                 <span className="truncate">{config.username}</span>
                                             </div>
                                         </div>
@@ -893,7 +1047,12 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                                         >
                                             <Select
                                                 value={decisions[config.id] || row.recommended}
-                                                onChange={(value) => updateDecision(config.id, value as ImportResolution)}
+                                                onChange={(value) =>
+                                                    updateDecision(
+                                                        config.id,
+                                                        value as ImportResolution,
+                                                    )
+                                                }
                                                 options={RESOLUTION_OPTIONS}
                                                 showSearch={false}
                                                 showCheck={false}
@@ -911,10 +1070,21 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
 
                 <div className="sticky bottom-0 z-10 px-5 py-2.5 border-t border-app-border bg-app-bg/90 backdrop-blur-sm flex justify-end gap-3 shrink-0">
                     {importReport ? (
-                        <Button size="sm" onClick={onClose}>Done</Button>
+                        <Button
+                            size="sm"
+                            onClick={onClose}
+                        >
+                            Done
+                        </Button>
                     ) : (
                         <>
-                            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={onClose}
+                            >
+                                Cancel
+                            </Button>
                             <Button
                                 size="sm"
                                 disabled={selectedCount === 0 || isLoadingConfigs || isImporting}

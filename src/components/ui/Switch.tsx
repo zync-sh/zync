@@ -100,7 +100,11 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
                         cx={checked ? 44 : 20}
                         cy="20"
                         r="14"
-                        fill="var(--zync-switch-thumb-color)"
+                        fill={
+                            checked
+                                ? 'var(--zync-checked-thumb, var(--zync-switch-thumb-color))'
+                                : 'var(--zync-switch-thumb-color)'
+                        }
                         className="origin-center [transform-box:fill-box] transition-[cx,scale] duration-200 ease-out motion-safe:group-[:enabled:active]/switch:scale-90 motion-reduce:transition-none"
                     />
                 </svg>

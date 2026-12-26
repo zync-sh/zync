@@ -261,7 +261,7 @@ export function Select({
             value === option.value
                 ? 'bg-app-accent/15 font-semibold aria-selected:bg-app-accent/20'
                 : 'hover:bg-app-surface',
-            option.disabled && 'cursor-not-allowed opacity-50',
+            option.disabled && 'cursor-not-allowed text-control-disabled',
             itemClassName,
         );
     }

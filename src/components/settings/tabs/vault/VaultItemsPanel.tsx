@@ -81,7 +81,7 @@ export function VaultItemsPanel({
                             type="button"
                             onClick={onDeduplicate}
                             disabled={isDeduplicating}
-                            className="flex items-center gap-1 text-[11px] text-amber-400/80 hover:text-amber-300 transition-colors disabled:opacity-50"
+                            className="flex items-center gap-1 text-[11px] text-app-warning transition-colors disabled:opacity-50"
                         >
                             {duplicateCount} duplicate{duplicateCount > 1 ? 's' : ''} — clean up
                         </button>

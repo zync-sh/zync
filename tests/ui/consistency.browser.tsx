@@ -11,6 +11,7 @@ import { Textarea } from '../../src/components/ui/Textarea';
 import { useAppStore } from '../../src/store/useAppStore';
 import '../../src/index.css';
 import '../uiOverlays.browser.css';
+import { ThemeControlsFixture } from './ThemeControlsFixture';
 
 const options = [
     { value: 'work', label: 'Work' },
@@ -133,5 +134,10 @@ function Fixture() {
     );
 }
 
-document.body.dataset.overlayGalleryTheme = 'dark';
-createRoot(document.getElementById('root')!).render(<Fixture />);
+const hostTheme = new URLSearchParams(location.search).has('hostTheme');
+if (!hostTheme) {
+    document.body.dataset.overlayGalleryTheme = 'dark';
+}
+createRoot(document.getElementById('root')!).render(
+    hostTheme ? <ThemeControlsFixture /> : <Fixture />,
+);

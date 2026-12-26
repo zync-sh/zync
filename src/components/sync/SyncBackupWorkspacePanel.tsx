@@ -12,6 +12,7 @@ import { VaultSyncCard } from '../settings/tabs/vault/VaultSyncCard';
 import { Button } from '../ui/Button';
 import { RecoveryKeyModal } from '../vault/RecoveryKeyModal';
 
+/** Coordinate vault access and sync controls in the backup workspace. */
 export default function SyncBackupWorkspacePanel() {
     const { status, refresh, lock, refreshItems } = useVaultStore();
     const showToast = useAppStore((state) => state.showToast);
@@ -96,7 +97,7 @@ export default function SyncBackupWorkspacePanel() {
                     <button
                         type="button"
                         onClick={() => openVaultTab('local')}
-                        className="font-medium text-[var(--color-app-accent)] underline-offset-2 hover:underline"
+                        className="font-medium text-app-accent underline-offset-2 hover:underline"
                     >
                         Vault Credentials
                     </button>

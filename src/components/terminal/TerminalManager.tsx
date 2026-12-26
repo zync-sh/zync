@@ -447,7 +447,7 @@ export function TerminalManager({
 
                     <button
                         onClick={handleNewTab}
-                        className="h-6 w-6 flex items-center justify-center rounded text-app-muted hover:text-white hover:bg-app-surface transition-colors"
+                        className="h-6 w-6 flex items-center justify-center rounded text-app-muted hover:text-app-text hover:bg-app-surface transition-colors"
                         title="New Terminal Tab"
                     >
                         <Plus size={14} />

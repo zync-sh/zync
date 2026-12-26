@@ -59,7 +59,7 @@ function getIconForTab(tab: Tab, connections: Connection[], size: 12 | 13 = 12) 
         return (
             <Gift
                 size={size}
-                className="text-[var(--color-app-accent)]"
+                className="text-app-accent"
             />
         );
     }

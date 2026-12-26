@@ -29,6 +29,7 @@ interface CopyToServerModalProps {
     ) => Promise<void>;
 }
 
+/** Choose the destination server and directory for the selected files. */
 export function CopyToServerModal({
     isOpen,
     onClose,
@@ -300,7 +301,7 @@ export function CopyToServerModal({
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-app-panel border border-app-border flex items-center justify-center shadow-lg animate-zync-float backdrop-blur-md">
                             <ArrowRight
                                 size={12}
-                                className="text-app-accent/80"
+                                className="text-app-accent"
                             />
                         </div>
                     </div>
@@ -311,15 +312,13 @@ export function CopyToServerModal({
                     >
                         <div className="flex flex-col gap-1.5 text-right">
                             <div className="flex items-center gap-1.5 opacity-40 justify-end">
-                                <span className="text-[8px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                                <span className="text-[8px] font-bold uppercase tracking-widest text-app-success">
                                     Target
                                 </span>
                                 <Server
                                     size={12}
                                     className={
-                                        selectedServerId
-                                            ? 'text-emerald-600 dark:text-emerald-400'
-                                            : 'text-app-muted'
+                                        selectedServerId ? 'text-app-success' : 'text-app-muted'
                                     }
                                 />
                             </div>
@@ -379,7 +378,7 @@ export function CopyToServerModal({
                                             </span>
                                             <button
                                                 onClick={() => setSuggestions([])}
-                                                className="text-app-muted hover:text-white transition-colors"
+                                                className="text-app-muted hover:text-app-text transition-colors"
                                             >
                                                 <span className="sr-only">Close</span>
                                                 <svg
@@ -402,10 +401,10 @@ export function CopyToServerModal({
                                                 onClick={() => handleSuggestionClick('.')}
                                                 className="w-full text-left px-3 py-2 text-sm text-app-text hover:bg-app-surface rounded-lg transition-colors flex items-center gap-3 group"
                                             >
-                                                <div className="w-5 h-5 rounded flex items-center justify-center bg-emerald-500/10 text-emerald-500">
+                                                <div className="w-5 h-5 rounded flex items-center justify-center bg-emerald-500/10 text-app-success">
                                                     <div className="w-1 h-1 rounded-full bg-current" />
                                                 </div>
-                                                <span className="font-mono text-emerald-500">
+                                                <span className="font-mono text-app-success">
                                                     .
                                                 </span>
                                             </button>
@@ -413,7 +412,7 @@ export function CopyToServerModal({
                                                 onClick={goUp}
                                                 className="w-full text-left px-3 py-2 text-sm text-app-text hover:bg-app-surface rounded-lg transition-colors flex items-center gap-3 group"
                                             >
-                                                <div className="w-5 h-5 rounded flex items-center justify-center bg-amber-500/10 text-amber-600 dark:text-amber-500">
+                                                <div className="w-5 h-5 rounded flex items-center justify-center bg-amber-500/10 text-app-warning">
                                                     <svg
                                                         width="10"
                                                         height="10"
@@ -428,7 +427,7 @@ export function CopyToServerModal({
                                                         <path d="m5 12 7-7 7 7" />
                                                     </svg>
                                                 </div>
-                                                <span className="font-mono text-amber-600 dark:text-amber-500">
+                                                <span className="font-mono text-app-warning">
                                                     ..
                                                 </span>
                                             </button>
@@ -506,8 +505,8 @@ export function CopyToServerModal({
                             </div>
                             <p className="text-[9px] text-app-muted leading-relaxed opacity-50 max-w-[280px]">
                                 Files are streamed securely through volatile{' '}
-                                <span className="text-app-accent/80 font-bold">memory buffers</span>
-                                . Zero-disk writes ensure your data leaves no trace on the local
+                                <span className="text-app-accent font-bold">memory buffers</span>.
+                                Zero-disk writes ensure your data leaves no trace on the local
                                 machine.
                             </p>
                         </div>

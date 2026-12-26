@@ -1,7 +1,8 @@
 import { AlertCircle, Settings } from 'lucide-react';
+
+import { useAppStore } from '../../store/useAppStore';
 import { friendlyAiError } from './aiSetupErrors';
 import type { ProviderValue } from './providerCatalog';
-import { useAppStore } from '../../store/useAppStore';
 
 interface AiSetupErrorCardProps {
     message: string;
@@ -14,26 +15,31 @@ interface AiSetupErrorCardProps {
  */
 export function AiSetupErrorCard({ message, provider, className }: AiSetupErrorCardProps) {
     const openSettings = useAppStore((s) => s.openSettings);
-    const settingsProvider = useAppStore((s) => s.settings.ai?.provider) as ProviderValue | undefined;
+    const settingsProvider = useAppStore((s) => s.settings.ai?.provider) as
+        | ProviderValue
+        | undefined;
     const resolvedProvider = provider ?? settingsProvider;
     const { text, showSettingsCta } = friendlyAiError(message, resolvedProvider);
 
     return (
         <div
             className={
-                className
-                ?? 'flex flex-col gap-2 p-2.5 rounded-lg bg-amber-500/8 border border-amber-500/20 text-amber-100/90'
+                className ??
+                'flex flex-col gap-2 p-2.5 rounded-lg bg-amber-500/8 border border-amber-500/20 text-app-warning'
             }
         >
             <div className="flex items-start gap-2">
-                <AlertCircle size={12} className="shrink-0 mt-0.5 text-amber-400" />
-                <p className="text-[11px] leading-relaxed text-amber-100/90">{text}</p>
+                <AlertCircle
+                    size={12}
+                    className="shrink-0 mt-0.5 text-app-warning"
+                />
+                <p className="text-[11px] leading-relaxed text-app-warning">{text}</p>
             </div>
             {showSettingsCta && (
                 <button
                     type="button"
                     onClick={() => openSettings('ai')}
-                    className="self-start ml-5 inline-flex items-center gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20 hover:text-amber-100 transition-colors"
+                    className="self-start ml-5 inline-flex items-center gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-app-warning hover:bg-amber-500/20 transition-colors"
                 >
                     <Settings size={11} />
                     Open Settings → AI

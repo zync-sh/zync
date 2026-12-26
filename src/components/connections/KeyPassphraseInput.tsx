@@ -1,5 +1,6 @@
-import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { useState } from 'react';
+
 import { Input } from '../ui/Input';
 
 interface KeyPassphraseInputProps {
@@ -11,6 +12,7 @@ interface KeyPassphraseInputProps {
     autoFocus?: boolean;
 }
 
+/** Collect a key passphrase and show any retention guidance alongside it. */
 export function KeyPassphraseInput({
     value,
     onChange,
@@ -32,23 +34,23 @@ export function KeyPassphraseInput({
                 value={value}
                 placeholder={placeholder}
                 error={error}
-                onChange={event => onChange(event.target.value)}
-                onKeyDown={event => setCapsLock(event.getModifierState('CapsLock'))}
-                onKeyUp={event => setCapsLock(event.getModifierState('CapsLock'))}
+                onChange={(event) => onChange(event.target.value)}
+                onKeyDown={(event) => setCapsLock(event.getModifierState('CapsLock'))}
+                onKeyUp={(event) => setCapsLock(event.getModifierState('CapsLock'))}
                 onBlur={() => setCapsLock(false)}
-                rightElement={(
+                rightElement={
                     <button
                         type="button"
                         className="text-app-muted hover:text-app-text"
                         aria-label={visible ? 'Hide key passphrase' : 'Show key passphrase'}
                         title={visible ? 'Hide key passphrase' : 'Show key passphrase'}
-                        onClick={() => setVisible(current => !current)}
+                        onClick={() => setVisible((current) => !current)}
                     >
                         {visible ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
-                )}
+                }
             />
-            {capsLock && <p className="px-1 text-[10px] text-amber-400">Caps Lock is on</p>}
+            {capsLock && <p className="px-1 text-[10px] text-app-warning">Caps Lock is on</p>}
         </div>
     );
 }

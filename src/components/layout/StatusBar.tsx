@@ -155,7 +155,7 @@ export function StatusBar() {
                                 <span className="inline-flex min-w-0 max-w-full overflow-hidden">
                                     <span
                                         data-zync-color-label
-                                        className="min-w-0 truncate font-medium hover:text-white transition-colors"
+                                        className="min-w-0 truncate font-medium hover:text-app-text transition-colors"
                                     >
                                         {activeConnection.name}
                                     </span>
