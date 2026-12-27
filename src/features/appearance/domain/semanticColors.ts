@@ -57,6 +57,7 @@ export function semanticColors({ background, panel, surface, accent, muted }: Se
         '--zync-warning-foreground': foreground('#f59e0b'),
         '--zync-danger-foreground': foreground('#ef4444'),
         '--zync-info-foreground': foreground('#3b82f6'),
+        '--zync-help-foreground': readable(muted, [panel], 4.5),
         '--zync-disabled-foreground': readable(muted, surfaces, 3),
         '--zync-focus-ring': readable(accent, surfaces, 3),
         '--zync-selection-background': accent,

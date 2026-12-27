@@ -33,6 +33,32 @@ test('semantic text, focus and disabled colors are legible on bundled host surfa
             }
             assert.ok((colorContrast(colors['--zync-focus-ring'], background) ?? 0) >= 3, id);
         }
+        assert.ok(
+            (colorContrast(colors['--zync-help-foreground'], palette.panel) ?? 0) >= 4.5,
+            id + ' help',
+        );
+        if ((colorContrast(palette.muted, palette.panel) ?? 0) >= 4.5) {
+            assert.equal(
+                colors['--zync-help-foreground'],
+                palette.muted,
+                id + ' keeps readable help color',
+            );
+        }
+    }
+});
+
+test('help text adapts to custom popup surfaces independently of the accent', () => {
+    for (const panel of ['#000000', '#ffffff', '#eee8d5', '#282a36']) {
+        for (const accent of ['#000000', '#ffffff', '#ffce00']) {
+            const colors = semanticColors({
+                background: panel,
+                panel,
+                surface: panel,
+                accent,
+                muted: '#777777',
+            });
+            assert.ok((colorContrast(colors['--zync-help-foreground'], panel) ?? 0) >= 4.5);
+        }
     }
 });
 
