@@ -22,6 +22,36 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Changed
 
+- **Grouped host backups.** Upload backs up hosts, referenced credentials and
+  enabled related tunnels and host snippets together. Global snippets upload
+  separately. Host backup options retain category settings and restore choices;
+  full credential re-upload is available in Vault backup options.
+  ([bce5a2e8](https://github.com/zync-sh/zync/commit/bce5a2e8),
+  [f7e00385](https://github.com/zync-sh/zync/commit/f7e00385))
+- **Sync & Backup layout.** Compact backup rows share consistent action sizes
+  across themes. Info buttons explain each backup and encryption setting;
+  encryption management stays collapsed until needed, with duplicate domain
+  rows removed.
+  Connection, verification and backup errors remain visible.
+  ([29387020](https://github.com/zync-sh/zync/commit/29387020),
+  [f7e00385](https://github.com/zync-sh/zync/commit/f7e00385))
+- **Google backup unlock verification.** Unlock checks the current encryption
+  settings on Drive. Remembered unlock is rechecked at startup, on return to
+  the app and periodically while visible. A changed passphrase clears stale
+  device unlock keys. Backup actions require a fresh online check after the
+  verification period expires; encrypted backups and the local Vault stay intact.
+  Verification errors show the underlying Drive-read failure instead of a
+  generic connection message.
+  Expired or revoked Google authorization offers **Reconnect Google Drive**
+  without disconnecting first; valid sessions keep refreshing automatically.
+  Disconnect remains available after authorization expires, and account changes
+  invalidate verification before replacement credentials are published. Failed
+  credential saves retain the reconnect requirement.
+  Queued status refreshes preserve newer reconnect warnings. Successful
+  disconnect clears device unlock keys after pending unlock changes finish.
+  ([bce5a2e8](https://github.com/zync-sh/zync/commit/bce5a2e8),
+  [ac8e3c51](https://github.com/zync-sh/zync/commit/ac8e3c51),
+  [f7e00385](https://github.com/zync-sh/zync/commit/f7e00385))
 - **Shared controls across screens.** More actions, icon buttons and compact
   fields now share theme-aware focus and disabled states. Compact controls
   retain their dimensions, and additional icon actions have accessible names.
