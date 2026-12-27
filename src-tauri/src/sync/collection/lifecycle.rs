@@ -93,6 +93,7 @@ pub fn setup_manifest_with_remember(
             key_cache_unlocked_at: None,
             key_cache_ttl_secs: Some(SYNC_COLLECTION_KEY_CACHE_TTL_SECS),
             remember_on_device: Some(remember_on_device.unwrap_or(true)),
+            verified_passphrase_revision: None,
             has_recovery_key,
             created_at: now,
             updated_at: now,
@@ -103,12 +104,9 @@ pub fn setup_manifest_with_remember(
         manifest.remember_on_device = Some(remember);
     }
 
-    // Prefer remote wrap (from Drive) when local wrap is missing — this is how
-    // passphrase recovery works after a full local reset.
-    if manifest.key_wrap_salt.is_none() {
-        if let Some(wrap) = remote_key_wrap.as_ref() {
-            apply_remote_key_wrap_to_manifest(&mut manifest, wrap)?;
-        }
+    // An explicit Drive snapshot is authoritative even when a stale local wrap is present.
+    if let Some(wrap) = remote_key_wrap.as_ref() {
+        apply_remote_key_wrap_to_manifest(&mut manifest, wrap)?;
     }
 
     let account = collection_key_account(&manifest);
@@ -149,8 +147,11 @@ If a previous attempt on this PC was accepted by mistake, try that password inst
                 let cached = decode_collection_key(&encoded)?;
                 if !wrap_present {
                     cached
-                } else if unwrap_collection_key_trying_modes(&unwrap_manifest, passphrase).is_ok() {
-                    cached
+                } else if let Ok(unwrapped) =
+                    unwrap_collection_key_trying_modes(&unwrap_manifest, passphrase)
+                {
+                    // Authentication selects the key inside the current wrap, never a leftover OS entry.
+                    unwrapped
                 } else if existing_manifest && remote_key_wrap.is_none() {
                     // Same device: key is already cached, allow wrapping with a new passphrase.
                     cached

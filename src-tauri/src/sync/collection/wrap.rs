@@ -34,6 +34,14 @@ pub struct RemoteCollectionKeyWrapV1 {
 
 pub const REMOTE_KEY_WRAP_VERSION: u32 = 1;
 
+/// Report malformed Drive metadata with a location, never echoing payload values from deserialization errors.
+pub fn parse_remote_collection_key_wrap(bytes: &[u8]) -> SyncResult<RemoteCollectionKeyWrapV1> {
+    serde_json::from_slice(bytes).map_err(|error| SyncError::new(
+        "sync_collection_key_wrap_parse_failed",
+        format!("The encryption metadata on Drive is invalid or incompatible (line {}, column {}). Restore a valid key-wrap file before unlocking.", error.line(), error.column()),
+    ))
+}
+
 pub fn collection_key_wrap_object_name(sync_collection_id: &str) -> String {
     format!("zync-sync-{sync_collection_id}-collection-keywrap.zkey")
 }

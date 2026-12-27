@@ -69,6 +69,12 @@ pub fn collection_key_cache_metadata_fresh(manifest: &SyncCollectionManifest) ->
 
 /// Remove both session-only and OS-remembered unlock material.
 pub fn clear_collection_key_cache(manifest: &SyncCollectionManifest) -> SyncResult<()> {
+    super::freshness::invalidate_collection_verification(manifest);
+    remove_collection_key_cache(manifest)
+}
+
+/// Remove stale key material during reconciliation without cancelling that verification's own generation.
+pub(super) fn remove_collection_key_cache(manifest: &SyncCollectionManifest) -> SyncResult<()> {
     let account = collection_key_account(manifest);
     session_keys()
         .lock()

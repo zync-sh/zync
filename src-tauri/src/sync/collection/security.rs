@@ -9,6 +9,15 @@ use crate::sync::{
 };
 use zeroize::Zeroizing;
 
+/// Explicit setup must authenticate an existing wrap instead of treating a remembered key as a password check.
+pub fn validate_collection_passphrase(
+    manifest: &SyncCollectionManifest,
+    passphrase: &str,
+) -> SyncResult<()> {
+    let _key = Zeroizing::new(unwrap_collection_key_trying_modes(manifest, passphrase)?);
+    Ok(())
+}
+
 /// Retain potentially active recovery material on uncertain publication without treating it as confirmed success.
 pub fn recovery_rotation_response(
     status: crate::sync::types::SyncCollectionStatus,
@@ -53,6 +62,20 @@ pub fn lock_collection_on_device(
     manifest.updated_at = now_secs();
     super::save_manifest(data_dir, &manifest)?;
     Ok(manifest)
+}
+
+/// Serialize best-effort disconnect cleanup with complete unlock and expiry transitions.
+pub async fn clear_disconnected_collection_key_cache(
+    data_dir: &std::path::Path,
+    provider: crate::sync::types::SyncProviderKind,
+) {
+    let _operation = super::COLLECTION_SECURITY_LOCK.lock().await;
+    if let Ok(Some(mut manifest)) = super::load_manifest(data_dir, provider) {
+        let _ = super::clear_collection_key_cache(&manifest);
+        manifest.key_cache_unlocked_at = None;
+        manifest.updated_at = now_secs();
+        let _ = super::save_manifest(data_dir, &manifest);
+    }
 }
 
 /// Select actionable recovery guidance for the wrap being changed.
@@ -166,6 +189,7 @@ pub fn prepare_passphrase_change(
     next.key_wrap_salt = Some(base64_data(salt)?);
     next.key_wrap_nonce = Some(base64_data(nonce)?);
     next.key_wrap_ciphertext = Some(base64_data(ciphertext)?);
+    next.verified_passphrase_revision = Some(super::freshness::passphrase_wrap_revision(&next)?);
     next.updated_at = now_secs();
     Ok(next)
 }

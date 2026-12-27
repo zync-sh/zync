@@ -20,6 +20,8 @@ fn rotation_status() -> crate::sync::types::SyncCollectionStatus {
         key_cached: true,
         key_cache_ttl_secs: Some(43200),
         remember_on_device: false,
+        verification_error: None,
+        verification_error_code: None,
     }
 }
 

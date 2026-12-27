@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
 pub const PROVIDER_GOOGLE: &str = "google";
+/// Terminal OAuth rejection requires interactive authorization, not another automatic refresh attempt.
+pub const SYNC_RECONNECT_REQUIRED: &str = "oauth_reconnect_required";
 #[allow(dead_code)]
 pub const DOMAIN_VAULT: &str = "vault";
 #[allow(dead_code)]
@@ -249,6 +251,9 @@ pub struct SyncCollectionManifest {
     /// Missing on older manifests preserves the existing OS-keyring cache policy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remember_on_device: Option<bool>,
+    /// Fingerprint of the last Drive passphrase wrap verified by this installation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified_passphrase_revision: Option<String>,
     pub has_recovery_key: bool,
     pub created_at: u64,
     pub updated_at: u64,
@@ -270,6 +275,11 @@ pub struct SyncCollectionStatus {
     pub key_cache_ttl_secs: Option<u64>,
     #[serde(default)]
     pub remember_on_device: bool,
+    /// A failed online check blocks backup actions without deleting retained encrypted data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verification_error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verification_error_code: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

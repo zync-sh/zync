@@ -1,8 +1,9 @@
+use super::super::collection::begin_collection_credential_change;
 use super::super::profiles::now_secs;
 use super::super::provider::{ProviderUploadRecord, VaultProviderV1};
 use super::super::types::{
     EncryptionMode, ProviderCapabilities, ProviderCredentialObject, ProviderIdentity,
-    ProviderStatusSnapshot, SyncError, SyncProviderKind, SyncResult,
+    ProviderStatusSnapshot, SyncError, SyncProviderKind, SyncResult, SYNC_RECONNECT_REQUIRED,
 };
 use async_trait::async_trait;
 use rand_core::{OsRng, RngCore};
@@ -17,6 +18,16 @@ mod token_cache;
 use token_cache::{AccessToken, TokenCache};
 
 static TOKEN_CACHES: OnceLock<Mutex<HashMap<PathBuf, Arc<TokenCache>>>> = OnceLock::new();
+
+/// A successful replacement authorization can supersede delayed profile errors from an earlier connection.
+pub fn google_has_accepted_credentials(data_dir: &Path) -> bool {
+    token_cache(data_dir).has_accepted_credentials()
+}
+
+/// Only the current connection's terminal grant failure may mark its profile as requiring reconnect.
+pub fn google_requires_reconnect(data_dir: &Path) -> bool {
+    token_cache(data_dir).reconnect_error().is_some()
+}
 
 /// Reuses one account-generation cache and refresh gate for each provider data root.
 fn token_cache(data_dir: &Path) -> Arc<TokenCache> {
@@ -185,6 +196,7 @@ fn bind_redirect_listener() -> Option<(u16, std::net::TcpListener)> {
     None
 }
 
+/// Wait for the local OAuth redirect and return its code and state within the callback timeout.
 async fn wait_for_auth_code(listener: std::net::TcpListener) -> SyncResult<(String, String)> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
@@ -208,7 +220,7 @@ async fn wait_for_auth_code(listener: std::net::TcpListener) -> SyncResult<(Stri
             .map_err(|_| {
                 sync_err(
                     "oauth_timeout",
-                    "OAuth timed out — no browser redirect received within 5 minutes",
+                    "OAuth timed out. No browser redirect received within 5 minutes.",
                 )
             })?
             .map_err(|e| sync_err("oauth_redirect_listener_error", e.to_string()))?;
@@ -412,11 +424,26 @@ fn delete_tokens(data_dir: &Path, key: &str) {
     let _ = std::fs::remove_file(tokens_path(data_dir, key));
 }
 
+/// Classify Google's explicit refresh-token rejection without treating transport or configuration failures as sign-out.
+fn google_refresh_error(response: &serde_json::Value) -> Option<SyncError> {
+    let reason = response["error"].as_str()?;
+    let detail = response["error_description"].as_str().unwrap_or("");
+    if reason == "invalid_grant" {
+        Some(sync_err(SYNC_RECONNECT_REQUIRED, format!("Google sign-in has expired or been revoked. Reconnect Google Drive to continue. Token refresh failed: {reason}: {detail}")))
+    } else {
+        Some(sync_err(
+            "oauth_token_refresh_failed",
+            format!("Token refresh failed: {reason}: {detail}"),
+        ))
+    }
+}
+
+/// Renew a usable Google authorization; terminal grant failures remain distinguishable from retryable failures.
 async fn refresh_google_access_token(tokens: &mut StoredTokens) -> SyncResult<()> {
     let refresh_token = tokens.refresh_token.clone().ok_or_else(|| {
         sync_err(
             "provider_not_connected",
-            "No refresh token stored — please reconnect.",
+            "No refresh token stored. Please reconnect.",
         )
     })?;
 
@@ -439,14 +466,8 @@ async fn refresh_google_access_token(tokens: &mut StoredTokens) -> SyncResult<()
         .await
         .map_err(|e| sync_err("provider_http_failed", e.to_string()))?;
 
-    if let Some(err) = resp["error"].as_str() {
-        return Err(sync_err(
-            "oauth_token_refresh_failed",
-            format!(
-                "Token refresh failed: {err} — {}",
-                resp["error_description"].as_str().unwrap_or("")
-            ),
-        ));
+    if let Some(error) = google_refresh_error(&resp) {
+        return Err(error);
     }
 
     tokens.access_token = Some(
@@ -937,7 +958,7 @@ impl VaultProviderV1 for GoogleVaultProvider {
         if returned_state != state {
             return Err(sync_err(
                 "oauth_state_mismatch",
-                "OAuth state mismatch — possible CSRF attack.",
+                "OAuth state mismatch. Possible CSRF attack.",
             ));
         }
 
@@ -966,7 +987,7 @@ impl VaultProviderV1 for GoogleVaultProvider {
             return Err(sync_err(
                 "oauth_token_exchange_failed",
                 format!(
-                    "Token exchange failed: {err} — {}",
+                    "Token exchange failed: {err}: {}",
                     resp["error_description"].as_str().unwrap_or("")
                 ),
             ));
@@ -1002,6 +1023,10 @@ impl VaultProviderV1 for GoogleVaultProvider {
             email: identity.email.clone(),
             avatar_url: identity.avatar_url.clone(),
         };
+        // OAuth remains outside the collection gate; only account replacement needs serialization.
+        let _collection =
+            begin_collection_credential_change(&provider_data_dir, SyncProviderKind::Google)
+                .await?;
         let _gate = cache.refresh.lock().await;
         let generation = cache.replace(generation)?;
         save_tokens(&provider_data_dir, GOOGLE_TOKENS_KEY, &tokens).await?;
@@ -1047,8 +1072,12 @@ impl VaultProviderV1 for GoogleVaultProvider {
         Ok(())
     }
 
+    /// Keep rejected grants out of connected status without refreshing healthy credentials or revoking access.
     async fn status(&self, app: &tauri::AppHandle) -> SyncResult<ProviderStatusSnapshot> {
         let provider_data_dir = data_dir(app);
+        if let Some(error) = token_cache(&provider_data_dir).reconnect_error() {
+            return Err(error);
+        }
         let tokens = load_tokens_metadata(&provider_data_dir, GOOGLE_TOKENS_KEY);
         let connected = tokens
             .as_ref()
@@ -1252,6 +1281,56 @@ pub fn legacy_google_token_snapshot(data_dir: &Path) -> Option<ProviderStatusSna
 mod tests {
     use super::*;
     use crate::sync::provider::validate_provider_contract;
+
+    #[test]
+    fn only_expired_or_revoked_google_grants_require_interactive_reconnect() {
+        for (reason, expected) in [
+            ("invalid_grant", SYNC_RECONNECT_REQUIRED),
+            ("temporarily_unavailable", "oauth_token_refresh_failed"),
+            ("server_error", "oauth_token_refresh_failed"),
+            ("invalid_client", "oauth_token_refresh_failed"),
+        ] {
+            let error = google_refresh_error(&serde_json::json!({
+                "error": reason, "error_description": "fixture-provider-reason",
+                "refresh_token": "fixture-credential-not-for-display",
+            }))
+            .unwrap();
+            assert_eq!(error.code, expected);
+            assert!(error.message.contains("fixture-provider-reason"));
+            assert!(!error.message.contains("fixture-credential-not-for-display"));
+        }
+        assert!(
+            google_refresh_error(&serde_json::json!({ "access_token": "fixture-token" })).is_none()
+        );
+    }
+
+    #[tokio::test]
+    async fn current_connection_status_ignores_an_evicted_replacement_access_token() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = token_cache(directory.path());
+        cache
+            .token(|| async { Err(sync_err(SYNC_RECONNECT_REQUIRED, "fixture old grant")) })
+            .await
+            .unwrap_err();
+        assert!(google_requires_reconnect(directory.path()));
+        assert!(!google_has_accepted_credentials(directory.path()));
+        let generation = cache.replace(cache.generation()).unwrap();
+        let tokens = StoredTokens {
+            access_token: Some("fixture-replacement".into()),
+            refresh_token: None,
+            has_refresh_token: true,
+            expires_at: now_secs() + 3600,
+            last_sync: None,
+            email: None,
+            avatar_url: None,
+        };
+        cache
+            .publish(generation, AccessToken::from_tokens(&tokens).unwrap())
+            .unwrap();
+        cache.reject("fixture-replacement");
+        assert!(google_has_accepted_credentials(directory.path()));
+        assert!(!google_requires_reconnect(directory.path()));
+    }
 
     #[test]
     fn tokens_for_disk_strips_access_and_refresh_tokens() {
