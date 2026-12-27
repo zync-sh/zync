@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { clearHostInventoryCache } from '../features/connections/domain/hostInventoryCache';
+import { SYNC_RECONNECT_REQUIRED_CODE } from './syncError';
 import {
     SYNC_STATUS_CHANGED_EVENT,
     type SyncCollectionStatus,
@@ -13,6 +14,7 @@ import {
     getSyncEncryptionStateLabel,
     type ProviderReadiness,
 } from './syncProviderGate';
+import { installSyncVerificationLifecycle } from './syncVerificationLifecycle';
 
 /**
  * Single source of truth for provider OAuth + Google encryption readiness.
@@ -49,7 +51,7 @@ interface SyncReadinessState {
     readiness: ProviderReadiness;
     encryptionLabel: SyncEncryptionLabel;
 
-    refresh: (provider?: SyncProvider) => Promise<void>;
+    refresh: (provider?: SyncProvider, forceVerification?: boolean) => Promise<void>;
     setOauth: (
         status:
             | SyncProviderStatus
@@ -128,31 +130,53 @@ export const useSyncReadinessStore = create<SyncReadinessState>((set, get) => ({
         get().setOauth((prev) => ({ ...prev, connected: prev?.connected ?? false, ...patch }));
     },
 
-    refresh: async (provider = DEFAULT_PROVIDER) => {
+    /** Refresh authoritative readiness and prevent cached unlock from surviving a failed online check. */
+    refresh: async (provider = DEFAULT_PROVIDER, forceVerification = false) => {
         const token = ++refreshRequestSeq;
         set({ isLoading: true, lastError: undefined, provider });
         try {
             const [oauth, collection] = await Promise.all([
                 syncIpc.status(provider),
-                syncIpc.collectionStatus(provider),
+                syncIpc.collectionStatus(provider, forceVerification),
             ]);
             // Discard stale responses if a newer refresh started meanwhile.
             if (token !== refreshRequestSeq) {
                 return;
             }
+            // The concurrent OAuth snapshot may precede the collection check that discovers invalid_grant.
+            const currentOauth =
+                collection.verificationErrorCode === SYNC_RECONNECT_REQUIRED_CODE
+                    ? {
+                          ...oauth,
+                          connected: false,
+                          errorCode: SYNC_RECONNECT_REQUIRED_CODE,
+                          lastErrorCode: SYNC_RECONNECT_REQUIRED_CODE,
+                          error: collection.verificationError,
+                          lastError: collection.verificationError,
+                      }
+                    : oauth;
             set({
-                oauth,
-                hostInventoryAccount: updateHostInventoryAccount(get(), oauth),
+                oauth: currentOauth,
+                hostInventoryAccount: updateHostInventoryAccount(get(), currentOauth),
                 collection,
                 isLoading: false,
-                ...derive(oauth, collection),
+                ...derive(currentOauth, collection),
             });
         } catch (error) {
             if (token !== refreshRequestSeq) {
                 return;
             }
             const message = error instanceof Error ? error.message : String(error);
-            set({ isLoading: false, lastError: message });
+            const collection = get().collection;
+            const blocked = collection
+                ? { ...collection, keyCached: false, verificationError: message }
+                : null;
+            set({
+                isLoading: false,
+                lastError: message,
+                collection: blocked,
+                ...derive(get().oauth, blocked),
+            });
         }
     },
 }));
@@ -170,6 +194,20 @@ export function ensureSyncReadinessListener(): void {
         return;
     }
     listenerAttached = true;
+
+    if (typeof document !== 'undefined') {
+        installSyncVerificationLifecycle({
+            target: window,
+            document,
+            /** Local-only or unconfigured users need no background Drive requests. */
+            shouldVerify: () => {
+                const { oauth, collection } = useSyncReadinessStore.getState();
+                return Boolean(oauth?.connected && collection?.configured);
+            },
+            /** Resume and periodic checks bypass the native verification lease. */
+            refresh: () => useSyncReadinessStore.getState().refresh(DEFAULT_PROVIDER, true),
+        });
+    }
 
     window.addEventListener(SYNC_STATUS_CHANGED_EVENT, ((event: Event) => {
         const detail = (

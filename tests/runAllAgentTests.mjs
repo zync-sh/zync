@@ -318,6 +318,7 @@ export const tests = [
     'tests/tunnelIpcArguments.test.mjs',
     'tests/syncPassphrase.test.mjs',
     'tests/vault/syncMutationFallback.test.ts',
+    'tests/vault/syncVerification.test.ts',
     'tests/connectionsRestore.test.mjs',
     'tests/vaultUnlockPrompt.test.mjs',
     'tests/updateNotificationAutoUpdateFlow.test.mjs',

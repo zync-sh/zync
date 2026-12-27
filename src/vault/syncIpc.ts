@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type { CredentialRef } from '../features/connections/domain/types';
-import { parseSyncInvokeError } from './syncError';
+import { parseSyncInvokeError, SYNC_RECONNECT_REQUIRED_CODE } from './syncError';
 
 export type SyncProvider = 'google';
 export type SyncDomain = 'vault' | 'hosts' | 'tunnels' | 'snippets' | 'settings';
@@ -52,6 +52,9 @@ export interface SyncCollectionStatus {
     keyCached: boolean;
     keyCacheTtlSecs?: number;
     rememberOnDevice?: boolean;
+    /** Online verification failures block backup actions while retaining encrypted local data. */
+    verificationError?: string;
+    verificationErrorCode?: string;
 }
 
 export interface SyncCollectionSetupResult {
@@ -182,6 +185,8 @@ export interface SyncHostsChangesResult {
 
 export interface SyncHostsUploadResult {
     domain: string;
+    /** Acknowledged host batch for scoped dependency uploads; absent in older native versions. */
+    hostLogicalIds?: string[];
     uploaded: number;
     credentialsUploaded: number;
     skipped: number;
@@ -301,6 +306,12 @@ export interface SyncDomainUploadResult {
     syncedAt: number;
 }
 
+/** Optional upload scope; omitted arguments retain the existing full-domain behavior. */
+export interface SyncDomainUploadArgs {
+    scope: 'all' | 'hosts' | 'global';
+    hostLogicalIds?: string[];
+}
+
 export interface SyncDomainRestoreResult {
     domain: string;
     scanned: number;
@@ -337,11 +348,13 @@ export function normalizeProviderStatus(
     provider: SyncProvider,
     status: SyncProviderStatus,
 ): SyncProviderStatus {
+    const errorCode = status.lastErrorCode ?? status.errorCode;
     return {
         ...status,
+        connected: status.connected && errorCode !== SYNC_RECONNECT_REQUIRED_CODE,
         provider: status.provider ?? provider,
         error: status.lastError ?? status.error,
-        errorCode: status.lastErrorCode ?? status.errorCode,
+        errorCode,
     };
 }
 
@@ -480,8 +493,14 @@ export const syncIpc = {
         );
     },
     /** Read the collection key and recovery setup status on this device. */
-    collectionStatus: async (provider: SyncProvider): Promise<SyncCollectionStatus> =>
-        invokeCore<SyncCollectionStatus>('sync_collection_status', { provider }),
+    collectionStatus: async (
+        provider: SyncProvider,
+        forceRefresh = false,
+    ): Promise<SyncCollectionStatus> =>
+        invokeCore<SyncCollectionStatus>('sync_collection_status', {
+            provider,
+            ...(forceRefresh ? { forceRefresh: true } : {}),
+        }),
 
     /** Find existing sync collections available from the connected provider. */
     collectionDiscoverRemote: async (
@@ -642,9 +661,13 @@ export const syncIpc = {
         invokeCore<SyncTunnelsSnapshotResult>('sync_tunnels_snapshot'),
 
     /** Publish tunnel definitions and refresh provider status. */
-    tunnelsUpload: async (provider: SyncProvider): Promise<SyncDomainUploadResult> =>
+    tunnelsUpload: async (
+        provider: SyncProvider,
+        args?: SyncDomainUploadArgs,
+    ): Promise<SyncDomainUploadResult> =>
         runStatusRefreshingMutation<SyncDomainUploadResult>(provider, 'sync_tunnels_upload', {
             provider,
+            ...(args ? { args } : {}),
         }),
 
     /** Restore tunnel definitions and refresh provider status. */
@@ -658,9 +681,13 @@ export const syncIpc = {
         invokeCore<SyncSnippetsSnapshotResult>('sync_snippets_snapshot'),
 
     /** Publish snippets and refresh provider status. */
-    snippetsUpload: async (provider: SyncProvider): Promise<SyncDomainUploadResult> =>
+    snippetsUpload: async (
+        provider: SyncProvider,
+        args?: SyncDomainUploadArgs,
+    ): Promise<SyncDomainUploadResult> =>
         runStatusRefreshingMutation<SyncDomainUploadResult>(provider, 'sync_snippets_upload', {
             provider,
+            ...(args ? { args } : {}),
         }),
 
     /** Restore snippets with the requested scope and refresh provider status. */
