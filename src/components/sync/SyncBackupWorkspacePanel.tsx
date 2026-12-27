@@ -2,7 +2,6 @@ import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { useAppStore } from '../../store/useAppStore';
-import { getSyncBackupPageStatusMessage } from '../../vault/syncPageCopy';
 import { useVaultStore } from '../../vault/useVaultStore';
 import { GoogleEncryptionSecurityControls } from '../settings/tabs/vault/googleEncryption/GoogleEncryptionSecurityControls';
 import { useVaultPanelActions } from '../settings/tabs/vault/hooks/useVaultPanelActions';
@@ -60,8 +59,6 @@ export default function SyncBackupWorkspacePanel() {
         void loadDomainPolicies();
     }, [refresh, loadGoogleSync, loadGoogleCollection, loadDomainPolicies]);
 
-    const statusMessage = getSyncBackupPageStatusMessage(panel.googleSync, panel.googleCollection);
-
     return (
         <div className="h-full overflow-auto">
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-5">
@@ -71,7 +68,7 @@ export default function SyncBackupWorkspacePanel() {
                             Sync & Backup
                         </h1>
                         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--color-app-muted)]">
-                            {statusMessage}
+                            Manual, encrypted backups to Google Drive.
                         </p>
                     </div>
                     <Button
@@ -94,25 +91,51 @@ export default function SyncBackupWorkspacePanel() {
                     </Button>
                 </header>
 
-                <p className="text-[11px] text-[var(--color-app-muted)]">
-                    SSH passwords and keys are managed separately in{' '}
-                    <button
-                        type="button"
-                        onClick={() => openVaultTab('local')}
-                        className="font-medium text-app-accent underline-offset-2 hover:underline"
-                    >
-                        Vault Credentials
-                    </button>
-                    .
-                </p>
-
                 <VaultSyncCard
+                    onManageCredentials={() => openVaultTab('local')}
+                    securityControls={
+                        <GoogleEncryptionSecurityControls
+                            collection={panel.googleCollection}
+                            connected={panel.readiness.isConnected}
+                            disabled={
+                                panel.isSyncing ||
+                                panel.isSettingUpCollection ||
+                                panel.isUnlockingCollection ||
+                                panel.isLockingCollection ||
+                                panel.isRegeneratingCollectionRecoveryKey ||
+                                panel.isSyncingVault ||
+                                panel.isRestoringVault ||
+                                panel.isSyncingHosts ||
+                                panel.isUploadingConnections ||
+                                panel.isRestoringHosts ||
+                                panel.isConnectionsRestoreBusy ||
+                                panel.isPreviewingConnections ||
+                                panel.isSyncingTunnels ||
+                                panel.isRestoringTunnels ||
+                                panel.isSyncingSnippets ||
+                                panel.isRestoringSnippets ||
+                                panel.isSyncingSettings ||
+                                panel.isRestoringSettings ||
+                                panel.isUpdatingDomainPolicy
+                            }
+                            onLock={panel.handleLockGoogleCollection}
+                            onUnlock={() => setIsSyncCollectionUnlockOpen(true)}
+                            onRegenerateRecoveryKey={
+                                panel.handleRegenerateGoogleCollectionRecoveryKey
+                            }
+                            isLocking={panel.isLockingCollection}
+                            isUnlocking={panel.isUnlockingCollection}
+                            isRegeneratingRecoveryKey={panel.isRegeneratingCollectionRecoveryKey}
+                            onChanged={panel.handleCollectionSecurityChanged}
+                            onPendingChange={setIsCollectionSecurityBusy}
+                        />
+                    }
                     googleSync={panel.googleSync}
                     googleCollection={panel.googleCollection}
                     isSyncing={panel.isSyncing}
                     isSyncingVault={panel.isSyncingVault}
                     isRestoringVault={panel.isRestoringVault}
-                    isSyncingHosts={panel.isSyncingHosts}
+                    isSyncingHosts={panel.isSyncingHosts || panel.isUploadingConnections}
                     isRestoringHosts={panel.isRestoringHosts}
                     isPreviewingConnections={panel.isPreviewingConnections}
                     isRestoringConnections={panel.isConnectionsRestoreBusy}
@@ -142,8 +165,7 @@ export default function SyncBackupWorkspacePanel() {
                     }
                     onUpload={panel.handleSyncUpload}
                     onDownload={panel.handleSyncDownload}
-                    onSyncHosts={() => void panel.handleSyncHosts()}
-                    onRestoreHosts={() => void panel.handleRestoreHosts()}
+                    onSyncHosts={() => void panel.handleUploadConnections()}
                     onRestoreConnections={(args) => void panel.handleRestoreConnections(args)}
                     onRestoreGlobalSnippets={() => void panel.handleRestoreGlobalSnippets()}
                     onSetHostsSyncEnabled={(enabled) =>
@@ -152,37 +174,9 @@ export default function SyncBackupWorkspacePanel() {
                     onSetDomainPolicyEnabled={(domain, enabled) =>
                         void panel.handleSetDomainPolicyEnabled(domain, enabled)
                     }
-                    onSyncTunnels={() => void panel.handleSyncTunnels()}
-                    onRestoreTunnels={() => void panel.handleRestoreTunnels()}
-                    onSyncSnippets={() => void panel.handleSyncSnippets()}
-                    onRestoreSnippets={() => void panel.handleRestoreSnippets()}
+                    onSyncSnippets={() => void panel.handleSyncGlobalSnippets()}
                     onSyncSettings={() => void panel.handleSyncSettings()}
                     onRestoreSettings={() => void panel.handleRestoreSettings()}
-                />
-                <GoogleEncryptionSecurityControls
-                    collection={panel.googleCollection}
-                    connected={panel.googleSync?.connected === true}
-                    disabled={
-                        panel.isSyncing ||
-                        panel.isSettingUpCollection ||
-                        panel.isUnlockingCollection ||
-                        panel.isLockingCollection ||
-                        panel.isRegeneratingCollectionRecoveryKey ||
-                        panel.isSyncingVault ||
-                        panel.isRestoringVault ||
-                        panel.isSyncingHosts ||
-                        panel.isRestoringHosts ||
-                        panel.isConnectionsRestoreBusy ||
-                        panel.isSyncingTunnels ||
-                        panel.isRestoringTunnels ||
-                        panel.isSyncingSnippets ||
-                        panel.isRestoringSnippets ||
-                        panel.isSyncingSettings ||
-                        panel.isRestoringSettings ||
-                        panel.isUpdatingDomainPolicy
-                    }
-                    onChanged={panel.handleCollectionSecurityChanged}
-                    onPendingChange={setIsCollectionSecurityBusy}
                 />
             </div>
 

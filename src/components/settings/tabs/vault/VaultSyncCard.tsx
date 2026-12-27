@@ -1,5 +1,5 @@
-import { ChevronDown, LogOut, RefreshCw, Shield } from 'lucide-react';
-import { useId, useState } from 'react';
+import { LogOut, MoreHorizontal, RefreshCw, Shield } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { cn } from '../../../../lib/utils';
 import type {
@@ -8,15 +8,24 @@ import type {
     SyncDomainPolicy,
     SyncProviderStatus,
 } from '../../../../vault/syncIpc';
-import { getProviderGateReason, getProviderReadiness } from '../../../../vault/syncProviderGate';
+import {
+    getProviderGateReason,
+    getProviderReadiness,
+    requiresProviderReconnect,
+} from '../../../../vault/syncProviderGate';
 import { GoogleMarkIcon } from '../../../icons/providerIcons';
 import { Button } from '../../../ui/Button';
+import { ContextMenu } from '../../../ui/ContextMenu';
+import { IconButton } from '../../../ui/IconButton';
+import { InfoButton } from '../../../ui/InfoButton';
 import { SyncDomainsGrouped } from './SyncDomainsGrouped';
 import { SyncProviderSetupSteps } from './SyncProviderSetupSteps';
 
 interface VaultSyncCardProps {
     /** Security mutations block domain actions independently of OAuth connection progress. */
     isCollectionSecurityBusy?: boolean;
+    securityControls?: ReactNode;
+    onManageCredentials?: () => void;
     googleSync: SyncProviderStatus | null;
     googleCollection: SyncCollectionStatus | null;
     isSyncing: boolean;
@@ -50,171 +59,19 @@ interface VaultSyncCardProps {
     onUpload: (forceFull?: boolean) => void;
     onDownload: () => void;
     onSyncHosts: () => void;
-    onRestoreHosts: () => void;
     onRestoreConnections: (args: SyncConnectionsRestoreArgs) => void;
     onRestoreGlobalSnippets: () => void;
     onSetHostsSyncEnabled: (enabled: boolean) => void;
     onSetDomainPolicyEnabled: (domain: SyncDomainPolicy['domain'], enabled: boolean) => void;
-    onSyncTunnels: () => void;
-    onRestoreTunnels: () => void;
     onSyncSnippets: () => void;
-    onRestoreSnippets: () => void;
     onSyncSettings: () => void;
     onRestoreSettings: () => void;
 }
 
-interface CollectionManagementSectionProps {
-    googleCollection: SyncCollectionStatus | null;
-    isSettingUpCollection: boolean;
-    isUnlockingCollection: boolean;
-    isLockingCollection: boolean;
-    isRegeneratingCollectionRecoveryKey: boolean;
-    isActionBlocked: boolean;
-    onSetupCollection: () => void;
-    onUnlockCollection: () => void;
-    onLockCollection: () => void;
-    onRegenerateCollectionRecoveryKey: () => void;
-}
-
-/** Show key controls appropriate to the current collection state. */
-function CollectionManagementSection({
-    googleCollection,
-    isSettingUpCollection,
-    isUnlockingCollection,
-    isLockingCollection,
-    isRegeneratingCollectionRecoveryKey,
-    isActionBlocked,
-    onSetupCollection,
-    onUnlockCollection,
-    onLockCollection,
-    onRegenerateCollectionRecoveryKey,
-}: CollectionManagementSectionProps) {
-    if (!googleCollection?.configured) {
-        return (
-            <div className="mb-2 flex flex-col gap-2 rounded-lg border border-[var(--color-app-warning)]/30 bg-[var(--color-app-warning)]/12 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[var(--color-app-text)]">
-                        Google encryption is not set up
-                    </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-app-muted)]">
-                        We&apos;ll check Google Drive for an existing backup first, then either
-                        unlock it or set up encryption. This is separate from Local Vault.
-                    </p>
-                </div>
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={onSetupCollection}
-                    disabled={isSettingUpCollection || isActionBlocked}
-                    className="gap-1.5"
-                >
-                    {isSettingUpCollection ? (
-                        <RefreshCw
-                            size={13}
-                            className="animate-spin"
-                        />
-                    ) : (
-                        <Shield size={13} />
-                    )}
-                    Set up or restore
-                </Button>
-            </div>
-        );
-    }
-
-    if (!googleCollection.keyCached) {
-        return (
-            <div className="mb-2 flex flex-col gap-2 rounded-lg border border-[var(--color-app-warning)]/30 bg-[var(--color-app-warning)]/12 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[var(--color-app-text)]">
-                        Google encryption is locked
-                    </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-app-muted)]">
-                        Unlock encryption on this device to sync or restore provider records.
-                        Passphrases and recovery keys are never uploaded.
-                    </p>
-                </div>
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={onUnlockCollection}
-                    disabled={
-                        isUnlockingCollection ||
-                        isActionBlocked ||
-                        isSettingUpCollection ||
-                        isLockingCollection ||
-                        isRegeneratingCollectionRecoveryKey
-                    }
-                    className="gap-1.5"
-                >
-                    {isUnlockingCollection ? (
-                        <RefreshCw
-                            size={13}
-                            className="animate-spin"
-                        />
-                    ) : (
-                        <Shield size={13} />
-                    )}
-                    Unlock Google Encryption
-                </Button>
-            </div>
-        );
-    }
-
-    return (
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Button
-                variant="secondary"
-                size="sm"
-                onClick={onLockCollection}
-                disabled={
-                    isLockingCollection ||
-                    isUnlockingCollection ||
-                    isRegeneratingCollectionRecoveryKey ||
-                    isActionBlocked ||
-                    isSettingUpCollection
-                }
-                className="gap-1.5"
-            >
-                {isLockingCollection ? (
-                    <RefreshCw
-                        size={13}
-                        className="animate-spin"
-                    />
-                ) : (
-                    <Shield size={13} />
-                )}
-                Lock Encryption
-            </Button>
-            <Button
-                variant="secondary"
-                size="sm"
-                onClick={onRegenerateCollectionRecoveryKey}
-                disabled={
-                    isRegeneratingCollectionRecoveryKey ||
-                    isActionBlocked ||
-                    isSettingUpCollection ||
-                    isUnlockingCollection ||
-                    isLockingCollection
-                }
-                className="gap-1.5"
-            >
-                {isRegeneratingCollectionRecoveryKey ? (
-                    <RefreshCw
-                        size={13}
-                        className="animate-spin"
-                    />
-                ) : (
-                    <Shield size={13} />
-                )}
-                Regenerate Recovery Key
-            </Button>
-        </div>
-    );
-}
-
 /** Render provider connection, collection setup and domain backup controls. */
 export function VaultSyncCard({
+    securityControls,
+    onManageCredentials,
     isCollectionSecurityBusy = false,
     googleSync,
     googleCollection,
@@ -249,22 +106,27 @@ export function VaultSyncCard({
     onUpload,
     onDownload,
     onSyncHosts,
-    onRestoreHosts,
     onRestoreConnections,
     onRestoreGlobalSnippets,
     onSetHostsSyncEnabled,
     onSetDomainPolicyEnabled,
-    onSyncTunnels,
-    onRestoreTunnels,
     onSyncSnippets,
-    onRestoreSnippets,
     onSyncSettings,
     onRestoreSettings,
 }: VaultSyncCardProps) {
-    const googleStatusLabel = googleSync?.connected ? 'Connected' : 'Not connected';
-    const googleStatusTone = googleSync?.connected
-        ? 'bg-emerald-500/15 text-app-success border-emerald-500/30'
-        : 'bg-[var(--color-app-surface)] text-[var(--color-app-muted)] border-[var(--color-app-border)]/60';
+    const needsReconnect = requiresProviderReconnect(googleSync);
+    const isGoogleConnected = Boolean(googleSync?.connected && !needsReconnect);
+    const hasGoogleAccount = isGoogleConnected || needsReconnect;
+    const googleStatusLabel = needsReconnect
+        ? 'Reconnect required'
+        : isGoogleConnected
+          ? 'Connected'
+          : 'Not connected';
+    const googleStatusTone = needsReconnect
+        ? 'bg-app-warning/15 text-app-warning border-app-warning/30'
+        : isGoogleConnected
+          ? 'bg-app-success/15 text-app-success border-app-success/30'
+          : 'bg-[var(--color-app-surface)] text-[var(--color-app-muted)] border-[var(--color-app-border)]/60';
     // Domain Upload/Restore must not wait on Google OAuth connect (isSyncing).
     const isDomainActionInFlight =
         isSyncingVault ||
@@ -279,7 +141,7 @@ export function VaultSyncCard({
         isRestoringSnippets ||
         isSyncingSettings ||
         isRestoringSettings;
-    // Collection setup / unlock / lock / recovery — include OAuth connect in-flight.
+    // Collection setup / unlock / lock / recovery include OAuth connect in-flight.
     const isCollectionLifecycleBlocked =
         isSettingUpCollection ||
         isUnlockingCollection ||
@@ -287,43 +149,54 @@ export function VaultSyncCard({
         isRegeneratingCollectionRecoveryKey ||
         isSyncing;
     const isCollectionActionBlocked =
-        isCollectionSecurityBusy || isDomainActionInFlight || isCollectionLifecycleBlocked;
+        isCollectionSecurityBusy ||
+        isDomainActionInFlight ||
+        isCollectionLifecycleBlocked ||
+        isUpdatingDomainPolicy;
     const isProviderDomainActionDisabled =
+        needsReconnect ||
+        isUpdatingDomainPolicy ||
         isCollectionSecurityBusy ||
         isDomainActionInFlight ||
         !googleCollection?.configured ||
         !googleCollection?.keyCached;
     const providerReadiness = getProviderReadiness(googleSync, googleCollection);
-    // Only show setup/unlock guidance here — not "finish current action" (that was blocking
+    // Only show setup/unlock guidance here, excluding "finish current action" (that was blocking
     // restore when encryption was already ready and confused users).
     const providerGateReason = getProviderGateReason(providerReadiness);
     const isProviderReady = providerReadiness.isProviderReady;
-    const encryptionHelpId = useId();
-    const [encryptionHelpOpen, setEncryptionHelpOpen] = useState(false);
+    const menuTrigger = useRef<HTMLButtonElement>(null);
+    const [accountMenu, setAccountMenu] = useState<{ x: number; y: number } | null>(null);
+    useEffect(() => {
+        if (!hasGoogleAccount) {
+            setAccountMenu(null);
+        }
+    }, [hasGoogleAccount]);
     return (
         <div className="space-y-2">
-            <h4 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--color-app-muted)]">
-                Provider Sync
-            </h4>
-            <div className="space-y-3 rounded-xl border border-[var(--color-app-border)]/60 bg-[var(--color-app-surface)]/25 p-4">
-                <div className="flex items-start justify-between gap-3">
+            <div className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-app-border bg-app-surface/25 p-4">
                     <div className="flex min-w-0 items-start gap-3">
                         <div
                             className={cn(
                                 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
                                 'border-[var(--color-app-border)]/50 bg-[var(--color-app-surface)]',
-                                !googleSync?.connected && 'text-[var(--color-app-muted)]',
+                                !isGoogleConnected && 'text-[var(--color-app-muted)]',
                             )}
                         >
                             <GoogleMarkIcon
                                 size={18}
-                                variant={googleSync?.connected ? 'color' : 'mono'}
+                                variant={isGoogleConnected ? 'color' : 'mono'}
                             />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-sm font-medium text-[var(--color-app-text)]">
-                                Google Drive
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                                <p className="text-sm font-medium text-app-text">Google Drive</p>
+                                <InfoButton
+                                    label="About Google Drive backups"
+                                    content="Backups are manual. Zync encrypts records before uploading them to your private Drive appdata folder. Backup passphrases, recovery keys and plaintext credentials are never uploaded. Local Vault security is separate. Google sign-in requires explicit consent for Drive storage access."
+                                />
+                            </div>
                             <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
                                 <span
                                     className={cn(
@@ -339,87 +212,84 @@ export function VaultSyncCard({
                                     </span>
                                 )}
                             </div>
-                            <p className="mt-1 text-xs text-[var(--color-app-muted)]">
-                                {googleSync?.connected
-                                    ? `Google encryption: ${
-                                          googleCollection?.configured
-                                              ? googleCollection.keyCached
-                                                  ? 'ready'
-                                                  : 'locked'
-                                              : 'not set up'
-                                      }`
-                                    : 'Syncs to your Drive appdata folder with Zync encryption.'}
-                            </p>
+                            {needsReconnect && (
+                                <p
+                                    role="status"
+                                    className="mt-1 text-xs text-app-warning"
+                                >
+                                    Google sign-in expired or was revoked. Reconnect to continue;
+                                    your encryption settings stay intact.
+                                </p>
+                            )}
                         </div>
                     </div>
-                    {googleSync?.connected ? (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={onDisconnect}
-                            disabled={isCollectionActionBlocked}
-                            className="gap-1.5 shrink-0 text-[var(--color-app-muted)] hover:text-app-danger"
-                        >
-                            <LogOut size={13} />
-                            Disconnect
-                        </Button>
-                    ) : (
-                        <Button
-                            size="sm"
-                            onClick={onConnect}
-                            disabled={isCollectionActionBlocked}
-                            className="gap-1.5 shrink-0"
-                        >
-                            {isSyncing ? (
-                                <RefreshCw
-                                    size={13}
-                                    className="animate-spin"
-                                />
-                            ) : (
-                                <GoogleMarkIcon
-                                    size={14}
-                                    variant="mono"
-                                    className="opacity-90"
-                                />
-                            )}
-                            Connect
-                        </Button>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                        {hasGoogleAccount && (
+                            <IconButton
+                                ref={menuTrigger}
+                                label="Google Drive account options"
+                                icon={<MoreHorizontal size={16} />}
+                                disabled={isCollectionActionBlocked}
+                                aria-haspopup="menu"
+                                aria-expanded={Boolean(accountMenu)}
+                                onClick={() => {
+                                    const bounds = menuTrigger.current!.getBoundingClientRect();
+                                    setAccountMenu((previous) =>
+                                        previous ? null : { x: bounds.right, y: bounds.bottom },
+                                    );
+                                }}
+                            />
+                        )}
+                        {!isGoogleConnected && (
+                            <Button
+                                size="sm"
+                                onClick={onConnect}
+                                disabled={isCollectionActionBlocked}
+                                className="gap-1.5 shrink-0"
+                            >
+                                {isSyncing ? (
+                                    <RefreshCw
+                                        size={13}
+                                        className="animate-spin"
+                                    />
+                                ) : (
+                                    <GoogleMarkIcon
+                                        size={14}
+                                        variant="mono"
+                                        className="opacity-90"
+                                    />
+                                )}
+                                {needsReconnect ? 'Reconnect Google Drive' : 'Connect'}
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
-                {!isProviderReady && (
-                    <SyncProviderSetupSteps
-                        isConnected={providerReadiness.isConnected}
-                        isEncryptionConfigured={providerReadiness.isEncryptionConfigured}
-                        isEncryptionUnlocked={providerReadiness.isEncryptionUnlocked}
-                        isConnectLoading={isSyncing}
-                        isSettingUpCollection={isSettingUpCollection}
-                        isUnlockingCollection={isUnlockingCollection}
-                        isActionBlocked={isCollectionActionBlocked}
-                        onConnect={onConnect}
-                        onSetupCollection={onSetupCollection}
-                        onUnlockCollection={onUnlockCollection}
-                    />
-                )}
-
-                {isProviderReady && (
-                    <div className="space-y-4 border-t border-[var(--color-app-border)]/30 pt-4">
-                        <CollectionManagementSection
-                            googleCollection={googleCollection}
+                {!isProviderReady &&
+                    !(
+                        securityControls &&
+                        providerReadiness.isConnected &&
+                        providerReadiness.isEncryptionConfigured
+                    ) && (
+                        <SyncProviderSetupSteps
+                            isConnected={providerReadiness.isConnected}
+                            requiresReconnect={needsReconnect}
+                            isEncryptionConfigured={providerReadiness.isEncryptionConfigured}
+                            isEncryptionUnlocked={providerReadiness.isEncryptionUnlocked}
+                            isConnectLoading={isSyncing}
                             isSettingUpCollection={isSettingUpCollection}
                             isUnlockingCollection={isUnlockingCollection}
-                            isLockingCollection={isLockingCollection}
-                            isRegeneratingCollectionRecoveryKey={
-                                isRegeneratingCollectionRecoveryKey
-                            }
                             isActionBlocked={isCollectionActionBlocked}
+                            onConnect={onConnect}
                             onSetupCollection={onSetupCollection}
                             onUnlockCollection={onUnlockCollection}
-                            onLockCollection={onLockCollection}
-                            onRegenerateCollectionRecoveryKey={onRegenerateCollectionRecoveryKey}
                         />
+                    )}
 
+                {isProviderReady && (
+                    <div className="space-y-3">
                         <SyncDomainsGrouped
+                            onManageCredentials={onManageCredentials}
                             googleSync={googleSync}
                             googleCollection={googleCollection}
                             hostsSyncEnabled={hostsSyncEnabled}
@@ -446,12 +316,8 @@ export function VaultSyncCard({
                             onSetDomainPolicyEnabled={onSetDomainPolicyEnabled}
                             onSyncHosts={onSyncHosts}
                             onRestoreConnections={onRestoreConnections}
-                            onRestoreHosts={onRestoreHosts}
-                            onSyncTunnels={onSyncTunnels}
-                            onRestoreTunnels={onRestoreTunnels}
                             onSyncSnippets={onSyncSnippets}
                             onRestoreGlobalSnippets={onRestoreGlobalSnippets}
-                            onRestoreSnippets={onRestoreSnippets}
                             onSyncSettings={onSyncSettings}
                             onRestoreSettings={onRestoreSettings}
                             onUpload={onUpload}
@@ -469,64 +335,60 @@ export function VaultSyncCard({
                 )}
 
                 {googleSync?.lastError && (
-                    <p className="text-[11px] leading-relaxed text-app-danger">
+                    <p
+                        role="status"
+                        className="break-words text-xs leading-relaxed text-app-danger"
+                    >
                         Sync status warning
                         {googleSync?.lastErrorCode ? ` (${googleSync?.lastErrorCode})` : ''}:{' '}
                         {googleSync.lastError}
                     </p>
                 )}
 
-                <button
-                    type="button"
-                    onClick={() => setEncryptionHelpOpen((value) => !value)}
-                    aria-expanded={encryptionHelpOpen}
-                    aria-controls={encryptionHelpId}
-                    className="flex w-full items-center justify-between rounded-lg border border-[var(--color-app-border)]/45 bg-[var(--color-app-bg)]/15 px-3 py-2 text-left"
-                >
-                    <span className="text-[11px] font-medium text-[var(--color-app-text)]">
-                        How encryption & backup work
-                    </span>
-                    <ChevronDown
-                        size={14}
-                        className={cn(
-                            'shrink-0 text-[var(--color-app-muted)] transition-transform',
-                            encryptionHelpOpen && 'rotate-180',
-                        )}
+                {securityControls ??
+                    (isProviderReady && (
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={onLockCollection}
+                                disabled={isCollectionActionBlocked}
+                                className="gap-1.5"
+                            >
+                                <Shield size={14} /> Lock Encryption
+                            </Button>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={onRegenerateCollectionRecoveryKey}
+                                disabled={isCollectionActionBlocked}
+                            >
+                                Regenerate Recovery Key
+                            </Button>
+                        </div>
+                    ))}
+                {accountMenu && (
+                    <ContextMenu
+                        x={accountMenu.x}
+                        y={accountMenu.y}
+                        autoFocus
+                        triggerRef={menuTrigger}
+                        ariaLabel="Google Drive account options"
+                        items={[
+                            {
+                                label: 'Disconnect',
+                                icon: <LogOut size={14} />,
+                                action: onDisconnect,
+                                disabled: isCollectionActionBlocked,
+                                variant: 'danger',
+                            },
+                        ]}
+                        onClose={() => {
+                            setAccountMenu(null);
+                            menuTrigger.current?.focus({ preventScroll: true });
+                        }}
                     />
-                </button>
-                {encryptionHelpOpen && (
-                    <div
-                        id={encryptionHelpId}
-                        className="space-y-2 rounded-lg border border-[var(--color-app-border)]/40 bg-[var(--color-app-bg)]/15 px-3 py-2.5"
-                    >
-                        <p className="text-[11px] leading-relaxed text-[var(--color-app-muted)]/80">
-                            Google Drive records are encrypted by Zync before upload. Zync never
-                            uploads plaintext credentials, sync passphrases, or recovery keys.
-                        </p>
-                        <p className="text-[11px] leading-relaxed text-[var(--color-app-muted)]/80">
-                            Domain sync stores encrypted app data per category. Vault credential
-                            sync stores item-level records; full vault backup stays a separate
-                            disaster-recovery path.
-                        </p>
-                        {!googleSync?.connected && (
-                            <p className="text-[11px] leading-relaxed text-[var(--color-app-muted)]">
-                                Tip: on the Google sign-in screen, check the Drive checkbox — Google
-                                requires explicit consent for storage access.
-                            </p>
-                        )}
-                    </div>
                 )}
-
-                <div className="inline-flex items-center gap-2 rounded-md border border-[var(--color-app-accent)]/25 bg-[var(--color-app-accent)]/8 px-2.5 py-1.5">
-                    <img
-                        src="/icon.png"
-                        alt="Zync"
-                        className="h-4 w-4 rounded-sm ring-1 ring-[var(--color-app-border)]/60"
-                    />
-                    <span className="text-[11px] font-medium text-[var(--color-app-text)]/90">
-                        Encrypted locally before Google Drive
-                    </span>
-                </div>
             </div>
         </div>
     );

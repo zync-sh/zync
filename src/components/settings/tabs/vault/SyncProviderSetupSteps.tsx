@@ -6,6 +6,7 @@ import { Button } from '../../../ui/Button';
 
 interface SyncProviderSetupStepsProps {
     isConnected: boolean;
+    requiresReconnect?: boolean;
     isEncryptionConfigured: boolean;
     isEncryptionUnlocked: boolean;
     isConnectLoading: boolean;
@@ -26,6 +27,7 @@ const STEPS = [
 /** Guide the user through the steps required to enable provider sync. */
 export function SyncProviderSetupSteps({
     isConnected,
+    requiresReconnect = false,
     isEncryptionConfigured,
     isEncryptionUnlocked,
     isConnectLoading,
@@ -43,7 +45,11 @@ export function SyncProviderSetupSteps({
     const action =
         currentIndex === 0
             ? {
-                  label: isConnectLoading ? 'Connecting...' : 'Connect Google Drive',
+                  label: isConnectLoading
+                      ? 'Connecting...'
+                      : requiresReconnect
+                        ? 'Reconnect Google Drive'
+                        : 'Connect Google Drive',
                   onClick: onConnect,
                   loading: isConnectLoading,
               }

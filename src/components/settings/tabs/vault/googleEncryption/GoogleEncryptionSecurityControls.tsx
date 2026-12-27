@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { ChevronDown, KeyRound, LockKeyhole, Shield, UnlockKeyhole } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
 
 import { useAppStore } from '../../../../../store/useAppStore';
 import { parseSyncInvokeError } from '../../../../../vault/syncError';
@@ -8,6 +9,7 @@ import {
     syncIpc,
 } from '../../../../../vault/syncIpc';
 import { Button } from '../../../../ui/Button';
+import { InfoButton } from '../../../../ui/InfoButton';
 import { GooglePassphraseModal } from './GooglePassphraseModal';
 
 interface GoogleEncryptionSecurityControlsProps {
@@ -16,6 +18,12 @@ interface GoogleEncryptionSecurityControlsProps {
     disabled: boolean;
     onChanged: (status: SyncCollectionStatus) => Promise<void>;
     onPendingChange: (pending: boolean) => void;
+    onLock?: () => void;
+    onUnlock?: () => void;
+    onRegenerateRecoveryKey?: () => void;
+    isLocking?: boolean;
+    isUnlocking?: boolean;
+    isRegeneratingRecoveryKey?: boolean;
 }
 
 /** Manage Google encryption secrets without coupling them to local Vault security actions. */
@@ -25,9 +33,17 @@ export function GoogleEncryptionSecurityControls({
     disabled,
     onChanged,
     onPendingChange,
+    onLock,
+    onUnlock,
+    onRegenerateRecoveryKey,
+    isLocking = false,
+    isUnlocking = false,
+    isRegeneratingRecoveryKey = false,
 }: GoogleEncryptionSecurityControlsProps) {
     const [open, setOpen] = useState(false);
     const [pending, setPending] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const managementId = useId();
     const inFlight = useRef(false);
     const showConfirmDialog = useAppStore((state) => state.showConfirmDialog);
     const showToast = useAppStore((state) => state.showToast);
@@ -89,18 +105,87 @@ export function GoogleEncryptionSecurityControls({
     }
     return (
         <section
-            className="rounded-xl border border-app-border bg-app-surface/30 p-3 space-y-2"
+            className="rounded-xl border border-app-border bg-app-surface/25 p-4 space-y-3"
             aria-label="Google backup encryption security"
         >
-            <p className="text-xs font-medium text-app-text">Google backup encryption</p>
-            <p className="text-xs text-app-muted">
-                {!collection.keyCached
-                    ? 'Google encryption is locked on this device.'
-                    : collection.rememberOnDevice === false
-                      ? 'Unlock is kept only for this app session.'
-                      : 'Unlock is remembered on this device until its unlock period expires.'}
-            </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                        <Shield
+                            size={14}
+                            className="shrink-0 text-app-muted"
+                            aria-hidden="true"
+                        />
+                        <p className="text-sm font-medium text-app-text">
+                            Encryption {collection.keyCached ? 'unlocked' : 'locked'}
+                        </p>
+                        <InfoButton
+                            label="About Google backup encryption"
+                            content="Your Google backup passphrase is separate from Local Vault. Unlock is verified against the current settings on Drive and expires after the configured unlock period. Remembered unlock is rechecked while the app is open and when you return. A fresh check requires an internet connection. Forget this device removes only this device’s unlock key; your encrypted backups remain on Drive."
+                        />
+                    </div>
+                    <p className="mt-1 text-xs text-app-muted">
+                        {!collection.keyCached
+                            ? 'Unlock to upload or restore backups.'
+                            : collection.rememberOnDevice === false
+                              ? 'Unlocked for this app session.'
+                              : 'Unlock remembered on this device.'}
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {collection.keyCached && onLock && (
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={onLock}
+                            disabled={disabled || pending}
+                            isLoading={isLocking}
+                            className="gap-1.5"
+                        >
+                            {!isLocking && <LockKeyhole size={14} />} Lock Encryption
+                        </Button>
+                    )}
+                    {!collection.keyCached && onUnlock && (
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={onUnlock}
+                            disabled={disabled || pending || !connected}
+                            isLoading={isUnlocking}
+                            className="gap-1.5"
+                        >
+                            {!isUnlocking && <UnlockKeyhole size={14} />} Unlock Google Encryption
+                        </Button>
+                    )}
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setExpanded((value) => !value)}
+                        aria-expanded={expanded}
+                        aria-controls={managementId}
+                        className="gap-1.5"
+                    >
+                        Manage encryption
+                        <ChevronDown
+                            size={14}
+                            className={expanded ? 'rotate-180' : undefined}
+                        />
+                    </Button>
+                </div>
+            </div>
+            {collection.verificationError && (
+                <p
+                    role="status"
+                    className="break-words text-xs text-app-warning"
+                >
+                    {collection.verificationError}
+                </p>
+            )}
+            <div
+                id={managementId}
+                hidden={!expanded}
+                className={`${expanded ? 'flex' : 'hidden'} flex-wrap gap-2 border-t border-app-border/50 pt-3`}
+            >
                 <Button
                     type="button"
                     variant="secondary"
@@ -110,6 +195,19 @@ export function GoogleEncryptionSecurityControls({
                 >
                     Change backup passphrase
                 </Button>
+                {onRegenerateRecoveryKey && (
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={onRegenerateRecoveryKey}
+                        disabled={disabled || pending || !connected || !collection.keyCached}
+                        isLoading={isRegeneratingRecoveryKey}
+                        className="gap-1.5"
+                    >
+                        {!isRegeneratingRecoveryKey && <KeyRound size={14} />} Regenerate Recovery
+                        Key
+                    </Button>
+                )}
                 <Button
                     type="button"
                     variant="danger"

@@ -319,6 +319,7 @@ export const tests = [
     'tests/syncPassphrase.test.mjs',
     'tests/vault/syncMutationFallback.test.ts',
     'tests/vault/syncVerification.test.ts',
+    'tests/vault/connectionsUpload.test.ts',
     'tests/connectionsRestore.test.mjs',
     'tests/vaultUnlockPrompt.test.mjs',
     'tests/updateNotificationAutoUpdateFlow.test.mjs',

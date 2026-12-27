@@ -1,6 +1,9 @@
+import { useId } from 'react';
+
 import { cn } from '../../../../lib/utils';
 import { Button } from '../../../ui/Button';
 import { Modal } from '../../../ui/Modal';
+import { Switch } from '../../../ui/Switch';
 
 const CHECKBOX_CLASS =
     'mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--color-app-border)] bg-[var(--color-app-surface)] text-app-accent focus:ring-control-focus';
@@ -13,6 +16,10 @@ interface ConnectionsRestoreBundleModalProps {
     includeReferencedCredentials: boolean;
     tunnelsEnabled: boolean;
     snippetsEnabled: boolean;
+    isUpdatingPolicy: boolean;
+    isActionBlocked: boolean;
+    onSetTunnelsEnabled: (enabled: boolean) => void;
+    onSetSnippetsEnabled: (enabled: boolean) => void;
     onIncludeTunnelsChange: (value: boolean) => void;
     onIncludeHostSnippetsChange: (value: boolean) => void;
     onIncludeReferencedCredentialsChange: (value: boolean) => void;
@@ -55,6 +62,7 @@ function BundleCheckboxRow({
     hint?: string;
     disabled?: boolean;
 }) {
+    const descriptionId = useId();
     return (
         <label
             className={cn(
@@ -68,13 +76,18 @@ function BundleCheckboxRow({
                 type="checkbox"
                 checked={checked}
                 disabled={disabled}
+                aria-label={label}
+                aria-describedby={hint ? descriptionId : undefined}
                 onChange={(event) => onChange?.(event.target.checked)}
                 className={CHECKBOX_CLASS}
             />
             <span className="min-w-0">
                 <span className="block text-sm text-[var(--color-app-text)]">{label}</span>
                 {hint && (
-                    <span className="mt-0.5 block text-xs text-[var(--color-app-muted)]">
+                    <span
+                        id={descriptionId}
+                        className="mt-0.5 block text-xs text-[var(--color-app-muted)]"
+                    >
                         {hint}
                     </span>
                 )}
@@ -113,6 +126,10 @@ export function ConnectionsRestoreBundleModal({
     includeReferencedCredentials,
     tunnelsEnabled,
     snippetsEnabled,
+    isUpdatingPolicy,
+    isActionBlocked,
+    onSetTunnelsEnabled,
+    onSetSnippetsEnabled,
     onIncludeTunnelsChange,
     onIncludeHostSnippetsChange,
     onIncludeReferencedCredentialsChange,
@@ -121,14 +138,33 @@ export function ConnectionsRestoreBundleModal({
         <Modal
             isOpen={isOpen}
             onClose={onClose}
-            title="Restore options"
-            subtitle="Choose what to pull from Drive before restoring. Best for setting up a new device."
+            title="Host backup options"
+            subtitle="Backup categories are saved immediately. Restore choices apply to the next host restore."
             width="max-w-md"
         >
+            <div className="mb-4 space-y-2 border-b border-app-border pb-4">
+                <h3 className="text-xs font-medium text-app-muted">Backup categories</h3>
+                <Switch
+                    label="Back up tunnels"
+                    checked={tunnelsEnabled}
+                    onCheckedChange={onSetTunnelsEnabled}
+                    disabled={isUpdatingPolicy || isActionBlocked}
+                    showLabel
+                />
+                <Switch
+                    label="Back up snippets"
+                    checked={snippetsEnabled}
+                    onCheckedChange={onSetSnippetsEnabled}
+                    disabled={isUpdatingPolicy || isActionBlocked}
+                    showLabel
+                    description="Shared by host snippets and the Global snippets row."
+                />
+            </div>
             <div className="space-y-0.5">
+                <h3 className="mb-2 text-xs font-medium text-app-muted">Restore contents</h3>
                 <BundleIncludedRow
                     label="Host definitions"
-                    hint="Always restored — tunnels and snippets need host records on this device"
+                    hint="Always restored. Tunnels and snippets need host records on this device."
                 />
                 <BundleCheckboxRow
                     checked={includeTunnels}
@@ -148,7 +184,7 @@ export function ConnectionsRestoreBundleModal({
                     checked={includeReferencedCredentials}
                     onChange={onIncludeReferencedCredentialsChange}
                     label="Referenced vault credentials"
-                    hint="Only creds your hosts point at — not your full vault library"
+                    hint="Only credentials referenced by your hosts, rather than your full vault library."
                 />
             </div>
             <div className="mt-5 flex justify-end">
