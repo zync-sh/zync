@@ -111,6 +111,7 @@ export function useHostCatalog(
     const refreshReadiness = useSyncReadinessStore((s) => s.refresh);
     const providerConnected = readiness.isConnected;
     const providerReady = readiness.isProviderReady;
+    const previousReady = useRef(providerReady);
 
     const [filter, setFilterState] = useState<HostCatalogFilter>('all');
     const [snapshot, setSnapshot] = useState(() => cachedInventory(account));
@@ -240,6 +241,21 @@ export function useHostCatalog(
             void refreshInventory();
         }
     }, [account, refreshInventory]);
+
+    useEffect(() => {
+        const restored = providerReady && !previousReady.current;
+        previousReady.current = providerReady;
+        // Retry blocked inventory for the same account without undoing an explicit clear or duplicating a live fetch.
+        if (
+            restored &&
+            account === lastRequestedAccount.current &&
+            (inventory.status === 'locked' ||
+                inventory.status === 'not_configured' ||
+                inventory.status === 'error')
+        ) {
+            void refreshInventory();
+        }
+    }, [account, inventory.status, providerReady, refreshInventory]);
 
     useEffect(
         () => () => {

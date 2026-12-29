@@ -23,6 +23,13 @@ interface ConnectionsRestoreBundleModalProps {
     onIncludeTunnelsChange: (value: boolean) => void;
     onIncludeHostSnippetsChange: (value: boolean) => void;
     onIncludeReferencedCredentialsChange: (value: boolean) => void;
+    relatedActions: {
+        disabled: boolean;
+        uploadTunnels: () => void;
+        restoreTunnels: () => void;
+        uploadHostSnippets: () => void;
+        restoreHostSnippets: () => void;
+    };
 }
 
 /** Explain a category always included in the restore. */
@@ -133,6 +140,7 @@ export function ConnectionsRestoreBundleModal({
     onIncludeTunnelsChange,
     onIncludeHostSnippetsChange,
     onIncludeReferencedCredentialsChange,
+    relatedActions,
 }: ConnectionsRestoreBundleModalProps) {
     return (
         <Modal
@@ -186,6 +194,61 @@ export function ConnectionsRestoreBundleModal({
                     label="Referenced vault credentials"
                     hint="Only credentials referenced by your hosts, rather than your full vault library."
                 />
+            </div>
+            <div className="mt-4 space-y-3 border-t border-app-border pt-4">
+                <h3 className="text-xs font-medium text-app-muted">
+                    Independent related-data backups
+                </h3>
+                <p className="text-xs text-app-muted">
+                    Use these with hosts already on this device, including when host backup is
+                    disabled.
+                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm text-app-text">Tunnels</span>
+                    <div className="flex gap-2">
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Upload tunnels"
+                            onClick={relatedActions.uploadTunnels}
+                            disabled={relatedActions.disabled || !tunnelsEnabled}
+                        >
+                            Upload
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            aria-label="Restore tunnels"
+                            onClick={relatedActions.restoreTunnels}
+                            disabled={relatedActions.disabled || !tunnelsEnabled}
+                        >
+                            Restore
+                        </Button>
+                    </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm text-app-text">Host snippets</span>
+                    <div className="flex gap-2">
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Upload host snippets"
+                            onClick={relatedActions.uploadHostSnippets}
+                            disabled={relatedActions.disabled || !snippetsEnabled}
+                        >
+                            Upload
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            aria-label="Restore host snippets"
+                            onClick={relatedActions.restoreHostSnippets}
+                            disabled={relatedActions.disabled || !snippetsEnabled}
+                        >
+                            Restore
+                        </Button>
+                    </div>
+                </div>
             </div>
             <div className="mt-5 flex justify-end">
                 <Button

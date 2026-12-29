@@ -84,7 +84,7 @@ test('failed status refresh preserves cached timestamps for passphrase changes a
     }
 });
 
-test('setup and unlock notify consumers after native write errors without replacing the original failure', async (context) => {
+test('setup, unlock and recovery changes notify consumers after native errors without replacing the original failure', async (context) => {
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const target = new EventTarget();
     Object.defineProperty(globalThis, 'window', { value: target, configurable: true });
@@ -94,7 +94,7 @@ test('setup and unlock notify consumers after native write errors without replac
     };
     target.addEventListener(SYNC_STATUS_CHANGED_EVENT, listener);
     try {
-        for (const operation of ['setup', 'unlock'] as const) {
+        for (const operation of ['setup', 'unlock', 'regenerate_recovery_key'] as const) {
             const command = `sync_collection_${operation}`;
             const setupArgs = {
                 keyPolicyMode: 'custom-passphrase' as const,
@@ -104,6 +104,10 @@ test('setup and unlock notify consumers after native write errors without replac
             };
             const unlockArgs = { recoveryKey: 'fixture-recovery-key', rememberOnDevice: false };
             const args = operation === 'setup' ? setupArgs : unlockArgs;
+            const payload =
+                operation === 'regenerate_recovery_key'
+                    ? { provider: 'google', acceptRemoteChanges: true }
+                    : { provider: 'google', args };
             const status: SyncCollectionStatus = {
                 provider: 'google',
                 configured: true,
@@ -111,12 +115,14 @@ test('setup and unlock notify consumers after native write errors without replac
                 hasRecoveryKey: true,
                 rememberOnDevice: false,
             };
-            const result = operation === 'setup' ? { status } : status;
+            const result = operation === 'unlock' ? status : { status };
             /** Exercise the public IPC path with each operation's native argument shape. */
             const run = () =>
                 operation === 'setup'
                     ? syncIpc.collectionSetup('google', setupArgs)
-                    : syncIpc.collectionUnlock('google', unlockArgs);
+                    : operation === 'unlock'
+                      ? syncIpc.collectionUnlock('google', unlockArgs)
+                      : syncIpc.collectionRegenerateRecoveryKey('google', true);
 
             for (const code of [
                 'sync_collection_write_not_durable',
@@ -131,14 +137,14 @@ test('setup and unlock notify consumers after native write errors without replac
                             const calls: string[] = [];
                             const originalError = `[${code}] Native unlock storage changed before persistence failed.`;
                             __setSyncIpcInvokeForTests(
-                                async <T>(name: string, payload?: InvokeArgs): Promise<T> => {
+                                async <T>(name: string, actualPayload?: InvokeArgs): Promise<T> => {
                                     calls.push(name);
                                     if (name === command) {
-                                        assert.deepEqual(payload, { provider: 'google', args });
+                                        assert.deepEqual(actualPayload, payload);
                                         throw originalError;
                                     }
                                     assert.equal(name, 'sync_status');
-                                    assert.deepEqual(payload, { provider: 'google' });
+                                    assert.deepEqual(actualPayload, { provider: 'google' });
                                     if (refreshFails) {
                                         throw new Error('status refresh unavailable');
                                     }
@@ -165,10 +171,10 @@ test('setup and unlock notify consumers after native write errors without replac
                     events.length = 0;
                     const calls: string[] = [];
                     __setSyncIpcInvokeForTests(
-                        async <T>(name: string, payload?: InvokeArgs): Promise<T> => {
+                        async <T>(name: string, actualPayload?: InvokeArgs): Promise<T> => {
                             calls.push(name);
                             assert.equal(name, command);
-                            assert.deepEqual(payload, { provider: 'google', args });
+                            assert.deepEqual(actualPayload, payload);
                             return result as T;
                         },
                     );

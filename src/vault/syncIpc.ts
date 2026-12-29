@@ -90,6 +90,8 @@ export interface SyncCollectionUnlockArgs {
 export interface SyncCollectionChangePassphraseArgs {
     currentPassphrase: string;
     newPassphrase: string;
+    /** Rebase on the latest shared settings only after explicit conflict confirmation. */
+    acceptRemoteChanges?: boolean;
 }
 
 export interface SyncUploadCredentialArgs {
@@ -303,6 +305,8 @@ export interface SyncDomainUploadResult {
     domain: string;
     uploaded: number;
     skipped: number;
+    /** Acknowledged hosts that disappeared locally before a scoped dependency upload. */
+    missingHostLogicalIds?: string[];
     syncedAt: number;
 }
 
@@ -548,13 +552,19 @@ export const syncIpc = {
     /** Replace the collection recovery key and return the new recovery material. */
     collectionRegenerateRecoveryKey: async (
         provider: SyncProvider,
+        acceptRemoteChanges = false,
     ): Promise<SyncCollectionSetupResult> => {
-        const result = await invokeCore<SyncCollectionSetupResult>(
-            'sync_collection_regenerate_recovery_key',
-            { provider },
-        );
-        notifySyncStatusChanged(provider);
-        return result;
+        try {
+            const result = await invokeCore<SyncCollectionSetupResult>(
+                'sync_collection_regenerate_recovery_key',
+                { provider, acceptRemoteChanges },
+            );
+            notifySyncStatusChanged(provider);
+            return result;
+        } catch (error) {
+            await notifySyncStatusOnMutationError(provider, error);
+            throw error;
+        }
     },
 
     /** Lock the cached collection key and notify dependent backup views. */

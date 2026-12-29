@@ -11,6 +11,7 @@ import {
 import { Button } from '../../../../ui/Button';
 import { InfoButton } from '../../../../ui/InfoButton';
 import { GooglePassphraseModal } from './GooglePassphraseModal';
+import { useGoogleSecurityConflict } from './useGoogleSecurityConflict';
 
 interface GoogleEncryptionSecurityControlsProps {
     collection: SyncCollectionStatus | null;
@@ -20,7 +21,7 @@ interface GoogleEncryptionSecurityControlsProps {
     onPendingChange: (pending: boolean) => void;
     onLock?: () => void;
     onUnlock?: () => void;
-    onRegenerateRecoveryKey?: () => void;
+    onRegenerateRecoveryKey?: (acceptRemoteChanges?: boolean) => void | Promise<void>;
     isLocking?: boolean;
     isUnlocking?: boolean;
     isRegeneratingRecoveryKey?: boolean;
@@ -47,6 +48,7 @@ export function GoogleEncryptionSecurityControls({
     const inFlight = useRef(false);
     const showConfirmDialog = useAppStore((state) => state.showConfirmDialog);
     const showToast = useAppStore((state) => state.showToast);
+    const conflict = useGoogleSecurityConflict(onChanged);
 
     /** Change the authenticated backup passphrase and refresh provider readiness on success. */
     const change = async (args: SyncCollectionChangePassphraseArgs) => {
@@ -57,11 +59,35 @@ export function GoogleEncryptionSecurityControls({
         setPending(true);
         onPendingChange(true);
         try {
-            const status = await syncIpc.collectionChangePassphrase('google', args);
-            showToast('success', 'Google backup passphrase changed.');
-            await onChanged(status);
+            return await conflict.run(async (acceptRemoteChanges) => {
+                const status = await syncIpc.collectionChangePassphrase('google', {
+                    ...args,
+                    acceptRemoteChanges,
+                });
+                showToast('success', 'Google backup passphrase changed.');
+                await onChanged(status);
+            });
+        } finally {
+            inFlight.current = false;
+            setPending(false);
+            onPendingChange(false);
+        }
+    };
+
+    /** Keep recovery conflicts in the same explicit-choice flow as passphrase changes. */
+    const regenerate = async () => {
+        if (disabled || inFlight.current || !onRegenerateRecoveryKey) {
+            return;
+        }
+        inFlight.current = true;
+        setPending(true);
+        onPendingChange(true);
+        try {
+            await conflict.run(async (acceptRemoteChanges) =>
+                onRegenerateRecoveryKey(acceptRemoteChanges),
+            );
         } catch (error) {
-            throw new Error(parseSyncInvokeError(error).message);
+            showToast('error', parseSyncInvokeError(error).message);
         } finally {
             inFlight.current = false;
             setPending(false);
@@ -199,7 +225,7 @@ export function GoogleEncryptionSecurityControls({
                     <Button
                         variant="secondary"
                         size="sm"
-                        onClick={onRegenerateRecoveryKey}
+                        onClick={() => void regenerate()}
                         disabled={disabled || pending || !connected || !collection.keyCached}
                         isLoading={isRegeneratingRecoveryKey}
                         className="gap-1.5"
@@ -218,6 +244,7 @@ export function GoogleEncryptionSecurityControls({
                     Forget this device
                 </Button>
             </div>
+            {conflict.dialog}
             <GooglePassphraseModal
                 isOpen={open}
                 isSubmitting={pending}

@@ -25,6 +25,234 @@ const server = await createServer({
 });
 let browser: Browser | undefined;
 
+/** Reach conflict choices by real Tab traversal, with focus constrained to the active dialog. */
+async function chooseConflictWithKeyboard(page: Page, choice: string) {
+    const dialog = page.getByRole('dialog', { name: 'Google encryption settings changed' });
+    const label = await dialog.getAttribute('aria-labelledby');
+    await page.waitForFunction(
+        (expected) =>
+            document.activeElement?.closest('[role="dialog"]')?.getAttribute('aria-labelledby') ===
+            expected,
+        label,
+    );
+    for (let index = 0; index < 8; index++) {
+        const focused = page.locator(':focus');
+        assert.equal(
+            await focused.evaluate((element) =>
+                element.closest('[role="dialog"]')?.getAttribute('aria-labelledby'),
+            ),
+            label,
+        );
+        const name =
+            (await focused.getAttribute('aria-label')) ?? (await focused.textContent())?.trim();
+        if (name === choice) {
+            await page.keyboard.press('Enter');
+            return;
+        }
+        await page.keyboard.press('Tab');
+    }
+    assert.fail(`Conflict choice was not reachable by keyboard: ${choice}`);
+}
+
+/** Dispose before a late rejection and after an open prompt; both operations must settle through caller finally. */
+async function checkConflictDisposal(page: Page, url: string) {
+    for (const promptOpen of [false, true]) {
+        await page.goto(url + '?lifecycle=1');
+        await page.getByRole('button', { name: 'Begin conflict check', exact: true }).click();
+        if (promptOpen) {
+            await page.evaluate(() => window.dispatchEvent(new Event('fixture:release-conflict')));
+            await page
+                .getByRole('dialog', { name: 'Google encryption settings changed' })
+                .waitFor();
+        }
+        await page.evaluate(() => window.dispatchEvent(new Event('fixture:unmount-conflict')));
+        await page
+            .getByRole('button', { name: 'Begin conflict check', exact: true })
+            .waitFor({ state: 'hidden' });
+        if (!promptOpen) {
+            assert.equal(await page.getByTestId('conflict-result').innerText(), 'pending');
+            await page.evaluate(() => window.dispatchEvent(new Event('fixture:release-conflict')));
+        }
+        await page
+            .getByTestId('conflict-result')
+            .filter({ hasText: /^false$/ })
+            .waitFor();
+        assert.equal(await page.getByTestId('conflict-finally').innerText(), '1');
+        assert.equal(
+            await page.getByRole('dialog', { name: 'Google encryption settings changed' }).count(),
+            0,
+        );
+    }
+}
+
+/** Exercise explicit conflict choices through the real security controls, IPC and recovery action hook. */
+async function checkSecurityConflicts(page: Page, url: string) {
+    await page.goto(url + '?conflicts=1');
+    await page.getByRole('button', { name: 'Manage encryption', exact: true }).click();
+    await page.getByRole('button', { name: 'Change backup passphrase', exact: true }).click();
+    const passphrase = page.getByRole('dialog', { name: 'Change Google Backup Passphrase' });
+    const conflict = page.getByRole('dialog', { name: 'Google encryption settings changed' });
+    const submit = passphrase.getByRole('button', { name: 'Change passphrase', exact: true });
+    await passphrase.getByLabel('Current backup passphrase').fill('old-passphrase');
+    await passphrase.getByLabel('New backup passphrase', { exact: true }).fill('new-passphrase');
+    await passphrase.getByLabel('Confirm new backup passphrase').fill('new-passphrase');
+    /** Simulate a newly observed remote write without changing the form's submitted secrets. */
+    const injectConflict = async (count = 1) =>
+        page.evaluate((value) => {
+            window.dispatchEvent(new CustomEvent('fixture:security-conflict', { detail: value }));
+        }, count);
+    await injectConflict();
+    await submit.click();
+    await conflict.waitFor();
+    assert.equal((await calls(page, 'sync_collection_change_passphrase')).length, 1);
+    await conflict.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await conflict.waitFor({ state: 'hidden' });
+    assert.equal(
+        await passphrase.getByLabel('Current backup passphrase').inputValue(),
+        'old-passphrase',
+    );
+    assert.equal((await calls(page, 'sync_collection_change_passphrase')).length, 1);
+
+    await injectConflict();
+    await submit.click();
+    await conflict.waitFor();
+    const readsBefore = (await calls(page, 'sync_collection_status')).filter(
+        (call) => call.args.forceRefresh,
+    ).length;
+    await conflict.getByRole('button', { name: 'Refresh from Drive', exact: true }).click();
+    await page.waitForFunction(() =>
+        JSON.parse(document.body.dataset.calls || '[]').some(
+            (call: { command: string; args: { forceRefresh?: boolean } }) =>
+                call.command === 'sync_collection_status' && call.args.forceRefresh,
+        ),
+    );
+    assert.equal(
+        (await calls(page, 'sync_collection_status')).filter((call) => call.args.forceRefresh)
+            .length,
+        readsBefore + 1,
+    );
+    assert.equal((await calls(page, 'sync_collection_change_passphrase')).length, 2);
+
+    await injectConflict(2);
+    await submit.click();
+    await conflict.waitFor();
+    await conflict.getByRole('button', { name: 'Override and continue', exact: true }).click();
+    await page.waitForFunction(
+        () =>
+            JSON.parse(document.body.dataset.calls || '[]').filter(
+                (call: { command: string }) => call.command === 'sync_collection_change_passphrase',
+            ).length === 4,
+    );
+    await conflict.waitFor();
+    await conflict.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await conflict.waitFor({ state: 'hidden' });
+    assert.equal((await calls(page, 'sync_collection_change_passphrase')).length, 4);
+
+    await injectConflict();
+    await submit.click();
+    await conflict.waitFor();
+    await conflict.getByRole('button', { name: 'Override and continue', exact: true }).click();
+    await page.waitForFunction(
+        () =>
+            JSON.parse(document.body.dataset.calls || '[]').filter(
+                (call: { command: string }) => call.command === 'sync_collection_change_passphrase',
+            ).length === 6,
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event('fixture:complete-change')));
+    await passphrase.waitFor({ state: 'hidden' });
+    const writes = await calls(page, 'sync_collection_change_passphrase');
+    assert.deepEqual(
+        writes.map((call) => call.args.args?.acceptRemoteChanges),
+        [false, false, false, true, false, true],
+    );
+    assert.equal(writes.at(-1)?.args.args?.currentPassphrase, 'old-passphrase');
+    assert.equal(writes.at(-1)?.args.args?.newPassphrase, 'new-passphrase');
+
+    await injectConflict();
+    await page.getByRole('button', { name: 'Regenerate Recovery Key', exact: true }).click();
+    await conflict.waitFor();
+    await conflict.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await conflict.waitFor({ state: 'hidden' });
+    assert.equal((await calls(page, 'sync_collection_regenerate_recovery_key')).length, 1);
+    assert.equal(await page.getByRole('dialog', { name: /Recovery.key Rotation/ }).count(), 0);
+    assert.equal(await page.getByTestId('recovery-feedback').innerText(), 'null');
+    await injectConflict();
+    await page.getByRole('button', { name: 'Regenerate Recovery Key', exact: true }).click();
+    await conflict.waitFor();
+    await conflict.getByRole('button', { name: 'Override and continue', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Recovery-key Rotation Incomplete' }).waitFor();
+    const rotations = await calls(page, 'sync_collection_regenerate_recovery_key');
+    assert.deepEqual(
+        rotations.map(
+            (call) => (call.args as { acceptRemoteChanges?: boolean }).acceptRemoteChanges,
+        ),
+        [false, false, true],
+    );
+    // Retain the pointer cases above and exercise every choice with both dialogs open using only the keyboard.
+    await page.goto(url + '?conflicts=1');
+    await page.getByRole('button', { name: 'Manage encryption', exact: true }).click();
+    await page.getByRole('button', { name: 'Change backup passphrase', exact: true }).click();
+    await passphrase.getByLabel('Current backup passphrase').fill('old-passphrase');
+    await passphrase.getByLabel('New backup passphrase', { exact: true }).fill('new-passphrase');
+    await passphrase.getByLabel('Confirm new backup passphrase').fill('new-passphrase');
+    for (const choice of ['Cancel', 'Refresh from Drive', 'Override and continue']) {
+        await injectConflict();
+        await submit.click();
+        await conflict.waitFor();
+        assert.equal(await passphrase.isVisible(), true);
+        assert.equal(await passphrase.getByLabel('Current backup passphrase').isDisabled(), true);
+        await chooseConflictWithKeyboard(page, choice);
+        await conflict.waitFor({ state: 'hidden' });
+    }
+    await page.waitForFunction(
+        () =>
+            JSON.parse(document.body.dataset.calls || '[]').filter(
+                (call: { command: string }) => call.command === 'sync_collection_change_passphrase',
+            ).length === 4,
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event('fixture:complete-change')));
+    await passphrase.waitFor({ state: 'hidden' });
+    assert.deepEqual(
+        (await calls(page, 'sync_collection_change_passphrase')).map(
+            (call) => call.args.args?.acceptRemoteChanges,
+        ),
+        [false, false, false, true],
+    );
+}
+
+/** Recover a locked catalog from a same-account background check while preserving an intentional clear. */
+async function checkCatalogRecovery(page: Page, url: string) {
+    await page.goto(url + '?catalog=1');
+    await page
+        .getByTestId('catalog-status')
+        .filter({ hasText: /^locked$/ })
+        .waitFor();
+    assert.equal((await calls(page, 'sync_hosts_remote_inventory')).length, 0);
+    await page.getByRole('button', { name: 'Background verification', exact: true }).click();
+    await page
+        .getByTestId('catalog-status')
+        .filter({ hasText: /^ready$/ })
+        .waitFor();
+    assert.equal(await page.getByTestId('catalog-count').innerText(), '1');
+    assert.equal((await calls(page, 'sync_hosts_remote_inventory')).length, 1);
+    await page.getByRole('button', { name: 'Clear catalog', exact: true }).click();
+    await page
+        .getByTestId('catalog-status')
+        .filter({ hasText: /^idle$/ })
+        .waitFor();
+    const before = (await calls(page, 'sync_collection_status')).length;
+    await page.getByRole('button', { name: 'Background verification', exact: true }).click();
+    await page.waitForFunction(
+        (count) =>
+            JSON.parse(document.body.dataset.calls || '[]').filter(
+                (call: { command: string }) => call.command === 'sync_collection_status',
+            ).length > count,
+        before,
+    );
+    assert.equal((await calls(page, 'sync_hosts_remote_inventory')).length, 1);
+    assert.equal(await page.getByTestId('catalog-count').innerText(), '0');
+}
+
 /** Inspect only synthetic fixture calls without contacting Google Drive or a real credential store. */
 async function calls(page: Page, command: string) {
     return page.evaluate(
@@ -144,6 +372,32 @@ async function checkGroupedUpload(page: Page, url: string) {
                 ?.textContent?.includes('host record(s) were skipped'),
     );
     assert.equal((await calls(page, 'sync_snippets_upload')).length, snippetsBefore);
+    await page.evaluate(() =>
+        window.dispatchEvent(
+            new CustomEvent('fixture:grouped-options', { detail: { failure: 'host-disappeared' } }),
+        ),
+    );
+    await page.getByRole('button', { name: 'Run grouped upload', exact: true }).click();
+    await page.waitForFunction(
+        () =>
+            document.querySelector('[data-testid=grouped-busy]')?.textContent === 'false' &&
+            JSON.parse(document.querySelector('[data-testid=grouped-feedback]')!.textContent!)
+                .at(-1)
+                ?.message.includes('removed locally'),
+    );
+    const partial = JSON.parse(await page.getByTestId('grouped-feedback').innerText()) as Array<{
+        type: string;
+        message: string;
+    }>;
+    assert.equal(partial.at(-1)?.type, 'error');
+    assert.equal(
+        partial.filter((toast) => toast.type === 'success' && toast.message.startsWith('Backed up'))
+            .length,
+        2,
+    );
+    await page.evaluate(() =>
+        window.dispatchEvent(new CustomEvent('fixture:grouped-options', { detail: {} })),
+    );
     await page.getByRole('button', { name: 'Upload global snippets', exact: true }).click();
     await page.waitForFunction(() =>
         JSON.parse(document.body.dataset.calls || '[]').some(
@@ -151,6 +405,45 @@ async function checkGroupedUpload(page: Page, url: string) {
                 call.command === 'sync_snippets_upload' && call.args?.args?.scope === 'global',
         ),
     );
+    await page.getByRole('button', { name: 'Enable tunnel category', exact: true }).click();
+    await page.getByRole('button', { name: 'Disable host backup', exact: true }).click();
+    await page.waitForFunction(() =>
+        JSON.parse(document.querySelector('[data-testid=grouped-policies]')!.textContent!).some(
+            (policy: { domain: string; enabled: boolean }) =>
+                policy.domain === 'hosts' && !policy.enabled,
+        ),
+    );
+    const hostUploads = (await calls(page, 'sync_hosts_upload')).length;
+    await page.getByRole('button', { name: 'Restore independent tunnels', exact: true }).click();
+    await page.waitForFunction(() =>
+        JSON.parse(document.body.dataset.calls || '[]').some(
+            (call: { command: string }) => call.command === 'sync_tunnels_restore',
+        ),
+    );
+    await page
+        .getByRole('button', { name: 'Upload independent host snippets', exact: true })
+        .click();
+    await page.waitForFunction(() =>
+        JSON.parse(document.body.dataset.calls || '[]').some(
+            (call: { command: string; args?: { args?: { scope?: string } } }) =>
+                call.command === 'sync_snippets_upload' &&
+                call.args?.args?.scope === 'hosts' &&
+                !('hostLogicalIds' in call.args.args),
+        ),
+    );
+    await page
+        .getByRole('button', { name: 'Restore independent host snippets', exact: true })
+        .click();
+    await page.waitForFunction(() =>
+        JSON.parse(document.body.dataset.calls || '[]').some(
+            (call: { command: string }) => call.command === 'sync_snippets_restore',
+        ),
+    );
+    assert.deepEqual(
+        (await calls(page, 'sync_snippets_restore')).at(-1)?.args.args?.hostConnectionIds,
+        ['fixture-host'],
+    );
+    assert.equal((await calls(page, 'sync_hosts_upload')).length, hostUploads);
 }
 
 /** Check disclosure access, action routing and shared geometry in each real host palette. */
@@ -194,6 +487,30 @@ async function checkBackupLayout(page: Page, url: string) {
     await explanation.waitFor({ state: 'hidden' });
 
     const hosts = page.getByRole('group', { name: 'Hosts & related data', exact: true });
+    await hosts
+        .getByRole('button', { name: 'Hosts & related data: backup enabled', exact: true })
+        .click();
+    await hosts.getByRole('button', { name: 'Host backup options', exact: true }).click();
+    const independentOptions = page.getByRole('dialog', {
+        name: 'Host backup options',
+        exact: true,
+    });
+    for (const [label, action] of [
+        ['Upload tunnels', 'independent-tunnels-upload'],
+        ['Restore tunnels', 'independent-tunnels-restore'],
+        ['Upload host snippets', 'independent-host-snippets-upload'],
+        ['Restore host snippets', 'independent-host-snippets-restore'],
+    ]) {
+        await independentOptions.getByRole('button', { name: label, exact: true }).click();
+        assert.equal(
+            await page.evaluate(() => JSON.parse(document.body.dataset.layoutAction!).action),
+            action,
+        );
+    }
+    await independentOptions.getByRole('button', { name: 'Done', exact: true }).click();
+    await hosts
+        .getByRole('button', { name: 'Hosts & related data: backup disabled', exact: true })
+        .click();
     await hosts.getByRole('button', { name: 'Host backup options', exact: true }).click();
     const options = page.getByRole('dialog', { name: 'Host backup options', exact: true });
     await options
@@ -213,6 +530,20 @@ async function checkBackupLayout(page: Page, url: string) {
             .getByRole('checkbox', { name: 'Tunnels for restored hosts', exact: true })
             .isDisabled(),
         true,
+    );
+    assert.equal(
+        await options.getByRole('button', { name: 'Upload tunnels', exact: true }).isDisabled(),
+        true,
+    );
+    assert.equal(
+        await options.getByRole('button', { name: 'Restore tunnels', exact: true }).isDisabled(),
+        true,
+    );
+    assert.equal(
+        await options
+            .getByRole('button', { name: 'Upload host snippets', exact: true })
+            .isDisabled(),
+        false,
     );
     await options.getByRole('switch', { name: 'Back up tunnels', exact: true }).click();
     await page.waitForFunction(
@@ -426,6 +757,9 @@ try {
     );
     await checkBackupLayout(page, new URL(fixture, base).href);
     await checkGroupedUpload(page, new URL(fixture, base).href);
+    await checkCatalogRecovery(page, new URL(fixture, base).href);
+    await checkSecurityConflicts(page, new URL(fixture, base).href);
+    await checkConflictDisposal(page, new URL(fixture, base).href);
     await page.goto(new URL(fixture, base).href);
     const domainActions = page
         .getByTestId('domain-card')

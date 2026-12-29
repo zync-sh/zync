@@ -8,6 +8,20 @@ import {
 
 type UploadApi = Pick<typeof syncIpc, 'hostsUpload' | 'tunnelsUpload' | 'snippetsUpload'>;
 
+/** Require a scoped acknowledgement and report partial work if an already-backed-up host disappeared. */
+function ensureCompleteScope(result: SyncDomainUploadResult): void {
+    if (!Array.isArray(result.missingHostLogicalIds)) {
+        throw new Error(
+            'The dependency upload acknowledgement is incomplete. Restart the updated app before retrying.',
+        );
+    }
+    if (result.missingHostLogicalIds.length) {
+        throw new Error(
+            `${result.missingHostLogicalIds.length} backed-up host(s) were removed locally before their related data could be uploaded. Some related records may already be uploaded. Refresh the host list and retry.`,
+        );
+    }
+}
+
 export interface ConnectionsUploadResult {
     hosts: SyncHostsUploadResult;
     tunnels?: SyncDomainUploadResult;
@@ -59,6 +73,7 @@ export async function uploadConnections(
                 scope: 'hosts',
                 hostLogicalIds: hosts.hostLogicalIds,
             });
+            ensureCompleteScope(result.tunnels);
             completed.push(category);
         }
         if (categories.hostSnippets) {
@@ -67,6 +82,7 @@ export async function uploadConnections(
                 scope: 'hosts',
                 hostLogicalIds: hosts.hostLogicalIds,
             });
+            ensureCompleteScope(result.hostSnippets);
         }
         return result;
     } catch (error) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { parseSyncInvokeError } from '../../../../../vault/syncError';
 import type { SyncCollectionChangePassphraseArgs } from '../../../../../vault/syncIpc';
 import { SYNC_PASSPHRASE_MIN_LENGTH } from '../../../../../vault/syncPassphrase';
 import { Button } from '../../../../ui/Button';
@@ -10,7 +11,7 @@ interface GooglePassphraseModalProps {
     isOpen: boolean;
     isSubmitting: boolean;
     onClose: () => void;
-    onSubmit: (args: SyncCollectionChangePassphraseArgs) => Promise<void>;
+    onSubmit: (args: SyncCollectionChangePassphraseArgs) => Promise<boolean>;
 }
 
 /** Collect and clear replacement secrets while preserving the dialog after failed changes. */
@@ -48,10 +49,11 @@ export function GooglePassphraseModal({
         inFlight.current = true;
         setError('');
         try {
-            await onSubmit({ currentPassphrase: current.trim(), newPassphrase: next.trim() });
-            onClose();
+            if (await onSubmit({ currentPassphrase: current.trim(), newPassphrase: next.trim() })) {
+                onClose();
+            }
         } catch (failure) {
-            setError(failure instanceof Error ? failure.message : String(failure));
+            setError(parseSyncInvokeError(failure).message);
         } finally {
             inFlight.current = false;
         }

@@ -448,10 +448,13 @@ export function useVaultPanelActions({
     };
 
     /** Rotate the Google collection recovery key and show the replacement. */
-    const handleRegenerateGoogleCollectionRecoveryKey = async () => {
+    const handleRegenerateGoogleCollectionRecoveryKey = async (acceptRemoteChanges?: boolean) => {
         setIsRegeneratingCollectionRecoveryKey(true);
         try {
-            const result = await syncIpc.collectionRegenerateRecoveryKey('google');
+            const result = await syncIpc.collectionRegenerateRecoveryKey(
+                'google',
+                acceptRemoteChanges === true,
+            );
             setGoogleCollection(result.status);
             const warning = result.incompleteRotation?.warning;
             if (result.recoveryKey) {
@@ -476,6 +479,12 @@ export function useVaultPanelActions({
                 warning ?? 'Google encryption recovery key regenerated.',
             );
         } catch (e: unknown) {
+            if (
+                typeof acceptRemoteChanges === 'boolean' &&
+                parseSyncInvokeError(e).code === 'sync_collection_wrap_conflict'
+            ) {
+                throw e;
+            }
             const msg = extractErrorMessage(e);
             showToast('error', `Failed to regenerate Google encryption recovery key: ${msg}`);
         } finally {
@@ -864,7 +873,7 @@ export function useVaultPanelActions({
     const runDomainUpload = async (
         domain: 'tunnels' | 'snippets' | 'settings',
         setLoading: (v: boolean) => void,
-        scope?: 'global',
+        scope?: 'global' | 'hosts',
     ) => {
         const policy = domainPolicies.find((p) => p.domain === domain);
         if (policy && !policy.enabled) {
@@ -905,7 +914,7 @@ export function useVaultPanelActions({
     const runDomainRestore = async (
         domain: 'tunnels' | 'snippets' | 'settings',
         setLoading: (v: boolean) => void,
-        snippetsArgs?: { globalOnly?: boolean },
+        snippetsArgs?: { globalOnly?: boolean; hostConnectionIds?: string[] },
     ) => {
         const policy = domainPolicies.find((p) => p.domain === domain);
         if (policy && !policy.enabled) {
@@ -957,7 +966,15 @@ export function useVaultPanelActions({
     /** Publish global snippets without also uploading host-scoped entries. */
     const handleSyncGlobalSnippets = async () =>
         runDomainUpload('snippets', setIsSyncingSnippets, 'global');
+    /** Back up host-scoped snippets independently of the host-definition policy. */
+    const handleSyncHostSnippets = async () =>
+        runDomainUpload('snippets', setIsSyncingSnippets, 'hosts');
     const handleRestoreSnippets = async () => runDomainRestore('snippets', setIsRestoringSnippets);
+    /** Restore snippets for local hosts without importing unrelated global snippets or Drive host definitions. */
+    const handleRestoreHostSnippets = async () =>
+        runDomainRestore('snippets', setIsRestoringSnippets, {
+            hostConnectionIds: connections.map((connection) => connection.id),
+        });
     /** Restore global snippets without including host-scoped snippets. */
     const handleRestoreGlobalSnippets = async () =>
         runDomainRestore('snippets', setIsRestoringSnippets, { globalOnly: true });
@@ -1250,7 +1267,9 @@ export function useVaultPanelActions({
         handleRestoreTunnels,
         handleSyncSnippets,
         handleSyncGlobalSnippets,
+        handleSyncHostSnippets,
         handleRestoreSnippets,
+        handleRestoreHostSnippets,
         handleSyncSettings,
         handleRestoreSettings,
         domainPolicies,

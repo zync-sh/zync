@@ -175,6 +175,10 @@ export default function SyncBackupWorkspacePanel() {
                         void panel.handleSetDomainPolicyEnabled(domain, enabled)
                     }
                     onSyncSnippets={() => void panel.handleSyncGlobalSnippets()}
+                    onSyncTunnels={() => void panel.handleSyncTunnels()}
+                    onRestoreTunnels={() => void panel.handleRestoreTunnels()}
+                    onSyncHostSnippets={() => void panel.handleSyncHostSnippets()}
+                    onRestoreHostSnippets={() => void panel.handleRestoreHostSnippets()}
                     onSyncSettings={() => void panel.handleSyncSettings()}
                     onRestoreSettings={() => void panel.handleRestoreSettings()}
                 />

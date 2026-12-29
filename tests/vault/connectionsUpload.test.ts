@@ -16,7 +16,74 @@ const hosts = {
     skipped: 0,
     syncedAt: 10,
 };
-const domain = { domain: 'tunnels', uploaded: 1, skipped: 0, syncedAt: 11 };
+const domain = {
+    domain: 'tunnels',
+    uploaded: 1,
+    skipped: 0,
+    missingHostLogicalIds: [] as string[],
+    syncedAt: 11,
+};
+
+test('a host lost after acknowledgement prevents grouped success in either dependency category', async () => {
+    for (const category of ['tunnels', 'snippets']) {
+        await assert.rejects(
+            uploadConnections(
+                'google',
+                { tunnels: true, hostSnippets: true },
+                {
+                    hostsUpload: async () => hosts,
+                    tunnelsUpload: async () => ({
+                        ...domain,
+                        missingHostLogicalIds: category === 'tunnels' ? ['host-a'] : [],
+                    }),
+                    snippetsUpload: async () => ({ ...domain, missingHostLogicalIds: ['host-a'] }),
+                },
+            ),
+            (error: unknown) => {
+                assert.ok(error instanceof ConnectionsUploadError);
+                assert.match(error.message, /removed locally/);
+                assert.deepEqual(
+                    error.completed,
+                    category === 'tunnels'
+                        ? ['Hosts and referenced credentials']
+                        : ['Hosts and referenced credentials', 'Tunnels'],
+                );
+                return true;
+            },
+        );
+    }
+});
+
+test('intentional out-of-scope skips remain successful when the acknowledged host set is intact', async () => {
+    const result = await uploadConnections(
+        'google',
+        { tunnels: true, hostSnippets: true },
+        {
+            hostsUpload: async () => hosts,
+            tunnelsUpload: async () => ({ ...domain, skipped: 3 }),
+            snippetsUpload: async () => ({ ...domain, skipped: 4 }),
+        },
+    );
+    assert.equal(result.tunnels?.skipped, 3);
+    assert.equal(result.hostSnippets?.skipped, 4);
+});
+
+test('older dependency responses cannot claim grouped completion without a scope acknowledgement', async () => {
+    const receipt = { ...domain };
+    Reflect.deleteProperty(receipt, 'missingHostLogicalIds');
+    await assert.rejects(
+        uploadConnections(
+            'google',
+            { tunnels: true, hostSnippets: false },
+            {
+                hostsUpload: async () => hosts,
+                tunnelsUpload: async () => receipt,
+                snippetsUpload: async () => domain,
+            },
+        ),
+        /acknowledgement is incomplete/,
+    );
+});
 
 test('grouped upload errors retain the original error instance and stack as their cause', async () => {
     const cause = new Error('fixture provider upload failure');

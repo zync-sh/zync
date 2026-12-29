@@ -64,6 +64,10 @@ interface VaultSyncCardProps {
     onSetHostsSyncEnabled: (enabled: boolean) => void;
     onSetDomainPolicyEnabled: (domain: SyncDomainPolicy['domain'], enabled: boolean) => void;
     onSyncSnippets: () => void;
+    onSyncTunnels: () => void;
+    onRestoreTunnels: () => void;
+    onSyncHostSnippets: () => void;
+    onRestoreHostSnippets: () => void;
     onSyncSettings: () => void;
     onRestoreSettings: () => void;
 }
@@ -111,6 +115,10 @@ export function VaultSyncCard({
     onSetHostsSyncEnabled,
     onSetDomainPolicyEnabled,
     onSyncSnippets,
+    onSyncTunnels,
+    onRestoreTunnels,
+    onSyncHostSnippets,
+    onRestoreHostSnippets,
     onSyncSettings,
     onRestoreSettings,
 }: VaultSyncCardProps) {
@@ -317,6 +325,10 @@ export function VaultSyncCard({
                             onSyncHosts={onSyncHosts}
                             onRestoreConnections={onRestoreConnections}
                             onSyncSnippets={onSyncSnippets}
+                            onSyncTunnels={onSyncTunnels}
+                            onRestoreTunnels={onRestoreTunnels}
+                            onSyncHostSnippets={onSyncHostSnippets}
+                            onRestoreHostSnippets={onRestoreHostSnippets}
                             onRestoreGlobalSnippets={onRestoreGlobalSnippets}
                             onSyncSettings={onSyncSettings}
                             onRestoreSettings={onRestoreSettings}
@@ -360,7 +372,7 @@ export function VaultSyncCard({
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                onClick={onRegenerateCollectionRecoveryKey}
+                                onClick={() => onRegenerateCollectionRecoveryKey()}
                                 disabled={isCollectionActionBlocked}
                             >
                                 Regenerate Recovery Key

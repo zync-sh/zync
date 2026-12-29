@@ -47,6 +47,10 @@ interface SyncDomainsGroupedProps {
     onSyncHosts: () => void;
     onRestoreConnections: (args: SyncConnectionsRestoreArgs) => void;
     onSyncSnippets: () => void;
+    onSyncTunnels: () => void;
+    onRestoreTunnels: () => void;
+    onSyncHostSnippets: () => void;
+    onRestoreHostSnippets: () => void;
     onRestoreGlobalSnippets: () => void;
     onSyncSettings: () => void;
     onRestoreSettings: () => void;
@@ -261,6 +265,13 @@ export function SyncDomainsGrouped(props: SyncDomainsGroupedProps) {
                 onIncludeTunnelsChange={setIncludeTunnels}
                 onIncludeHostSnippetsChange={setIncludeHostSnippets}
                 onIncludeReferencedCredentialsChange={setIncludeReferencedCredentials}
+                relatedActions={{
+                    disabled: props.isProviderDomainActionDisabled,
+                    uploadTunnels: props.onSyncTunnels,
+                    restoreTunnels: props.onRestoreTunnels,
+                    uploadHostSnippets: props.onSyncHostSnippets,
+                    restoreHostSnippets: props.onRestoreHostSnippets,
+                }}
             />
             {vaultMenu && (
                 <ContextMenu
