@@ -6,12 +6,18 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Added
 
-- **Google backup encryption controls.** Change the backup passphrase without
-  replacing backed-up records or the recovery key. Setup and unlock dialogs
+- **Google backup encryption controls.** Setup and unlock dialogs
   now offer remembered or session-only unlock, and Forget this device clears
   both local unlock caches. The existing unlock expiry still applies.
+  Passphrase changes and recovery-key regeneration check Drive for conflicting
+  settings and offer Refresh from Drive, Cancel, or an explicit Override and
+  continue. Confirmed retries preserve the latest unrelated key settings.
+  Avoid changing encryption settings on two devices at once. Leaving the screen
+  releases pending conflict prompts.
   ([0669f121](https://github.com/zync-sh/zync/commit/0669f121),
-  [a3cf904c](https://github.com/zync-sh/zync/commit/a3cf904c))
+  [a3cf904c](https://github.com/zync-sh/zync/commit/a3cf904c),
+  [50100246](https://github.com/zync-sh/zync/commit/50100246),
+  [5cc9f27e](https://github.com/zync-sh/zync/commit/5cc9f27e))
 - **Post-quantum SSH authentication.** Zync now supports hybrid
   `ssh-mldsa44-ed25519` and `ssh-mldsa87-p384` keys through `russh` 0.66.2.
   The SSH server must also accept the selected key algorithm.
@@ -22,6 +28,14 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Changed
 
+- **Backup recovery and completeness.** Remote host inventory automatically
+  refreshes after background verification restores readiness. Grouped uploads
+  report incomplete backups when an acknowledged host disappears before its
+  related records upload. Host backup options offer independent tunnel and
+  host-snippet actions, including restore for local-only hosts, even with host
+  backup disabled.
+  ([50100246](https://github.com/zync-sh/zync/commit/50100246),
+  [5cc9f27e](https://github.com/zync-sh/zync/commit/5cc9f27e))
 - **Grouped host backups.** Upload backs up hosts, referenced credentials and
   enabled related tunnels and host snippets together. Global snippets upload
   separately. Host backup options retain category settings and restore choices;
