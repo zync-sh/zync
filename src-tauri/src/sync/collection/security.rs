@@ -9,6 +9,47 @@ use crate::sync::{
 };
 use zeroize::Zeroizing;
 
+/// Compare shared wrap fields and invalidate a stale lease; device preferences never cause conflicts.
+pub fn check_key_wrap_snapshot(
+    expected: &SyncCollectionManifest,
+    remote: Option<&super::RemoteCollectionKeyWrapV1>,
+) -> SyncResult<()> {
+    let expected_wrap = super::remote_key_wrap_from_manifest(expected);
+    let matches = match remote {
+        Some(remote) => {
+            serde_json::to_value(expected_wrap).ok() == serde_json::to_value(Some(remote)).ok()
+        }
+        None => expected.verified_passphrase_revision.is_none(),
+    };
+    if !matches {
+        super::invalidate_collection_verification(expected);
+        return Err(SyncError::new(
+            "sync_collection_wrap_conflict",
+            "Google encryption settings changed on Drive. Refresh from Drive, or explicitly retry using the latest settings. No changes were uploaded.",
+        ));
+    }
+    Ok(())
+}
+
+/// Rebase only after explicit conflict acceptance, preserving the current remote slot not being changed.
+pub fn reconcile_key_wrap_change(
+    data_dir: &std::path::Path,
+    manifest: &mut SyncCollectionManifest,
+    remote: Option<&super::RemoteCollectionKeyWrapV1>,
+    accept_remote_changes: bool,
+) -> SyncResult<()> {
+    if !accept_remote_changes {
+        check_key_wrap_snapshot(manifest, remote)?;
+    }
+    if let Some(remote) = remote {
+        super::reconcile_verified_wrap(data_dir, manifest, remote)?;
+    } else if manifest.verified_passphrase_revision.is_some() {
+        return Err(SyncError::new("sync_collection_remote_wrap_missing",
+            "The current encryption key wrap is missing from Drive. Restore it before changing encryption settings."));
+    }
+    Ok(())
+}
+
 /// Explicit setup must authenticate an existing wrap instead of treating a remembered key as a password check.
 pub fn validate_collection_passphrase(
     manifest: &SyncCollectionManifest,
@@ -133,25 +174,30 @@ pub async fn commit_key_wrap_change<Upload, UploadFuture, Save>(
     mut save: Save,
 ) -> SyncResult<()>
 where
-    Upload: FnMut(SyncCollectionManifest) -> UploadFuture,
+    Upload: FnMut(SyncCollectionManifest, SyncCollectionManifest) -> UploadFuture,
     UploadFuture: std::future::Future<Output = SyncResult<()>>,
     Save: FnMut(&SyncCollectionManifest) -> Result<(), ManifestWriteError>,
 {
-    upload(changed.clone()).await.map_err(|error| {
-        operation.error(
-            WrapFailure::Upload,
-            format!(
-                "Could not confirm the Drive update. {} {}",
-                operation.recovery_hint(),
-                error.message
-            ),
-        )
-    })?;
+    upload(previous.clone(), changed.clone())
+        .await
+        .map_err(|error| {
+            if error.code == "sync_collection_wrap_conflict" {
+                return error;
+            }
+            operation.error(
+                WrapFailure::Upload,
+                format!(
+                    "Could not confirm the Drive update. {} {}",
+                    operation.recovery_hint(),
+                    error.message
+                ),
+            )
+        })?;
     if let Err(write_error) = save(changed) {
         if write_error.publication != ManifestPublication::NotPublished && save(previous).is_err() {
             return Err(operation.error(WrapFailure::Inconsistent, format!("The Drive update was accepted, but restoring the local encryption metadata could not be confirmed. {}", operation.recovery_hint())));
         }
-        if upload(previous.clone()).await.is_err() {
+        if upload(changed.clone(), previous.clone()).await.is_err() {
             return Err(operation.error(WrapFailure::Inconsistent, format!("The local update failed and restoring the previous Drive metadata could not be confirmed. {}", operation.recovery_hint())));
         }
         return Err(operation.error(

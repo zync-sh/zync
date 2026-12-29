@@ -7,6 +7,7 @@ use super::{
     *,
 };
 use crate::sync::types::{SyncError, SyncKeyPolicyMode, SyncProviderKind};
+use base64::Engine;
 use std::cell::{Cell, RefCell};
 
 /// Construct non-secret status for serialization tests without creating a collection or keyring entry.
@@ -326,7 +327,7 @@ async fn published_local_change_is_restored_before_drive_is_rolled_back() {
         KeyWrapChange::Passphrase,
         &previous,
         &changed,
-        |manifest| {
+        |_expected, manifest| {
             if !uploads.borrow().is_empty() {
                 assert_eq!(
                     load_manifest(dir.path(), SyncProviderKind::Google)
@@ -381,7 +382,7 @@ async fn failed_local_reconciliation_keeps_drive_and_reports_both_passphrases_re
         KeyWrapChange::Passphrase,
         &previous,
         &changed,
-        |_| {
+        |_expected, _manifest| {
             uploads.set(uploads.get() + 1);
             async { Ok(()) }
         },
@@ -450,7 +451,7 @@ async fn recovery_rotation_preserves_a_newer_drive_passphrase_in_both_update_and
         KeyWrapChange::RecoveryKey,
         &snapshot,
         &rotated.manifest,
-        |manifest| {
+        |_expected, manifest| {
             uploaded.borrow_mut().push(manifest);
             async { Ok(()) }
         },
@@ -483,7 +484,7 @@ async fn passphrase_publish_failure_never_commits_locally() {
         KeyWrapChange::Passphrase,
         &outcome.manifest,
         &outcome.manifest,
-        |_| async { Err(SyncError::new("offline", "offline")) },
+        |_expected, _manifest| async { Err(SyncError::new("offline", "offline")) },
         |_| {
             saved.set(true);
             Ok(())
@@ -508,7 +509,7 @@ async fn local_commit_failure_restores_the_exact_previous_remote_wrap() {
         KeyWrapChange::Passphrase,
         &outcome.manifest,
         &changed,
-        |manifest| {
+        |_expected, manifest| {
             uploaded.borrow_mut().push(manifest.updated_at);
             async { Ok(()) }
         },
@@ -536,7 +537,7 @@ async fn rollback_failure_reports_uncertain_state_without_claiming_success() {
         KeyWrapChange::Passphrase,
         &outcome.manifest,
         &outcome.manifest,
-        |_| {
+        |_expected, _manifest| {
             calls.set(calls.get() + 1);
             let rollback = calls.get() > 1;
             async move {
@@ -567,7 +568,7 @@ async fn successful_publish_commits_only_after_upload() {
         KeyWrapChange::Passphrase,
         &outcome.manifest,
         &outcome.manifest,
-        |_| {
+        |_expected, _manifest| {
             uploaded.set(true);
             async { Ok(()) }
         },
@@ -578,4 +579,207 @@ async fn successful_publish_commits_only_after_upload() {
     )
     .await
     .unwrap();
+}
+
+#[tokio::test]
+async fn observed_conflict_rejects_a_snapshot_superseded_by_recovery_rotation() {
+    let (_dir, outcome) = fixture(true);
+    let previous = outcome.manifest;
+    let mut changed = previous.clone();
+    changed.updated_at += 10;
+    changed.key_wrap_ciphertext = Some(
+        crate::sync::types::Base64EncodedData::try_from(
+            base64::engine::general_purpose::STANDARD.encode([6; 48]),
+        )
+        .unwrap(),
+    );
+    let mut latest = previous.clone();
+    latest.recovery_key_wrap_ciphertext = Some(
+        crate::sync::types::Base64EncodedData::try_from(
+            base64::engine::general_purpose::STANDARD.encode([7; 48]),
+        )
+        .unwrap(),
+    );
+    let remote = RefCell::new(latest.clone());
+    let saved = Cell::new(false);
+    let error = commit_key_wrap_change(
+        KeyWrapChange::Passphrase,
+        &previous,
+        &changed,
+        |expected, replacement| {
+            let check = check_key_wrap_snapshot(
+                &expected,
+                remote_key_wrap_from_manifest(&remote.borrow()).as_ref(),
+            );
+            let matches = check.is_ok();
+            if matches {
+                *remote.borrow_mut() = replacement;
+            }
+            async move {
+                if matches {
+                    Ok(())
+                } else {
+                    check
+                }
+            }
+        },
+        |_| {
+            saved.set(true);
+            Ok(())
+        },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(error.code, "sync_collection_wrap_conflict");
+    assert!(!saved.get());
+    assert_eq!(
+        serde_json::to_value(&*remote.borrow()).unwrap(),
+        serde_json::to_value(&latest).unwrap()
+    );
+}
+
+#[tokio::test]
+async fn observed_compensation_conflict_preserves_a_later_recovery_slot() {
+    let (_dir, outcome) = fixture(true);
+    let previous = outcome.manifest;
+    let mut changed = previous.clone();
+    changed.updated_at += 10;
+    changed.key_wrap_ciphertext = Some(
+        crate::sync::types::Base64EncodedData::try_from(
+            base64::engine::general_purpose::STANDARD.encode([6; 48]),
+        )
+        .unwrap(),
+    );
+    let remote = RefCell::new(previous.clone());
+    let mut latest = changed.clone();
+    latest.updated_at += 20;
+    latest.recovery_key_wrap_ciphertext = Some(
+        crate::sync::types::Base64EncodedData::try_from(
+            base64::engine::general_purpose::STANDARD.encode([8; 48]),
+        )
+        .unwrap(),
+    );
+    let error = commit_key_wrap_change(
+        KeyWrapChange::Passphrase,
+        &previous,
+        &changed,
+        |expected, replacement| {
+            let check = check_key_wrap_snapshot(
+                &expected,
+                remote_key_wrap_from_manifest(&remote.borrow()).as_ref(),
+            );
+            let matches = check.is_ok();
+            if matches {
+                *remote.borrow_mut() = replacement;
+            }
+            async move {
+                if matches {
+                    Ok(())
+                } else {
+                    check
+                }
+            }
+        },
+        |_| {
+            *remote.borrow_mut() = latest.clone();
+            Err(ManifestWriteError {
+                error: SyncError::new("disk", "fixture failed local save"),
+                publication: ManifestPublication::NotPublished,
+            })
+        },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(error.code, "sync_collection_passphrase_change_inconsistent");
+    assert_eq!(
+        serde_json::to_value(&*remote.borrow()).unwrap(),
+        serde_json::to_value(&latest).unwrap()
+    );
+}
+
+/// Shared conflict checks ignore local-only state but include both wrapping slots.
+#[test]
+fn wrap_conflicts_ignore_device_preferences_and_reject_missing_verified_metadata() {
+    let (dir, outcome) = fixture(false);
+    let previous = outcome.manifest;
+    let remote = remote_key_wrap_from_manifest(&previous).unwrap();
+    let mut device = previous.clone();
+    device.updated_at += 1;
+    device.remember_on_device = Some(true);
+    device.key_cache_ttl_secs = Some(60);
+    check_key_wrap_snapshot(&device, Some(&remote)).unwrap();
+    check_key_wrap_snapshot(&device, None).unwrap();
+    device.verified_passphrase_revision = Some("verified".into());
+    assert_eq!(
+        check_key_wrap_snapshot(&device, None).unwrap_err().code,
+        "sync_collection_wrap_conflict"
+    );
+    let mut changed = remote.clone();
+    changed.key_wrap_ciphertext.push('A');
+    record_collection_verification(dir.path(), &mut device).unwrap();
+    assert!(super::freshness::collection_wrap_verification_fresh(
+        dir.path(),
+        &device
+    ));
+    assert_eq!(
+        check_key_wrap_snapshot(&device, Some(&changed))
+            .unwrap_err()
+            .code,
+        "sync_collection_wrap_conflict"
+    );
+    assert!(!super::freshness::collection_wrap_verification_fresh(
+        dir.path(),
+        &device
+    ));
+}
+
+/// Confirmed retries use Drive's recovery slot and still authenticate the current passphrase.
+#[test]
+fn explicit_conflict_retry_preserves_latest_recovery_and_rejects_wrong_passphrase() {
+    let (dir, outcome) = fixture(false);
+    let mut local = outcome.manifest;
+    let latest = regenerate_recovery_key(local.clone()).unwrap();
+    let remote = remote_key_wrap_from_manifest(&latest.manifest).unwrap();
+    let previous = serde_json::to_value(&local).unwrap();
+    let error =
+        reconcile_key_wrap_change(dir.path(), &mut local, Some(&remote), false).unwrap_err();
+    assert_eq!(error.code, "sync_collection_wrap_conflict");
+    assert_eq!(serde_json::to_value(&local).unwrap(), previous);
+    reconcile_key_wrap_change(dir.path(), &mut local, Some(&remote), true).unwrap();
+    assert_eq!(
+        prepare_passphrase_change(&local, "wrong-passphrase", "new-passphrase")
+            .unwrap_err()
+            .code,
+        "sync_collection_passphrase_mismatch"
+    );
+    let changed = prepare_passphrase_change(&local, "old-passphrase", "new-passphrase").unwrap();
+    assert_eq!(
+        changed.recovery_key_wrap_ciphertext,
+        latest.manifest.recovery_key_wrap_ciphertext
+    );
+    let recovered =
+        unwrap_collection_key_with_recovery_key(&changed, latest.recovery_key.as_ref().unwrap())
+            .unwrap();
+    assert_eq!(recovered, load_collection_key(&local).unwrap());
+}
+
+/// A confirmed recovery retry cannot keep using a key invalidated by a remote passphrase change.
+#[test]
+fn recovery_retry_requires_unlock_after_adopting_a_new_passphrase() {
+    let (dir, outcome) = fixture(false);
+    let mut local = outcome.manifest;
+    let latest = prepare_passphrase_change(&local, "old-passphrase", "remote-passphrase").unwrap();
+    let remote = remote_key_wrap_from_manifest(&latest).unwrap();
+    reconcile_key_wrap_change(dir.path(), &mut local, Some(&remote), true).unwrap();
+    assert_eq!(
+        regenerate_recovery_key(local.clone()).err().unwrap().code,
+        "sync_collection_key_missing"
+    );
+    unlock_collection_key_with_passphrase(dir.path(), &mut local, "remote-passphrase").unwrap();
+    let rotated = regenerate_recovery_key(local).unwrap();
+    assert_eq!(
+        rotated.manifest.key_wrap_ciphertext,
+        latest.key_wrap_ciphertext
+    );
+    unwrap_collection_key_trying_modes(&rotated.manifest, "remote-passphrase").unwrap();
 }

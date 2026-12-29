@@ -346,6 +346,9 @@ pub struct SyncCollectionUnlockArgs {
 pub struct SyncCollectionChangePassphraseArgs {
     pub current_passphrase: String,
     pub new_passphrase: String,
+    /// Explicitly rebase a retry on the current Drive wrap after the user accepts a conflict.
+    #[serde(default)]
+    pub accept_remote_changes: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

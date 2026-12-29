@@ -1,8 +1,9 @@
 use super::collection::{
-    clear_disconnected_collection_key_cache, collection_key_cache_metadata_fresh,
-    collection_key_wrap_object_name, commit_key_wrap_change, enforce_collection_key_cache_ttl,
-    has_recovery_key_slot, invalidate_collection_verification, load_collection_key, load_manifest,
-    lock_collection_on_device, parse_remote_collection_key_wrap, prepare_passphrase_change,
+    check_key_wrap_snapshot, clear_disconnected_collection_key_cache,
+    collection_key_cache_metadata_fresh, collection_key_wrap_object_name, commit_key_wrap_change,
+    enforce_collection_key_cache_ttl, has_recovery_key_slot, invalidate_collection_verification,
+    load_collection_key, load_manifest, lock_collection_on_device,
+    parse_remote_collection_key_wrap, prepare_passphrase_change, reconcile_key_wrap_change,
     reconcile_verified_wrap, record_collection_verification, recovery_rotation_response,
     regenerate_recovery_key, remote_key_wrap_from_manifest, save_manifest_checked,
     set_collection_key_cache_ttl, setup_manifest_with_remember, unlock_verified_collection,
@@ -727,6 +728,7 @@ pub struct SyncDomainUploadResult {
     pub domain: String,
     pub uploaded: u64,
     pub skipped: u64,
+    pub missing_host_logical_ids: Vec<String>,
     pub synced_at: u64,
 }
 
@@ -1731,6 +1733,25 @@ fn restrict_upload_hosts(
         eligible.retain(|id| requested.contains(id));
     }
     eligible
+}
+
+/// Distinguish hosts lost after acknowledgement from unrelated records intentionally excluded by scope.
+fn upload_host_scope(
+    eligible: HashSet<String>,
+    requested: &Option<Vec<String>>,
+) -> (HashSet<String>, Vec<String>) {
+    let mut missing = requested
+        .as_ref()
+        .map(|ids| {
+            ids.iter()
+                .map(|id| normalize_host_connection_id(id))
+                .filter(|id| !eligible.contains(id))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    missing.sort();
+    missing.dedup();
+    (restrict_upload_hosts(eligible, requested), missing)
 }
 
 fn normalize_tunnel_records(records: Vec<TunnelSyncRecord>) -> Vec<TunnelSyncRecord> {
@@ -3457,16 +3478,15 @@ pub async fn sync_tunnels_upload(
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let records = load_tunnel_sync_records(&data_dir).map_err(|e| sync_error_to_string(&e))?;
-    let (records, skipped) = if scope == SyncDomainUploadScope::Hosts {
-        filter_tunnel_records_for_hosts(
-            records,
-            &restrict_upload_hosts(
-                local_host_connection_id_set(&data_dir)?,
-                &args.host_logical_ids,
-            ),
-        )
+    let (records, skipped, missing_host_logical_ids) = if scope == SyncDomainUploadScope::Hosts {
+        let (eligible, missing) = upload_host_scope(
+            local_host_connection_id_set(&data_dir)?,
+            &args.host_logical_ids,
+        );
+        let (records, skipped) = filter_tunnel_records_for_hosts(records, &eligible);
+        (records, skipped, missing)
     } else {
-        (records, 0)
+        (records, 0, Vec::new())
     };
     let mut uploaded = 0u64;
     let mut latest_synced_at = 0u64;
@@ -3505,6 +3525,7 @@ pub async fn sync_tunnels_upload(
         domain: "tunnels".to_string(),
         uploaded,
         skipped,
+        missing_host_logical_ids,
         synced_at,
     })
 }
@@ -3526,13 +3547,13 @@ pub async fn sync_snippets_upload(
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let records = load_snippet_sync_records(&data_dir).map_err(|e| sync_error_to_string(&e))?;
-    let eligible_host_ids = if scope == SyncDomainUploadScope::Hosts {
-        restrict_upload_hosts(
+    let (eligible_host_ids, missing_host_logical_ids) = if scope == SyncDomainUploadScope::Hosts {
+        upload_host_scope(
             local_host_connection_id_set(&data_dir)?,
             &args.host_logical_ids,
         )
     } else {
-        HashSet::new()
+        (HashSet::new(), Vec::new())
     };
     let (records, skipped) = select_snippet_upload_records(records, scope, &eligible_host_ids);
     let mut uploaded = 0u64;
@@ -3572,6 +3593,7 @@ pub async fn sync_snippets_upload(
         domain: "snippets".to_string(),
         uploaded,
         skipped,
+        missing_host_logical_ids,
         synced_at,
     })
 }
@@ -3739,6 +3761,7 @@ pub async fn sync_settings_upload(
         domain: "settings".to_string(),
         uploaded: 1,
         skipped: 0,
+        missing_host_logical_ids: Vec::new(),
         synced_at,
     })
 }
@@ -4076,6 +4099,35 @@ async fn upload_remote_collection_key_wrap(
     Ok(())
 }
 
+/// Re-read before publication or compensation and reject an observed conflict.
+/// Drive's read/write gap remains best-effort; this is not an atomic compare-and-exchange.
+async fn replace_remote_collection_key_wrap(
+    provider: &dyn VaultProviderV1,
+    app: &tauri::AppHandle,
+    expected: &SyncCollectionManifest,
+    replacement: &SyncCollectionManifest,
+) -> SyncResult<()> {
+    let remote =
+        download_remote_collection_key_wrap(provider, app, &expected.sync_collection_id).await?;
+    check_key_wrap_snapshot(expected, remote.as_ref())?;
+    upload_remote_collection_key_wrap(provider, app, replacement)
+        .await
+        .map_err(|error| SyncError::new("sync_collection_key_wrap_upload_failed", error))
+}
+
+/// Check the local snapshot before rebasing an explicitly confirmed retry on the latest Drive settings.
+async fn prepare_current_key_wrap(
+    provider: &dyn VaultProviderV1,
+    app: &tauri::AppHandle,
+    data_dir: &Path,
+    manifest: &mut SyncCollectionManifest,
+    accept_remote_changes: bool,
+) -> SyncResult<()> {
+    let remote =
+        download_remote_collection_key_wrap(provider, app, &manifest.sync_collection_id).await?;
+    reconcile_key_wrap_change(data_dir, manifest, remote.as_ref(), accept_remote_changes)
+}
+
 /// Authenticate a backup secret and retain its key according to the device preference.
 #[tauri::command]
 pub async fn sync_collection_unlock(
@@ -4139,6 +4191,7 @@ pub async fn sync_collection_unlock(
 pub async fn sync_collection_regenerate_recovery_key(
     app: tauri::AppHandle,
     provider: String,
+    accept_remote_changes: Option<bool>,
 ) -> Result<SyncCollectionSetupResult, String> {
     let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     let kind = parse_provider(&provider)?;
@@ -4149,38 +4202,34 @@ pub async fn sync_collection_regenerate_recovery_key(
         .ok_or_else(|| {
             "[sync_collection_not_configured] Set up Google encryption first.".to_string()
         })?;
-    verify_provider_collection(
-        &app,
+    enforce_collection_key_cache_ttl(&provider_data_dir, &mut previous_manifest)
+        .map_err(|e| sync_error_to_string(&e))?;
+    prepare_current_key_wrap(
         provider_impl.as_ref(),
+        &app,
         &provider_data_dir,
         &mut previous_manifest,
-        true,
+        accept_remote_changes.unwrap_or(false),
     )
     .await
     .map_err(|e| sync_error_to_string(&e))?;
     let outcome =
         regenerate_recovery_key(previous_manifest.clone()).map_err(|e| sync_error_to_string(&e))?;
-    let commit = commit_key_wrap_change(
-        KeyWrapChange::RecoveryKey,
-        &previous_manifest,
-        &outcome.manifest,
-        |manifest| {
-            let provider = provider_impl.as_ref();
-            let app = &app;
-            async move {
-                upload_remote_collection_key_wrap(provider, app, &manifest)
-                    .await
-                    .map_err(|error| {
-                        super::types::SyncError::new(
-                            "sync_collection_key_wrap_upload_failed",
-                            error,
-                        )
-                    })
-            }
-        },
-        |manifest| save_manifest_checked(&provider_data_dir, manifest),
-    )
-    .await;
+    let commit =
+        commit_key_wrap_change(
+            KeyWrapChange::RecoveryKey,
+            &previous_manifest,
+            &outcome.manifest,
+            |expected, manifest| {
+                let provider = provider_impl.as_ref();
+                let app = &app;
+                async move {
+                    replace_remote_collection_key_wrap(provider, app, &expected, &manifest).await
+                }
+            },
+            |manifest| save_manifest_checked(&provider_data_dir, manifest),
+        )
+        .await;
     let manifest = if commit.is_ok() {
         outcome.manifest
     } else {
@@ -4255,21 +4304,15 @@ pub async fn sync_collection_change_passphrase(
     if !collection_key_cache_metadata_fresh(&previous) {
         return Err("[sync_collection_key_missing] Unlock Google encryption before changing its passphrase.".to_string());
     }
-    let remote = download_remote_collection_key_wrap(
+    prepare_current_key_wrap(
         provider_impl.as_ref(),
         &app,
-        &previous.sync_collection_id,
+        &data_dir,
+        &mut previous,
+        args.accept_remote_changes,
     )
     .await
     .map_err(|e| sync_error_to_string(&e))?;
-    // Older collections may have only a local wrap; current-passphrase and
-    // cached-key checks still authenticate it before creating the cloud wrap.
-    if let Some(remote) = remote {
-        reconcile_verified_wrap(&data_dir, &mut previous, &remote)
-            .map_err(|e| sync_error_to_string(&e))?;
-    } else if previous.verified_passphrase_revision.is_some() {
-        return Err("[sync_collection_remote_wrap_missing] The current encryption key wrap is missing from Drive. Restore it before changing the passphrase.".to_string());
-    }
     let preparation = previous.clone();
     let mut changed = tauri::async_runtime::spawn_blocking(move || {
         prepare_passphrase_change(&preparation, current.trim(), next.trim())
@@ -4284,18 +4327,11 @@ pub async fn sync_collection_change_passphrase(
         KeyWrapChange::Passphrase,
         &previous,
         &changed,
-        |manifest| {
+        |expected, manifest| {
             let provider = provider_impl.as_ref();
             let app = &app;
             async move {
-                upload_remote_collection_key_wrap(provider, app, &manifest)
-                    .await
-                    .map_err(|error| {
-                        super::types::SyncError::new(
-                            "sync_collection_key_wrap_upload_failed",
-                            error,
-                        )
-                    })
+                replace_remote_collection_key_wrap(provider, app, &expected, &manifest).await
             }
         },
         |manifest| save_manifest_checked(&data_dir, manifest),
@@ -5144,6 +5180,63 @@ mod tests {
     use crate::types::{CredentialItemKind, CredentialPurpose, CredentialRef};
     use crate::vault::credential::secret_values_from_legacy;
     use crate::vault::types::PlaintextRecord;
+
+    #[test]
+    fn scoped_upload_reports_acknowledged_hosts_lost_after_host_publication() {
+        let live = HashSet::from(["host-a".to_string(), "unrelated-local".to_string()]);
+        let (eligible, missing) = upload_host_scope(
+            live.clone(),
+            &Some(vec!["host-a".into(), "deleted-host".into()]),
+        );
+        assert_eq!(eligible, HashSet::from(["host-a".to_string()]));
+        assert_eq!(missing, vec!["deleted-host".to_string()]);
+        let (_, missing) = upload_host_scope(live, &Some(vec!["host-a".into()]));
+        assert!(missing.is_empty());
+        // Independent uploads provide no acknowledged host set, even if the live set becomes empty.
+        for live in [HashSet::from(["host-a".to_string()]), HashSet::new()] {
+            let (eligible, missing) = upload_host_scope(live.clone(), &None);
+            assert_eq!(eligible, live);
+            assert!(missing.is_empty());
+        }
+        assert_eq!(
+            SyncDomainUploadArgs::default().scope,
+            SyncDomainUploadScope::All
+        );
+    }
+
+    #[tokio::test]
+    async fn recovery_publication_conflict_rejects_without_returning_unused_recovery_material() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest = credential_test_manifest();
+        let saved = std::cell::Cell::new(false);
+        let commit = commit_key_wrap_change(
+            KeyWrapChange::RecoveryKey,
+            &manifest,
+            &manifest,
+            |_, _| async {
+                Err(SyncError::new(
+                    "sync_collection_wrap_conflict",
+                    "fixture conflict",
+                ))
+            },
+            |_| {
+                saved.set(true);
+                Ok(())
+            },
+        )
+        .await;
+        let error = finish_recovery_rotation(
+            dir.path(),
+            SyncProviderKind::Google,
+            manifest,
+            Some("fixture-unused-recovery-key".into()),
+            commit,
+        )
+        .unwrap_err();
+        assert_eq!(error, "[sync_collection_wrap_conflict] fixture conflict");
+        assert!(!saved.get());
+        assert!(!error.contains("fixture-unused-recovery-key"));
+    }
 
     #[tokio::test]
     async fn queued_status_snapshot_preserves_a_rejection_written_before_its_callback() {

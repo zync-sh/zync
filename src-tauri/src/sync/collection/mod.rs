@@ -25,9 +25,9 @@ pub use lifecycle::{
 };
 pub use manifest::{load_manifest, save_manifest, save_manifest_checked};
 pub use security::{
-    clear_disconnected_collection_key_cache, commit_key_wrap_change, lock_collection_on_device,
-    prepare_passphrase_change, recovery_rotation_response, validate_collection_passphrase,
-    KeyWrapChange,
+    check_key_wrap_snapshot, clear_disconnected_collection_key_cache, commit_key_wrap_change,
+    lock_collection_on_device, prepare_passphrase_change, reconcile_key_wrap_change,
+    recovery_rotation_response, validate_collection_passphrase, KeyWrapChange,
 };
 pub use wrap::{
     collection_key_wrap_object_name, has_recovery_key_slot, parse_remote_collection_key_wrap,
