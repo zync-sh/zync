@@ -235,22 +235,31 @@ async function checkCatalogRecovery(page: Page, url: string) {
         .waitFor();
     assert.equal(await page.getByTestId('catalog-count').innerText(), '1');
     assert.equal((await calls(page, 'sync_hosts_remote_inventory')).length, 1);
+    const account = await page.getByTestId('catalog-account').innerText();
+    const inventoryRequests = (await calls(page, 'sync_hosts_remote_inventory')).length;
     await page.getByRole('button', { name: 'Clear catalog', exact: true }).click();
     await page
         .getByTestId('catalog-status')
         .filter({ hasText: /^idle$/ })
         .waitFor();
-    const before = (await calls(page, 'sync_collection_status')).length;
-    await page.getByRole('button', { name: 'Background verification', exact: true }).click();
-    await page.waitForFunction(
-        (count) =>
-            JSON.parse(document.body.dataset.calls || '[]').filter(
-                (call: { command: string }) => call.command === 'sync_collection_status',
-            ).length > count,
-        before,
-    );
-    assert.equal((await calls(page, 'sync_hosts_remote_inventory')).length, 1);
-    assert.equal(await page.getByTestId('catalog-count').innerText(), '0');
+    for (const [action, result, ready] of [
+        ['Fail background verification', 'failed', 'false'],
+        ['Background verification', 'ready', 'true'],
+    ]) {
+        await page.getByRole('button', { name: action, exact: true }).click();
+        await page
+            .getByTestId('catalog-verification')
+            .filter({ hasText: new RegExp(`^${result}$`) })
+            .waitFor();
+        await page
+            .getByTestId('catalog-provider-ready')
+            .filter({ hasText: new RegExp(`^${ready}$`) })
+            .waitFor();
+        assert.equal(await page.getByTestId('catalog-account').innerText(), account);
+        assert.equal(await page.getByTestId('catalog-status').innerText(), 'idle');
+        assert.equal(await page.getByTestId('catalog-count').innerText(), '0');
+        assert.equal((await calls(page, 'sync_hosts_remote_inventory')).length, inventoryRequests);
+    }
 }
 
 /** Inspect only synthetic fixture calls without contacting Google Drive or a real credential store. */

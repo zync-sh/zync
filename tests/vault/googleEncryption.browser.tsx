@@ -745,18 +745,29 @@ if (catalogOnly) {
 /** Exercise background readiness recovery through the real catalog hook, without inventory-refresh events. */
 function CatalogRecoveryFixture() {
     const catalog = useHostCatalog([], '');
+    const account = useSyncReadinessStore((state) => state.hostInventoryAccount);
+    const [verification, setVerification] = useState('idle');
+
+    /** Await the shared verification lifecycle without emitting an inventory-refresh event. */
+    const verify = async (failed: boolean) => {
+        setVerification('checking');
+        collection = {
+            ...collection,
+            keyCached: !failed,
+            verificationError: failed ? 'fixture temporary offline' : undefined,
+        };
+        await useSyncReadinessStore.getState().refresh('google', true);
+        setVerification(failed ? 'failed' : 'ready');
+    };
     return (
         <main>
             <output data-testid="catalog-status">{catalog.inventoryStatus}</output>
             <output data-testid="catalog-count">{catalog.entries.length}</output>
-            <Button
-                onClick={() => {
-                    collection = { ...collection, keyCached: true, verificationError: undefined };
-                    void useSyncReadinessStore.getState().refresh('google', true);
-                }}
-            >
-                Background verification
-            </Button>
+            <output data-testid="catalog-provider-ready">{String(catalog.providerReady)}</output>
+            <output data-testid="catalog-account">{JSON.stringify(account)}</output>
+            <output data-testid="catalog-verification">{verification}</output>
+            <Button onClick={() => void verify(false)}>Background verification</Button>
+            <Button onClick={() => void verify(true)}>Fail background verification</Button>
             <Button onClick={() => window.dispatchEvent(new Event(CONNECTIONS_CLEARED_EVENT))}>
                 Clear catalog
             </Button>
