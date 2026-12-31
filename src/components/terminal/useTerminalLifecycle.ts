@@ -13,6 +13,7 @@ import {
     clearTerminalPendingInput,
     createResizeScheduler,
     getTerminalRendererState,
+    handleTerminalLinkActivation,
     isPaneSizeTransient,
     isTerminalDomMeasurable,
     isTerminalIdleSuspended,
@@ -669,7 +670,7 @@ export function useTerminalLifecycle({
             });
 
             fitAddon = new FitAddon();
-            const webLinksAddon = new WebLinksAddon();
+            const webLinksAddon = new WebLinksAddon(handleTerminalLinkActivation);
             searchAddon = new SearchAddon();
 
             term.loadAddon(fitAddon);

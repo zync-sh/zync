@@ -1,5 +1,6 @@
 import '@xterm/xterm/css/xterm.css';
 import { FitAddon } from '@xterm/addon-fit';
+import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal } from '@xterm/xterm';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -9,6 +10,10 @@ import {
     resolveTerminalTransparency,
     resolveXtermTheme,
 } from '../../../components/terminal/terminalTheme';
+import {
+    createTerminalLinkHandler,
+    handleTerminalLinkActivation,
+} from '../../../lib/externalLinks';
 import { buildXtermOptions } from '../../../lib/terminal/xtermOptions';
 import { useAppStore } from '../../../store/useAppStore';
 
@@ -43,9 +48,13 @@ export function useSerialTerminal(
         if (!container) {
             return;
         }
-        const terminal = new Terminal();
+        const terminal = new Terminal({
+            linkHandler: createTerminalLinkHandler(),
+        });
         const fit = new FitAddon();
+        const webLinks = new WebLinksAddon(handleTerminalLinkActivation);
         terminal.loadAddon(fit);
+        terminal.loadAddon(webLinks);
         terminal.open(container);
         terminalRef.current = terminal;
         inputTargetRef.current = terminal.textarea ?? null;
