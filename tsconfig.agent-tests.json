@@ -29,6 +29,7 @@
         "tests/settings/**/*.tsx",
         "tests/usage/**/*.ts",
         "tests/vault/**/*.ts",
+        "tests/vault/googleEncryption.browser.tsx",
         "tests/serial/**/*.ts",
         "tests/serial/**/*.tsx",
         "tests/vnc/**/*.ts",

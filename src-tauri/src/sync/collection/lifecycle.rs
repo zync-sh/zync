@@ -22,7 +22,33 @@ pub struct SyncCollectionSetupOutcome {
     pub recovery_key: Option<String>,
 }
 
+/// Preserve the existing setup API for callers without an explicit device preference.
+#[cfg(test)]
 pub fn setup_manifest(
+    data_dir: &Path,
+    provider: SyncProviderKind,
+    key_policy_mode: SyncKeyPolicyMode,
+    passphrase: &str,
+    has_recovery_key: bool,
+    preferred_sync_collection_id: Option<String>,
+    remote_key_wrap: Option<RemoteCollectionKeyWrapV1>,
+    recovery_key: Option<&str>,
+) -> SyncResult<SyncCollectionSetupOutcome> {
+    setup_manifest_with_remember(
+        data_dir,
+        provider,
+        key_policy_mode,
+        passphrase,
+        has_recovery_key,
+        preferred_sync_collection_id,
+        remote_key_wrap,
+        recovery_key,
+        None,
+    )
+}
+
+/// Set up or adopt an existing collection without persisting session-only keys to the keychain.
+pub fn setup_manifest_with_remember(
     data_dir: &Path,
     provider: SyncProviderKind,
     key_policy_mode: SyncKeyPolicyMode,
@@ -34,6 +60,7 @@ pub fn setup_manifest(
     // the original collection key.
     remote_key_wrap: Option<RemoteCollectionKeyWrapV1>,
     recovery_key: Option<&str>,
+    remember_on_device: Option<bool>,
 ) -> SyncResult<SyncCollectionSetupOutcome> {
     let current = load_manifest(data_dir, provider)?;
     let existing_manifest = current.is_some();
@@ -65,18 +92,21 @@ pub fn setup_manifest(
             recovery_key_wrap_ciphertext: None,
             key_cache_unlocked_at: None,
             key_cache_ttl_secs: Some(SYNC_COLLECTION_KEY_CACHE_TTL_SECS),
+            remember_on_device: Some(remember_on_device.unwrap_or(true)),
+            verified_passphrase_revision: None,
             has_recovery_key,
             created_at: now,
             updated_at: now,
         },
     };
 
-    // Prefer remote wrap (from Drive) when local wrap is missing — this is how
-    // passphrase recovery works after a full local reset.
-    if manifest.key_wrap_salt.is_none() {
-        if let Some(wrap) = remote_key_wrap.as_ref() {
-            apply_remote_key_wrap_to_manifest(&mut manifest, wrap)?;
-        }
+    if let Some(remember) = remember_on_device {
+        manifest.remember_on_device = Some(remember);
+    }
+
+    // An explicit Drive snapshot is authoritative even when a stale local wrap is present.
+    if let Some(wrap) = remote_key_wrap.as_ref() {
+        apply_remote_key_wrap_to_manifest(&mut manifest, wrap)?;
     }
 
     let account = collection_key_account(&manifest);
@@ -117,8 +147,11 @@ If a previous attempt on this PC was accepted by mistake, try that password inst
                 let cached = decode_collection_key(&encoded)?;
                 if !wrap_present {
                     cached
-                } else if unwrap_collection_key_trying_modes(&unwrap_manifest, passphrase).is_ok() {
-                    cached
+                } else if let Ok(unwrapped) =
+                    unwrap_collection_key_trying_modes(&unwrap_manifest, passphrase)
+                {
+                    // Authentication selects the key inside the current wrap, never a leftover OS entry.
+                    unwrapped
                 } else if existing_manifest && remote_key_wrap.is_none() {
                     // Same device: key is already cached, allow wrapping with a new passphrase.
                     cached
@@ -200,17 +233,10 @@ Enter the original passphrase, or recover from a device that still has the key."
     })
 }
 
+/// Prepare a recovery slot from the reconciled current wrap without rereading stale local metadata.
 pub fn regenerate_recovery_key(
-    data_dir: &Path,
-    provider: SyncProviderKind,
+    mut manifest: SyncCollectionManifest,
 ) -> SyncResult<SyncCollectionSetupOutcome> {
-    let mut manifest = load_manifest(data_dir, provider)?.ok_or_else(|| {
-        SyncError::new(
-            "sync_collection_not_configured",
-            "Sync collection is not configured. Set up sync key first.",
-        )
-    })?;
-
     let collection_key = load_collection_key(&manifest).map_err(|_| {
         SyncError::new(
             "sync_collection_key_missing",
@@ -233,7 +259,6 @@ pub fn regenerate_recovery_key(
 
     // Do not save here — caller must upload the remote wrap first, then persist.
     // That way a failed Drive upload leaves the previous local recovery slot intact.
-    let _ = data_dir;
     Ok(SyncCollectionSetupOutcome {
         manifest,
         recovery_key: Some(recovery_key),

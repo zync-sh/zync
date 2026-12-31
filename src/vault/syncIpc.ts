@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type { CredentialRef } from '../features/connections/domain/types';
-import { parseSyncInvokeError } from './syncError';
+import { parseSyncInvokeError, SYNC_RECONNECT_REQUIRED_CODE } from './syncError';
 
 export type SyncProvider = 'google';
 export type SyncDomain = 'vault' | 'hosts' | 'tunnels' | 'snippets' | 'settings';
@@ -51,11 +51,16 @@ export interface SyncCollectionStatus {
     hasRecoveryKey: boolean;
     keyCached: boolean;
     keyCacheTtlSecs?: number;
+    rememberOnDevice?: boolean;
+    /** Online verification failures block backup actions while retaining encrypted local data. */
+    verificationError?: string;
+    verificationErrorCode?: string;
 }
 
 export interface SyncCollectionSetupResult {
     status: SyncCollectionStatus;
     recoveryKey?: string;
+    incompleteRotation?: { code: string; warning: string };
 }
 
 export interface SyncRemoteCollectionSummary {
@@ -68,6 +73,7 @@ export interface SyncCollectionDiscoverResult {
 }
 
 export interface SyncCollectionSetupArgs {
+    rememberOnDevice?: boolean;
     keyPolicyMode: SyncKeyPolicyMode;
     passphrase?: string | null;
     recoveryKey?: string | null;
@@ -76,8 +82,16 @@ export interface SyncCollectionSetupArgs {
 }
 
 export interface SyncCollectionUnlockArgs {
+    rememberOnDevice?: boolean;
     passphrase?: string;
     recoveryKey?: string;
+}
+
+export interface SyncCollectionChangePassphraseArgs {
+    currentPassphrase: string;
+    newPassphrase: string;
+    /** Rebase on the latest shared settings only after explicit conflict confirmation. */
+    acceptRemoteChanges?: boolean;
 }
 
 export interface SyncUploadCredentialArgs {
@@ -173,6 +187,8 @@ export interface SyncHostsChangesResult {
 
 export interface SyncHostsUploadResult {
     domain: string;
+    /** Acknowledged host batch for scoped dependency uploads; absent in older native versions. */
+    hostLogicalIds?: string[];
     uploaded: number;
     credentialsUploaded: number;
     skipped: number;
@@ -289,7 +305,15 @@ export interface SyncDomainUploadResult {
     domain: string;
     uploaded: number;
     skipped: number;
+    /** Acknowledged hosts that disappeared locally before a scoped dependency upload. */
+    missingHostLogicalIds?: string[];
     syncedAt: number;
+}
+
+/** Optional upload scope; omitted arguments retain the existing full-domain behavior. */
+export interface SyncDomainUploadArgs {
+    scope: 'all' | 'hosts' | 'global';
+    hostLogicalIds?: string[];
 }
 
 export interface SyncDomainRestoreResult {
@@ -328,11 +352,13 @@ export function normalizeProviderStatus(
     provider: SyncProvider,
     status: SyncProviderStatus,
 ): SyncProviderStatus {
+    const errorCode = status.lastErrorCode ?? status.errorCode;
     return {
         ...status,
+        connected: status.connected && errorCode !== SYNC_RECONNECT_REQUIRED_CODE,
         provider: status.provider ?? provider,
         error: status.lastError ?? status.error,
-        errorCode: status.lastErrorCode ?? status.errorCode,
+        errorCode,
     };
 }
 
@@ -437,11 +463,12 @@ async function runStatusRefreshingMutation<T>(
         try {
             providerStatus = await refreshProviderStatus(provider);
         } catch (error) {
+            const lastSync = resultLastSync(result);
             providerStatus = fallbackStatus(
                 provider,
                 {
                     connected: true,
-                    lastSync: resultLastSync(result),
+                    ...(lastSync === undefined ? {} : { lastSync }),
                 },
                 error,
             );
@@ -455,9 +482,29 @@ async function runStatusRefreshingMutation<T>(
 }
 
 export const syncIpc = {
+    /** Change the Google collection passphrase without replacing backup records or recovery keys. */
+    collectionChangePassphrase: async (
+        provider: SyncProvider,
+        args: SyncCollectionChangePassphraseArgs,
+    ): Promise<SyncCollectionStatus> => {
+        return runStatusRefreshingMutation<SyncCollectionStatus>(
+            provider,
+            'sync_collection_change_passphrase',
+            {
+                provider,
+                args,
+            },
+        );
+    },
     /** Read the collection key and recovery setup status on this device. */
-    collectionStatus: async (provider: SyncProvider): Promise<SyncCollectionStatus> =>
-        invokeCore<SyncCollectionStatus>('sync_collection_status', { provider }),
+    collectionStatus: async (
+        provider: SyncProvider,
+        forceRefresh = false,
+    ): Promise<SyncCollectionStatus> =>
+        invokeCore<SyncCollectionStatus>('sync_collection_status', {
+            provider,
+            ...(forceRefresh ? { forceRefresh: true } : {}),
+        }),
 
     /** Find existing sync collections available from the connected provider. */
     collectionDiscoverRemote: async (
@@ -465,43 +512,59 @@ export const syncIpc = {
     ): Promise<SyncCollectionDiscoverResult> =>
         invokeCore<SyncCollectionDiscoverResult>('sync_collection_discover_remote', { provider }),
 
-    /** Configure or adopt a collection key and notify dependent backup views. */
+    /** Configure or adopt a key, refreshing dependent views even after a native write error. */
     collectionSetup: async (
         provider: SyncProvider,
         args: SyncCollectionSetupArgs,
     ): Promise<SyncCollectionSetupResult> => {
-        const result = await invokeCore<SyncCollectionSetupResult>('sync_collection_setup', {
-            provider,
-            args,
-        });
-        // Sidebar host inventory listens for this — without it, All Hosts stays on "Unlock…".
-        notifySyncStatusChanged(provider);
-        return result;
+        try {
+            const result = await invokeCore<SyncCollectionSetupResult>('sync_collection_setup', {
+                provider,
+                args,
+            });
+            // Sidebar host inventory listens for this — without it, All Hosts stays on "Unlock…".
+            notifySyncStatusChanged(provider);
+            return result;
+        } catch (error) {
+            await notifySyncStatusOnMutationError(provider, error);
+            throw error;
+        }
     },
 
-    /** Unlock the provider collection key and refresh dependent views. */
+    /** Unlock a key, refreshing dependent views even when native persistence reports failure. */
     collectionUnlock: async (
         provider: SyncProvider,
         args: SyncCollectionUnlockArgs,
     ): Promise<SyncCollectionStatus> => {
-        const result = await invokeCore<SyncCollectionStatus>('sync_collection_unlock', {
-            provider,
-            args,
-        });
-        notifySyncStatusChanged(provider);
-        return result;
+        try {
+            const result = await invokeCore<SyncCollectionStatus>('sync_collection_unlock', {
+                provider,
+                args,
+            });
+            notifySyncStatusChanged(provider);
+            return result;
+        } catch (error) {
+            await notifySyncStatusOnMutationError(provider, error);
+            throw error;
+        }
     },
 
     /** Replace the collection recovery key and return the new recovery material. */
     collectionRegenerateRecoveryKey: async (
         provider: SyncProvider,
+        acceptRemoteChanges = false,
     ): Promise<SyncCollectionSetupResult> => {
-        const result = await invokeCore<SyncCollectionSetupResult>(
-            'sync_collection_regenerate_recovery_key',
-            { provider },
-        );
-        notifySyncStatusChanged(provider);
-        return result;
+        try {
+            const result = await invokeCore<SyncCollectionSetupResult>(
+                'sync_collection_regenerate_recovery_key',
+                { provider, acceptRemoteChanges },
+            );
+            notifySyncStatusChanged(provider);
+            return result;
+        } catch (error) {
+            await notifySyncStatusOnMutationError(provider, error);
+            throw error;
+        }
     },
 
     /** Lock the cached collection key and notify dependent backup views. */
@@ -608,9 +671,13 @@ export const syncIpc = {
         invokeCore<SyncTunnelsSnapshotResult>('sync_tunnels_snapshot'),
 
     /** Publish tunnel definitions and refresh provider status. */
-    tunnelsUpload: async (provider: SyncProvider): Promise<SyncDomainUploadResult> =>
+    tunnelsUpload: async (
+        provider: SyncProvider,
+        args?: SyncDomainUploadArgs,
+    ): Promise<SyncDomainUploadResult> =>
         runStatusRefreshingMutation<SyncDomainUploadResult>(provider, 'sync_tunnels_upload', {
             provider,
+            ...(args ? { args } : {}),
         }),
 
     /** Restore tunnel definitions and refresh provider status. */
@@ -624,9 +691,13 @@ export const syncIpc = {
         invokeCore<SyncSnippetsSnapshotResult>('sync_snippets_snapshot'),
 
     /** Publish snippets and refresh provider status. */
-    snippetsUpload: async (provider: SyncProvider): Promise<SyncDomainUploadResult> =>
+    snippetsUpload: async (
+        provider: SyncProvider,
+        args?: SyncDomainUploadArgs,
+    ): Promise<SyncDomainUploadResult> =>
         runStatusRefreshingMutation<SyncDomainUploadResult>(provider, 'sync_snippets_upload', {
             provider,
+            ...(args ? { args } : {}),
         }),
 
     /** Restore snippets with the requested scope and refresh provider status. */
