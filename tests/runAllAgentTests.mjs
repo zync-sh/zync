@@ -67,6 +67,7 @@ export const browserSuites = {
 export const tests = [
     'tests/editor/performance.test.ts',
     'tests/ai/conversationPage.test.ts',
+    'tests/ai/conversationMarkdownLinks.test.tsx',
     'tests/files/fileDropLifecycle.test.ts',
     'tests/plugins/workerRequests.test.ts',
     'tests/vault/refresh.test.ts',
@@ -295,6 +296,7 @@ export const tests = [
     'tests/terminalLifecycleListeners.test.mjs',
     'tests/terminalIdleSuspendNotice.test.mjs',
     'tests/terminalXtermOptions.test.mjs',
+    'tests/terminal/externalLinks.test.ts',
     'tests/terminal/terminalCursorReflow.test.ts',
     'tests/terminalTabClose.test.mjs',
     'tests/terminalScrollbackPreserve.test.mjs',

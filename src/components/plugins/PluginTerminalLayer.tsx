@@ -24,6 +24,7 @@ import {
     terminalOcclusion,
 } from '../../features/plugins/terminal/surfaceOcclusion';
 import { parseTerminalSurfaceMessage } from '../../features/plugins/terminal/surfaceProtocol';
+import { handleTerminalLinkActivation } from '../../lib/externalLinks';
 import { getTerminalDocument } from '../../lib/terminal/terminalDocument';
 import { registerTerminalInteraction } from '../../lib/terminal/terminalInteraction';
 import { routeTerminalKey } from '../../lib/terminal/terminalKeyRouting';
@@ -283,6 +284,7 @@ export function PluginTerminalLayer({
         window.addEventListener(TERMINAL_ELEMENT_COLORS_CHANGED, repaint);
         return () => window.removeEventListener(TERMINAL_ELEMENT_COLORS_CHANGED, repaint);
     }, []);
+    /** Prompt for user approval, mount xterm addons, and start the plugin terminal session. */
     const open = async () => {
         if (
             !document.hasFocus() ||
@@ -324,9 +326,10 @@ export function PluginTerminalLayer({
             ) {
                 return;
             }
-            const [{ Terminal }, { FitAddon }] = await Promise.all([
+            const [{ Terminal }, { FitAddon }, { WebLinksAddon }] = await Promise.all([
                 import('@xterm/xterm'),
                 import('@xterm/addon-fit'),
+                import('@xterm/addon-web-links'),
             ]);
             if (
                 !alive.current ||
@@ -356,7 +359,9 @@ export function PluginTerminalLayer({
                 scrollback: 2000,
             });
             const fitter = new FitAddon();
+            const webLinks = new WebLinksAddon(handleTerminalLinkActivation);
             instance.loadAddon(fitter);
+            instance.loadAddon(webLinks);
             instance.open(host.current);
             fitter.fit();
             terminal.current = instance;

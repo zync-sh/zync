@@ -1,6 +1,7 @@
 import type { FontWeight, ITerminalOptions, ITheme } from '@xterm/xterm';
 
 import { isLightTheme } from '../../components/terminal/terminalTheme.js';
+import { createTerminalLinkHandler } from '../externalLinks.js';
 
 export interface TerminalXtermSettings {
     fontSize: number;
@@ -49,6 +50,7 @@ export function buildXtermOptions({
         allowProposedApi: true,
         minimumContrastRatio: isLightTheme() ? 4.5 : 1,
         theme,
+        linkHandler: createTerminalLinkHandler(),
         reflowCursorLine: false,
         scrollback: TERMINAL_SCROLLBACK_ROWS,
         ...(windowsLocalPty ? { windowsPty: { backend: 'conpty' } } : {}),
