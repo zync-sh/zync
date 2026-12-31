@@ -104,6 +104,26 @@ test('ConversationLink renders non-HTTP(S) links as inert spans', () => {
     }
 });
 
+test('Markdown images render as inert alt text while normal links remain anchors', () => {
+    const html = renderToStaticMarkup(
+        <ConversationMarkdown>
+            {[
+                '![Example image](https://images.example.com/image.png)',
+                '![Reference image][image]',
+                '[image]: https://images.example.com/reference.png',
+                '![](https://images.example.com/empty.png)',
+                '[Example](https://example.com)',
+            ].join('\n\n')}
+        </ConversationMarkdown>,
+    );
+
+    assert.equal(html.includes('<img'), false);
+    assert.equal(html.includes('images.example.com'), false);
+    assert.match(html, /<span>Example image<\/span>/);
+    assert.match(html, /<span>Reference image<\/span>/);
+    assert.match(html, /<a href="https:\/\/example\.com\/"[^>]*>Example<\/a>/);
+});
+
 test('technical-term formatting preserves code, link labels and destinations', () => {
     const html = renderToStaticMarkup(
         <ConversationMarkdown>

@@ -31,6 +31,7 @@ const entry: AiDisplayEntry = {
     query: 'Show links without changing this prompt: https://query.example/ and `curl`.',
     result: {
         answer: [
+            '![Answer image](https://images.example.com/answer.png)',
             'Answer first line\nAnswer second line',
             "Use 'index.js' with `printf '%s\\n' 'hello'`.",
             "[Answer 'guide'](https://example.com/search?q='answer')",
@@ -41,6 +42,7 @@ const entry: AiDisplayEntry = {
             '```text\nhttps://fenced-code.example/\n```',
         ].join('\n\n'),
         explanation: [
+            '![Explanation image](https://images.example.com/explanation.png)',
             'Explanation first line\nExplanation second line',
             "Use 'config.json' with `printf '%s\\n' 'hello'`.",
             "[Explanation 'guide'](https://example.com/search?q='explanation')",

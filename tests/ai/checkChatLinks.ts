@@ -22,6 +22,9 @@ export async function checkChatLinks(page: Page, baseUrl: string) {
     });
     const bareLink = page.getByRole('link', { name: 'https://example.com', exact: true });
     await bareLink.waitFor();
+    assert.equal(await page.locator('img').count(), 0);
+    await page.getByText('Answer image', { exact: true }).waitFor();
+    await page.getByText('Explanation image', { exact: true }).waitFor();
     assert.equal(await page.getByRole('link').count(), 5);
     assert.equal(await page.getByRole('link', { name: 'Blocked file' }).count(), 0);
     assert.equal(await page.getByRole('link', { name: 'Blocked script' }).count(), 0);

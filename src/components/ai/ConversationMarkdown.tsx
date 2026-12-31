@@ -32,6 +32,8 @@ export function ConversationLink({ href, children }: AnchorHTMLAttributes<HTMLAn
 
 const MARKDOWN_COMPONENTS: Components = {
     a: ConversationLink,
+    /** Keep model-provided image sources inert while retaining their descriptions. */
+    img: ({ alt }) => <span>{alt}</span>,
 };
 
 /** Format quoted prose terms after parsing, preserving code and complete link subtrees. */
