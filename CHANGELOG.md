@@ -93,6 +93,10 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **AI response formatting.** ASK answers and explanations preserve single
+  line breaks. Highlighting technical terms keeps quoted commands, code blocks,
+  link labels and URLs intact.
+  ([35102068](https://github.com/zync-sh/zync/commit/35102068))
 - **Transfer recovery.** If another process briefly locks the transfer
   history at startup, Zync retries up to three times. Once the lock clears,
   Zync can load interrupted transfers without a restart and keeps any live
