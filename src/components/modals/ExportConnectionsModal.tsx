@@ -33,7 +33,7 @@ const FORMAT_OPTIONS: Array<{ value: ConnectionExchangeExportFormat; label: stri
     { value: 'zync', label: 'Zync Format' },
 ];
 
-/** Choose which connections to include in the export. */
+/** Choose export scope with a bounded, scrollable host list and an accessible action footer. */
 export function ExportConnectionsModal({
     isOpen,
     title,
@@ -138,12 +138,12 @@ export function ExportConnectionsModal({
             title={title}
             subtitle="Choose hosts and export format."
             className="w-full max-w-2xl"
-            contentClassName="p-0 overflow-hidden"
+            contentClassName="flex min-h-0 flex-col p-0 overflow-hidden"
             headerClassName="p-3"
             titleClassName="text-sm"
         >
-            <div className="flex h-[520px] flex-col">
-                <div className="border-b border-app-border px-4 py-2.5">
+            <div className="flex h-[520px] min-h-0 flex-col">
+                <div className="shrink-0 border-b border-app-border px-4 py-2.5">
                     <div className="flex items-center justify-between gap-3">
                         <p className="text-xs text-app-muted truncate">
                             {scopeLabel} · Selected {selectedCount} of {sortedConnections.length}
@@ -238,7 +238,7 @@ export function ExportConnectionsModal({
                     )}
                 </div>
 
-                <div className="border-t border-app-border bg-app-bg/90 px-4 py-2.5">
+                <div className="shrink-0 border-t border-app-border bg-app-bg/90 px-4 py-2.5">
                     <div className="flex justify-end gap-2">
                         <Button
                             variant="ghost"

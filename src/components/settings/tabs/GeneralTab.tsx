@@ -39,7 +39,7 @@ interface GeneralTabProps {
     onClearConnections: () => Promise<void>;
 }
 
-/** Render application defaults and update preferences. */
+/** Preserve general preferences while allowing the editor choice to wrap in narrow panels. */
 export function GeneralTab({
     settings,
     defaultEditorProvider,
@@ -195,8 +195,8 @@ export function GeneralTab({
 
             <Section title="Editor">
                 <div className="space-y-3 rounded-lg border border-[var(--color-app-border)] bg-[var(--color-app-surface)]/50 p-4">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="min-w-0 flex-1 basis-48">
                             <h4 className="text-sm font-medium text-[var(--color-app-text)]">
                                 Default File Editor
                             </h4>
@@ -206,7 +206,7 @@ export function GeneralTab({
                                 default.
                             </p>
                         </div>
-                        <div className="w-64 shrink-0">
+                        <div className="w-64 min-w-0 max-w-full shrink-0">
                             <Select
                                 value={selectedEditorProvider}
                                 onChange={(value) =>

@@ -5,6 +5,7 @@ import type { Browser, Locator, Page } from 'playwright-core';
 import { createServer } from 'vite';
 
 import { checkHostThemes } from './checkHostThemes.js';
+import { checkResponsiveLayouts } from './checkResponsiveLayouts.js';
 
 const { chromium } = (await import(
     process.env.ZYNC_PLAYWRIGHT_MODULE || 'playwright-core'
@@ -127,7 +128,11 @@ const server = await createServer({
     plugins: [react()],
     cacheDir: 'node_modules/.vite-ui-consistency',
     server: { host: '127.0.0.1', port: 0, watch: null },
-    optimizeDeps: { entries: [fixture], exclude: ['@enjoys/context-engine'] },
+    optimizeDeps: {
+        entries: [fixture, 'tests/ui/responsiveLayouts.browser.html'],
+        include: ['react-markdown', 'remark-gfm'],
+        exclude: ['@enjoys/context-engine'],
+    },
 });
 let browser: Browser | undefined;
 try {
@@ -153,6 +158,7 @@ try {
         console.log(`Shared controls passed in ${theme} theme`);
     }
     await checkHostThemes(page, new URL(fixture + '?hostTheme', base).href);
+    await checkResponsiveLayouts(page, base);
     assert.deepEqual(errors, []);
 } finally {
     await browser?.close();

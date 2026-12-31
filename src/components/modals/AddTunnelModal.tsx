@@ -40,6 +40,7 @@ interface AddTunnelModalProps {
     editingTunnel?: TunnelConfig | null;
 }
 
+/** Keep both wizard steps scrollable within the dialog while retaining their draft state. */
 export function AddTunnelModal({
     isOpen,
     onClose,
@@ -295,7 +296,7 @@ export function AddTunnelModal({
                 ) : undefined
             }
             className={isTypeStep ? 'max-w-[400px]' : 'max-w-xl'}
-            contentClassName="!p-0 flex flex-col overflow-hidden"
+            contentClassName="!p-0 min-h-0"
         >
             <motion.div
                 layout
