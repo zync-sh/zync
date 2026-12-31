@@ -156,9 +156,10 @@ All notable changes to Zync are documented in this file. The format is based on 
   interface text, and model names truncate at the minimum panel width. Plan
   summaries, checkpoint questions, tool output and setup errors follow the
   interface font size. Plan actions wrap, and long tool names keep their status
-  badges visible.
+  badges visible. Answered plan badges wrap without crowding the title or summary.
   ([7b2ce74a](https://github.com/zync-sh/zync/commit/7b2ce74a),
-  [4f721efa](https://github.com/zync-sh/zync/commit/4f721efa))
+  [4f721efa](https://github.com/zync-sh/zync/commit/4f721efa),
+  [046703d9](https://github.com/zync-sh/zync/commit/046703d9))
 - **Terminal search in short panes.** Search actions stay on one row while
   the input shrinks to the available width.
   ([7b2ce74a](https://github.com/zync-sh/zync/commit/7b2ce74a))
