@@ -167,7 +167,7 @@ export const AiChatMessage = memo(function AiChatMessage({
                             {/* Command Block */}
                             {result.command && (
                                 <div className="rounded-xl bg-app-surface/30 border border-app-border/30 overflow-hidden shadow-sm">
-                                    <div className="flex items-center justify-between px-3 py-2 bg-app-surface/60 backdrop-blur-sm border-b border-app-border/20">
+                                    <div className="flex flex-wrap items-center justify-between gap-1 px-3 py-2 bg-app-surface/60 backdrop-blur-sm border-b border-app-border/20">
                                         <div className="flex items-center gap-1.5 text-[length:var(--zync-ai-font-caption)] text-app-muted">
                                             <Terminal
                                                 size={11}
@@ -177,7 +177,7 @@ export const AiChatMessage = memo(function AiChatMessage({
                                                 COMMAND
                                             </span>
                                         </div>
-                                        <div className="flex items-center gap-1">
+                                        <div className="flex flex-wrap items-center gap-1">
                                             {/* Safety badge */}
                                             {result.safety &&
                                                 (() => {

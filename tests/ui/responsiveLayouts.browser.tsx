@@ -43,6 +43,14 @@ async function invoke(command: string) {
 Object.assign(window, {
     ipcRenderer: { invoke, on: () => () => {}, off() {}, send() {} },
 });
+Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+        writeText: async (text: string) => {
+            document.body.dataset.copiedCommand = text;
+        },
+    },
+});
 mockIPC(() => 0);
 useAppStore.setState({
     connections: [host],
@@ -56,9 +64,9 @@ useAppStore.setState({
                 id: 'responsive-ask',
                 query: 'Explain this service configuration',
                 result: {
-                    command: '',
+                    command: 'echo synthetic-command',
                     explanation: '',
-                    safety: 'safe',
+                    safety: 'dangerous',
                     answer: 'Synthetic Ask response',
                 },
                 error: null,
@@ -74,6 +82,45 @@ useAgentRunStore.setState({
         responsive: [
             { id: 'responsive-user', type: 'user', text: 'Synthetic Agent request' },
             { id: 'responsive-thinking', type: 'thinking', text: 'Synthetic Agent reasoning' },
+            {
+                id: 'responsive-plan',
+                type: 'plan',
+                planId: 'responsive-plan-id',
+                summary: 'Synthetic plan summary',
+                steps: [
+                    {
+                        id: 'responsive-step',
+                        title: 'Synthetic plan step',
+                        reason: 'Synthetic plan reason',
+                        command: 'echo synthetic-plan',
+                        risk: 'low',
+                        requiresApproval: false,
+                    },
+                ],
+                response: null,
+            },
+            {
+                id: 'responsive-checkpoint',
+                type: 'checkpoint',
+                checkpointId: 'responsive-checkpoint-id',
+                question: 'Synthetic checkpoint question',
+                response: null,
+            },
+            {
+                id: 'responsive-tool',
+                type: 'tool-call',
+                toolCallId: 'responsive-tool-id',
+                toolName: 'run_command',
+                input: { command: 'echo synthetic-tool' },
+                output: 'Synthetic tool output',
+                diff: {
+                    before: 'Synthetic old text',
+                    after: 'Synthetic new text',
+                    path: 'example.txt',
+                },
+                status: 'done',
+            },
+            { id: 'responsive-error', type: 'error', message: 'Synthetic setup error' },
             {
                 id: 'responsive-done',
                 type: 'done',

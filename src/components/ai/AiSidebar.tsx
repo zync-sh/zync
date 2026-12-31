@@ -667,7 +667,7 @@ export function AiSidebar({
                         </div>
 
                         {/* Bottom bar: Agent toggle pill + provider/model pickers */}
-                        <div className="flex items-center gap-2 px-0.5">
+                        <div className="flex flex-wrap items-center gap-2 px-0.5">
                             {/* Shared grid tracks size the highlight from the selected mode button. */}
                             <div
                                 role="group"
@@ -712,26 +712,25 @@ export function AiSidebar({
                                 </button>
                             </div>
 
-                            {/* Spacer */}
-                            <div className="flex-1" />
-
                             {/* Provider / Model */}
-                            <AiProviderModelPicker
-                                activeProvider={activeProvider}
-                                activeProviderValue={activeProviderValue}
-                                activeModel={activeModel}
-                                modelShort={modelShort}
-                                currentModels={currentModels}
-                                onSelectProvider={(provider) => {
-                                    updateAiSettings({
-                                        provider,
-                                        model: DEFAULT_MODEL[provider] ?? '',
-                                    });
-                                }}
-                                onSelectModel={(model) => {
-                                    updateAiSettings({ model });
-                                }}
-                            />
+                            <div className="ml-auto">
+                                <AiProviderModelPicker
+                                    activeProvider={activeProvider}
+                                    activeProviderValue={activeProviderValue}
+                                    activeModel={activeModel}
+                                    modelShort={modelShort}
+                                    currentModels={currentModels}
+                                    onSelectProvider={(provider) => {
+                                        updateAiSettings({
+                                            provider,
+                                            model: DEFAULT_MODEL[provider] ?? '',
+                                        });
+                                    }}
+                                    onSelectModel={(model) => {
+                                        updateAiSettings({ model });
+                                    }}
+                                />
+                            </div>
                         </div>
                     </div>
                 </SidebarContent>

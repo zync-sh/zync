@@ -221,18 +221,36 @@ async function checkTunnel(page: Page, base: string) {
     await page.getByRole('button', { name: 'Cancel', exact: true }).click({ trial: true });
 }
 
-/** Keep the input and navigation actions inside a narrow split without losing keyboard search shortcuts. */
+/** Keep search on one row inside narrow, short panes and preserve keyboard shortcuts. */
 async function checkSearch(page: Page, base: string) {
     await openSurface(page, base, 'search');
     const input = page.getByPlaceholder('Find...', { exact: true });
+    const actions = [
+        page.getByRole('button', { name: 'Previous (Shift+Enter)' }),
+        page.getByRole('button', { name: 'Next (Enter)' }),
+        page.getByRole('button', { name: 'Close terminal search' }),
+    ];
     await checkThemeMatrix(page, async () => {
-        for (const control of [
-            input,
-            page.getByRole('button', { name: 'Previous (Shift+Enter)' }),
-            page.getByRole('button', { name: 'Next (Enter)' }),
-            page.getByRole('button', { name: 'Close terminal search' }),
-        ]) {
-            await assertVisibleBounds(control);
+        const width = page.viewportSize()!.width;
+        for (const height of [600, 80]) {
+            await page.setViewportSize({ width, height });
+            await assertVisibleBounds(input);
+            const inputBounds = await input.boundingBox();
+            assert.ok(inputBounds);
+            for (const action of actions) {
+                await assertVisibleBounds(action);
+                const actionBounds = await action.boundingBox();
+                assert.ok(actionBounds);
+                assert.ok(
+                    Math.abs(
+                        actionBounds.y +
+                            actionBounds.height / 2 -
+                            inputBounds.y -
+                            inputBounds.height / 2,
+                    ) <= 1,
+                    'Search actions must stay on the same row as the input',
+                );
+            }
         }
     }, [320, 400]);
     await input.fill('service');
@@ -270,16 +288,27 @@ async function assertAiModeAlignment(page: Page, selected: 'ASK' | 'AGENT') {
     );
 }
 
-/** Scale conversation text and mode geometry while retaining native input and keyboard activation. */
+/** Scale conversation states and keep narrow composer and command actions reachable. */
 async function checkAiTypography(page: Page, base: string) {
     await page.setViewportSize({ width: 1300, height: 800 });
     await openSurface(page, base, 'ai');
+    await page.locator('[data-agent-message-id="responsive-tool"]').getByRole('button').click();
     const bodyText = [
         page.getByText('Synthetic Ask response', { exact: true }),
         page.getByText('Synthetic Agent request', { exact: true }),
         page.getByText('Synthetic Agent reasoning', { exact: true }),
         page.getByText('Synthetic Agent summary', { exact: true }),
+        page.getByText('Synthetic plan summary', { exact: true }),
+        page.getByText('Synthetic plan step', { exact: true }),
+        page.getByText('Synthetic checkpoint question', { exact: true }),
         page.locator('textarea'),
+    ];
+    const smallText = [
+        page.getByText('Synthetic plan reason', { exact: true }),
+        page.getByText('Synthetic tool output', { exact: true }),
+        page.getByText('Synthetic old text', { exact: true }),
+        page.getByText('Synthetic new text', { exact: true }),
+        page.getByText('Synthetic setup error', { exact: true }),
     ];
     for (const theme of [...bundledPalettes().map(({ id }) => id), 'custom', 'system']) {
         for (const font of [14, 20, 24]) {
@@ -291,6 +320,13 @@ async function checkAiTypography(page: Page, base: string) {
                 );
                 assert.ok(Math.abs(size - (12 * font) / 14) < 0.05, `${theme}, ${font}px: ${size}`);
             }
+            for (const element of smallText) {
+                await element.waitFor();
+                const size = await element.evaluate((node) =>
+                    Number.parseFloat(getComputedStyle(node).fontSize),
+                );
+                assert.ok(Math.abs(size - (11 * font) / 14) < 0.05, `${theme}, ${font}px: ${size}`);
+            }
             const query = page.getByText('Explain this service configuration', { exact: true });
             const size = await query.evaluate((node) =>
                 Number.parseFloat(getComputedStyle(node).fontSize),
@@ -298,6 +334,16 @@ async function checkAiTypography(page: Page, base: string) {
             assert.ok(Math.abs(size - (12.5 * font) / 14) < 0.05);
             await assertAiModeAlignment(page, 'ASK');
             const modes = page.getByRole('group', { name: 'AI mode', exact: true });
+            if (font === 24) {
+                const panel = page.locator('[data-shared-sidebar][data-sidebar-position="right"]');
+                assert.equal((await panel.boundingBox())!.width, 300);
+                const controls = modes.locator('..').getByRole('button');
+                assert.equal(await controls.count(), 4);
+                for (const control of await controls.all()) {
+                    await assertVisibleBounds(control);
+                }
+                await revealByScrolling(page.getByRole('button', { name: 'Copy', exact: true }));
+            }
             await modes.getByRole('button', { name: 'AGENT', exact: true }).click();
             await assertAiModeAlignment(page, 'AGENT');
             await modes.getByRole('button', { name: 'ASK', exact: true }).click();
@@ -319,9 +365,14 @@ async function checkAiTypography(page: Page, base: string) {
     await assertAiModeAlignment(page, 'ASK');
     await page.locator('textarea').fill('Unsent fixture draft');
     assert.equal(await page.locator('textarea').inputValue(), 'Unsent fixture draft');
+    await page.getByRole('button', { name: 'Copy', exact: true }).click();
+    assert.equal(
+        await page.locator('body').getAttribute('data-copied-command'),
+        'echo synthetic-command',
+    );
 }
 
-/** Exercise the six confirmed layout and typography regressions using production components. */
+/** Exercise responsive layout and AI typography regressions using production components. */
 export async function checkResponsiveLayouts(page: Page, base: string) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await checkSettings(page, base);

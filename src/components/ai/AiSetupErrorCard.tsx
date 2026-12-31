@@ -34,7 +34,9 @@ export function AiSetupErrorCard({ message, provider, className }: AiSetupErrorC
                     size={12}
                     className="shrink-0 mt-0.5 text-app-warning"
                 />
-                <p className="text-[11px] leading-relaxed text-app-warning">{text}</p>
+                <p className="text-[length:var(--zync-ai-font-small)] leading-relaxed text-app-warning">
+                    {text}
+                </p>
             </div>
             {showSettingsCta && (
                 <Button
@@ -42,7 +44,7 @@ export function AiSetupErrorCard({ message, provider, className }: AiSetupErrorC
                     variant="ghost"
                     type="button"
                     onClick={() => openSettings('ai')}
-                    className="self-start ml-5 inline-flex items-center gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-app-warning hover:bg-amber-500/20 transition-colors"
+                    className="self-start ml-5 inline-flex items-center gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[length:var(--zync-ai-font-small)] font-semibold text-app-warning hover:bg-amber-500/20 transition-colors"
                 >
                     <Settings size={11} />
                     Open Settings → AI

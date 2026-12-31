@@ -31,7 +31,7 @@ export const TerminalSearchBar = memo(function TerminalSearchBar({
     return (
         <div
             className={cn(
-                'absolute top-4 right-4 max-w-[calc(100%-2rem)] z-50 flex flex-wrap items-center gap-1 p-1 bg-app-panel backdrop-blur-xl border border-app-border rounded-lg shadow-xl transition-all duration-200 ease-out origin-top-right opacity-100 scale-100 translate-y-0',
+                'absolute top-4 right-4 max-w-[calc(100%-2rem)] z-50 flex items-center gap-1 p-1 bg-app-panel backdrop-blur-xl border border-app-border rounded-lg shadow-xl transition-all duration-200 ease-out origin-top-right opacity-100 scale-100 translate-y-0',
             )}
         >
             <div className="relative flex min-w-0 flex-1 basis-48 items-center">
