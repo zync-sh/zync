@@ -74,8 +74,16 @@ useAppStore.setState({
             },
         ],
     },
-    checkOllama: async () => false,
-    getOllamaModels: async () => [],
+    settings: {
+        ...useAppStore.getState().settings,
+        ai: {
+            ...useAppStore.getState().settings.ai,
+            provider: 'ollama',
+            model: 'synthetic-model-with-a-very-long-name',
+        },
+    },
+    checkOllama: async () => true,
+    getOllamaModels: async () => ['synthetic-model-with-a-very-long-name'],
 });
 useAgentRunStore.setState({
     conversations: {
@@ -110,7 +118,7 @@ useAgentRunStore.setState({
                 id: 'responsive-tool',
                 type: 'tool-call',
                 toolCallId: 'responsive-tool-id',
-                toolName: 'run_command',
+                toolName: 'synthetic_tool_with_a_very_long_name',
                 input: { command: 'echo synthetic-tool' },
                 output: 'Synthetic tool output',
                 diff: {
@@ -130,6 +138,9 @@ useAgentRunStore.setState({
         ],
     },
 });
+useAgentRunStore.setState(({ conversations }) => ({
+    conversations: { ...conversations, [host.id]: conversations.responsive },
+}));
 
 /** Keep theme updates independent of terminal sessions in this isolated fixture. */
 function refreshTerminals() {}

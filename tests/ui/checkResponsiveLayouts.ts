@@ -288,6 +288,86 @@ async function assertAiModeAlignment(page: Page, selected: 'ASK' | 'AGENT') {
     );
 }
 
+/** Keep plan actions and long tool headers reachable in the real narrow Agent sidebar. */
+async function checkNarrowAiActions(page: Page) {
+    const panel = page.getByRole('complementary', { name: 'AI Assistant', exact: true });
+    const modes = panel.getByRole('group', { name: 'AI mode', exact: true });
+    assert.equal((await panel.boundingBox())!.width, 300);
+    await modes.getByRole('button', { name: 'AGENT', exact: true }).click();
+    await assertAiModeAlignment(page, 'AGENT');
+    const plan = panel.locator('[data-agent-message-id="responsive-plan"]');
+    await revealByScrolling(plan.getByText('Proposed Plan', { exact: true }));
+    await assertVisibleBounds(plan.getByText('1 step', { exact: true }));
+    const approve = plan.getByRole('button', { name: 'Approve & Execute', exact: true });
+    const reject = plan.getByRole('button', { name: 'Reject', exact: true });
+    await revealByScrolling(approve);
+    await assertVisibleBounds(reject);
+    await approve.click({ trial: true });
+    await reject.click({ trial: true });
+    const tool = panel.locator('[data-agent-message-id="responsive-tool"]');
+    await revealByScrolling(tool.getByRole('button'));
+    await assertVisibleBounds(tool.locator('button > span:last-child'));
+    assert.ok(
+        await tool
+            .getByText('synthetic_tool_with_a_very_long_name', { exact: true })
+            .evaluate((node) => node.clientWidth > 0 && node.scrollWidth > node.clientWidth),
+    );
+    await modes.getByRole('button', { name: 'ASK', exact: true }).click();
+    await assertAiModeAlignment(page, 'ASK');
+    await panel.getByRole('separator', { name: 'Resize AI panel', exact: true }).press('Home');
+    await page.waitForFunction(
+        () =>
+            document
+                .querySelector('[aria-label="Resize AI panel"]')
+                ?.getAttribute('aria-valuenow') === '250',
+    );
+    for (const font of [14, 24]) {
+        await chooseAppearance(page, 'dark', font);
+        assert.equal((await panel.boundingBox())!.width, 250);
+        const provider = panel.getByRole('button', { name: 'Ollama', exact: true }).first();
+        const model = panel
+            .getByRole('button', { name: 'synthetic-model-with-a-very-long-name', exact: true })
+            .first();
+        await assertVisibleBounds(provider);
+        await assertVisibleBounds(model);
+        assert.ok(
+            await model.locator('span').evaluate((node) => node.scrollWidth > node.clientWidth),
+        );
+        await provider.click();
+        const providerMenu = provider.locator('..').locator(':scope > div');
+        await assertVisibleBounds(providerMenu);
+        const providerHeading = providerMenu.getByText('Provider', { exact: true });
+        const providerOption = providerMenu.getByRole('button', { name: 'OpenAI', exact: true });
+        for (const [element, baseline] of [
+            [providerHeading, 9],
+            [providerOption, 11],
+        ] as const) {
+            const size = await element.evaluate((node) =>
+                Number.parseFloat(getComputedStyle(node).fontSize),
+            );
+            assert.ok(Math.abs(size - (baseline * font) / 14) < 0.05);
+        }
+        await provider.click();
+        await providerMenu.waitFor({ state: 'hidden' });
+        await model.click();
+        const modelMenu = model.locator('..').locator(':scope > div');
+        await assertVisibleBounds(modelMenu);
+        const modelHeading = modelMenu.getByText('Ollama models', { exact: true });
+        const modelOption = modelMenu.getByRole('button').locator('span').first();
+        for (const [element, baseline] of [
+            [modelHeading, 9],
+            [modelOption, 11],
+        ] as const) {
+            const size = await element.evaluate((node) =>
+                Number.parseFloat(getComputedStyle(node).fontSize),
+            );
+            assert.ok(Math.abs(size - (baseline * font) / 14) < 0.05);
+        }
+        await model.click();
+        await modelMenu.waitFor({ state: 'hidden' });
+    }
+}
+
 /** Scale conversation states and keep narrow composer and command actions reachable. */
 async function checkAiTypography(page: Page, base: string) {
     await page.setViewportSize({ width: 1300, height: 800 });
@@ -334,11 +414,20 @@ async function checkAiTypography(page: Page, base: string) {
             assert.ok(Math.abs(size - (12.5 * font) / 14) < 0.05);
             await assertAiModeAlignment(page, 'ASK');
             const modes = page.getByRole('group', { name: 'AI mode', exact: true });
+            const controls = modes.locator('..').getByRole('button');
+            assert.equal(await controls.count(), 4);
+            for (const control of await controls.all()) {
+                const size = await control.evaluate((node) =>
+                    Number.parseFloat(getComputedStyle(node).fontSize),
+                );
+                assert.ok(
+                    Math.abs(size - (10 * font) / 14) < 0.05,
+                    `${theme}, ${font}px picker: ${size}`,
+                );
+            }
             if (font === 24) {
                 const panel = page.locator('[data-shared-sidebar][data-sidebar-position="right"]');
                 assert.equal((await panel.boundingBox())!.width, 300);
-                const controls = modes.locator('..').getByRole('button');
-                assert.equal(await controls.count(), 4);
                 for (const control of await controls.all()) {
                     await assertVisibleBounds(control);
                 }
@@ -370,6 +459,7 @@ async function checkAiTypography(page: Page, base: string) {
         await page.locator('body').getAttribute('data-copied-command'),
         'echo synthetic-command',
     );
+    await checkNarrowAiActions(page);
 }
 
 /** Exercise responsive layout and AI typography regressions using production components. */

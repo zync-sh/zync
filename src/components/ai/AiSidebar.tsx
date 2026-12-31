@@ -713,7 +713,7 @@ export function AiSidebar({
                             </div>
 
                             {/* Provider / Model */}
-                            <div className="ml-auto">
+                            <div className="ml-auto min-w-0 max-w-full">
                                 <AiProviderModelPicker
                                     activeProvider={activeProvider}
                                     activeProviderValue={activeProviderValue}

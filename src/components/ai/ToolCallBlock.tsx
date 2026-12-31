@@ -176,7 +176,7 @@ export function ToolCallBlock({ message, initialExpanded, onExpansionChange }: T
                         size={12}
                     />
                 </span>
-                <span className="text-[length:var(--zync-ai-font-small)] font-mono font-medium text-app-text/80 shrink-0">
+                <span className="min-w-0 truncate text-[length:var(--zync-ai-font-small)] font-mono font-medium text-app-text/80">
                     {toolName}
                 </span>
 

@@ -32,7 +32,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
             )}
         >
             {/* Header */}
-            <div className="flex items-start gap-2.5 px-3 py-2.5">
+            <div className="flex flex-wrap items-start gap-2.5 px-3 py-2.5">
                 <ClipboardList
                     size={14}
                     className={cn(
@@ -41,7 +41,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                     )}
                 />
                 <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5">
+                    <div className="flex flex-wrap items-center gap-2 mb-0.5">
                         <p className="text-[length:var(--zync-ai-font-small)] font-bold tracking-widest uppercase text-app-muted/60">
                             Proposed Plan
                         </p>
@@ -129,7 +129,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
 
             {/* Action buttons */}
             {isPending && (
-                <div className="border-t border-app-border/20 px-3 py-2 flex gap-2">
+                <div className="border-t border-app-border/20 px-3 py-2 flex flex-wrap gap-2">
                     <Button
                         size="custom"
                         variant="ghost"
