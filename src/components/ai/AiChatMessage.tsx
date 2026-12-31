@@ -7,6 +7,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { Button } from '../ui/Button.js';
 import { AgentIcon } from './AgentIcon';
 import { AiSetupErrorCard } from './AiSetupErrorCard';
+import { ConversationMessageText } from './ConversationMessageText';
 import type { ProviderValue } from './providerCatalog';
 
 interface AiChatMessageProps {
@@ -31,6 +32,14 @@ const SAFETY_CONFIG = {
         cls: 'text-app-danger bg-red-500/10 border-red-500/20',
     },
 } as const;
+
+const RESPONSE_TEXT_CLASSES =
+    'leading-relaxed break-words [&_p]:whitespace-pre-wrap [&_p]:mb-1.5 [&_p:last-child]:mb-0 ' +
+    '[&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 ' +
+    '[&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/80 ' +
+    '[&_code]:font-mono [&_code]:text-app-accent [&_code]:text-[length:var(--zync-ai-font-small,11px)] ' +
+    '[&_pre]:overflow-x-auto [&_pre]:whitespace-pre [&_pre]:rounded [&_pre]:p-2 ' +
+    '[&_pre_code]:bg-transparent [&_pre_code]:p-0';
 
 /** Copy the original response text independently of its rendered typography. */
 function CopyButton({ text }: { text: string }) {
@@ -145,9 +154,14 @@ export const AiChatMessage = memo(function AiChatMessage({
                         <>
                             {/* Main Answer (for conversational / Q&A responses) */}
                             {result.answer && (
-                                <p className="text-[length:var(--zync-ai-font-body)] text-app-text leading-relaxed whitespace-pre-wrap break-words">
-                                    <FormattedText text={result.answer} />
-                                </p>
+                                <div
+                                    className={cn(
+                                        'text-[length:var(--zync-ai-font-body)] text-app-text',
+                                        RESPONSE_TEXT_CLASSES,
+                                    )}
+                                >
+                                    <ConversationMessageText text={result.answer} />
+                                </div>
                             )}
 
                             {/* Command Block */}
@@ -214,9 +228,14 @@ export const AiChatMessage = memo(function AiChatMessage({
 
                             {/* Explanation */}
                             {result.explanation && (
-                                <p className="text-[length:var(--zync-ai-font-small)] text-app-muted leading-relaxed whitespace-pre-wrap break-words">
-                                    <FormattedText text={result.explanation} />
-                                </p>
+                                <div
+                                    className={cn(
+                                        'text-[length:var(--zync-ai-font-small)] text-app-muted',
+                                        RESPONSE_TEXT_CLASSES,
+                                    )}
+                                >
+                                    <ConversationMessageText text={result.explanation} />
+                                </div>
                             )}
                         </>
                     ) : null}

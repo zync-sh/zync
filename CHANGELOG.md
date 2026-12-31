@@ -151,6 +151,16 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **Terminal and AI links.** HTTP(S) links in terminal sessions, including
+  serial and plugin terminals, and AI responses now open in your default browser.
+  ([a2599f61](https://github.com/zync-sh/zync/commit/a2599f61),
+  [ee92f20e](https://github.com/zync-sh/zync/commit/ee92f20e))
+- **AI response formatting.** ASK answers and explanations preserve single
+  line breaks. Highlighting technical terms keeps quoted commands, code blocks,
+  link labels and URLs intact. Markdown images display their descriptions
+  without loading image sources.
+  ([35102068](https://github.com/zync-sh/zync/commit/35102068),
+  [e3ee088b](https://github.com/zync-sh/zync/commit/e3ee088b))
 - **Google backup encryption recovery.** Recovery-key regeneration preserves
   the current Drive passphrase. Failed metadata saves reconcile local and
   remote state before rollback, and device unlock storage follows the saved

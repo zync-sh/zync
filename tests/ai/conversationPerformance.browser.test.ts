@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 import type { Browser, Page } from 'playwright-core';
 import { createServer } from 'vite';
 
+import { checkChatLinks } from './checkChatLinks';
+
 const { chromium } = (await import(
     process.env.ZYNC_PLAYWRIGHT_MODULE || 'playwright-core'
 )) as typeof import('playwright-core');
@@ -33,7 +35,10 @@ const server = await createServer({
     cacheDir: path.resolve('node_modules/.vite-conversation-performance-tests'),
     server: { host: '127.0.0.1', port: 0, watch: { ignored: ['**/src-tauri/**', '**/.tmp*/**'] } },
     optimizeDeps: {
-        entries: ['tests/ai/conversationPerformance.browser.html'],
+        entries: [
+            'tests/ai/conversationPerformance.browser.html',
+            'tests/ai/chatLinks.browser.html',
+        ],
         include: ['@tauri-apps/api/mocks'],
         exclude: ['@enjoys/context-engine'],
     },
@@ -263,6 +268,7 @@ try {
         await checkMarkdownScroll(page, fixture, kind, false);
         await checkMarkdownScroll(page, fixture, kind, true);
     }
+    await checkChatLinks(page, new URL(fixture).origin);
     // A failed optional renderer must leave the live thread usable.
     await page.route('**/ConversationMarkdown.tsx*', (route) =>
         route.fulfill({ contentType: 'application/javascript', body: 'throw Error("fixture");' }),
@@ -276,7 +282,7 @@ try {
     await page.getByText('First fragment', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log(
-        'PASS bounded pages, full output access, expansion retention, stable Markdown, and resumed auto-scroll',
+        'PASS bounded pages, full output access, stable Markdown, resumed auto-scroll, and Ask browser links',
     );
 } finally {
     await browser?.close();

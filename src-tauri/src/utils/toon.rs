@@ -202,3 +202,35 @@ pub fn parse_response(text: &str) -> AiTranslateResponse {
         answer: Some(text.to_string()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::parse_response;
+
+    #[test]
+    fn chat_answers_preserve_plain_and_markdown_links() {
+        for answer in [
+            "https://example.com/?page=1#details",
+            "[Open Example](https://example.com/?page=1#details)",
+        ] {
+            let response = parse_response(&format!("type: chat\nanswer: {answer}"));
+            assert_eq!(response.answer.as_deref(), Some(answer));
+            assert!(response.command.is_empty());
+            assert!(response.explanation.is_empty());
+            assert_eq!(response.safety, "safe");
+        }
+    }
+
+    #[test]
+    fn command_text_stays_separate_from_links_in_its_explanation() {
+        let command = "start https://example.com";
+        let explanation = "Open [Example](https://example.com) in the system browser.";
+        let response = parse_response(&format!(
+            "type: command\ncommand: {command}\nexplanation: {explanation}\nsafety: moderate"
+        ));
+        assert_eq!(response.command, command);
+        assert_eq!(response.explanation, explanation);
+        assert_eq!(response.safety, "moderate");
+        assert!(response.answer.is_none());
+    }
+}

@@ -1,3 +1,7 @@
+export {
+    createTerminalLinkHandler,
+    handleTerminalLinkActivation,
+} from '../externalLinks.js';
 export { LOCAL_TERMINAL_CONNECTION_ID } from './connectionIds.js';
 export {
     canSendTerminalInput,

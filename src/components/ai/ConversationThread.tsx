@@ -13,9 +13,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { AlertTriangle, CheckCircle2, FolderOpen, Loader2, Sparkles, XCircle } from 'lucide-react';
 import {
-    lazy,
     memo,
-    Suspense,
     useCallback,
     useDeferredValue,
     useEffect,
@@ -44,6 +42,7 @@ import { cn } from '../../lib/utils';
 import { AgentIcon } from './AgentIcon';
 import { AiSetupErrorCard } from './AiSetupErrorCard';
 import { CheckpointBlock } from './CheckpointBlock';
+import { ConversationMessageText } from './ConversationMessageText';
 import {
     CONVERSATION_PAGE_SIZE,
     type ConversationPageAnchor,
@@ -65,27 +64,6 @@ interface ConversationThreadProps {
 
 // Stable fallback so the Zustand selector never returns a new [] reference on every snapshot call.
 const NO_MESSAGES: ConversationMessage[] = [];
-
-/** Preserve the original message if formatting is still loading or unavailable. */
-function PlainMessage({ children }: { children: string }) {
-    return <span className="whitespace-pre-wrap">{children}</span>;
-}
-
-const ConversationMarkdown = lazy(() =>
-    import('./ConversationMarkdown').catch((error) => {
-        console.warn('[AI] Markdown unavailable, displaying plain text', error);
-        return { default: PlainMessage };
-    }),
-);
-
-/** Keep streamed text visible while the first message loads the Markdown renderer. */
-function MessageText({ text }: { text: string }) {
-    return (
-        <Suspense fallback={<PlainMessage>{text}</PlainMessage>}>
-            <ConversationMarkdown>{text}</ConversationMarkdown>
-        </Suspense>
-    );
-}
 
 // ── Empty state ────────────────────────────────────────────────────────────────
 
@@ -156,7 +134,7 @@ function ThinkingBubble({ text, isActive }: { text: string; isActive: boolean })
         [&_pre_code]:bg-transparent [&_pre_code]:border-0 [&_pre_code]:p-0 [&_pre_code]:text-app-text/80
         [&_strong]:text-app-text [&_em]:text-app-text/70"
             >
-                <MessageText text={displayedText} />
+                <ConversationMessageText text={displayedText} />
                 {isActive && (
                     <span className="inline-block w-[2px] h-[13px] ml-0.5 bg-app-accent/70 align-bottom animate-pulse" />
                 )}
@@ -249,7 +227,7 @@ function DoneBubble({
               [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/60
               [&_code]:border [&_code]:border-app-border/30 [&_code]:font-mono [&_code]:text-[length:var(--zync-ai-font-small)]"
                         >
-                            <MessageText text={summary} />
+                            <ConversationMessageText text={summary} />
                         </div>
                     )}
                 </div>
