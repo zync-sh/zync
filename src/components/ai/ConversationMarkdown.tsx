@@ -38,7 +38,7 @@ function formatTechnicalTerms(text: string): string {
     return text.replace(/'([^'\s]+)'/g, '`$1`');
 }
 
-/** Render formatted conversation text only when a reasoning message or summary needs it. */
+/** Render AI replies, reasoning and summaries with Markdown and safe external links. */
 export default function ConversationMarkdown({ children }: { children: string }) {
     return (
         <ReactMarkdown
