@@ -16,6 +16,7 @@ import { parseSyncInvokeError } from '../../../../../vault/syncError';
 import {
     notifySyncStatusChanged,
     type SyncCollectionSetupArgs,
+    type SyncCollectionStatus,
     type SyncCollectionUnlockArgs,
     type SyncDomainPolicy,
     type SyncRestoreConflictItem,
@@ -33,6 +34,7 @@ import {
 import { useVaultStore } from '../../../../../vault/useVaultStore';
 import { privacyLabel } from '../privacyLabel';
 import { useConnectionsRestore } from './useConnectionsRestore';
+import { useConnectionsUpload } from './useConnectionsUpload';
 
 interface UseVaultPanelActionsOptions {
     connections: Connection[];
@@ -337,7 +339,7 @@ export function useVaultPanelActions({
         }
     };
 
-    // ── Google sync (shared readiness store — same as All Hosts) ──────────────
+    // Google sync uses the same shared readiness store as All Hosts.
     useEffect(() => {
         ensureSyncReadinessListener();
     }, []);
@@ -402,6 +404,12 @@ export function useVaultPanelActions({
         }
     }, [refreshSyncReadiness]);
 
+    /** Apply an authoritative security result before a best-effort provider refresh. */
+    const handleCollectionSecurityChanged = async (status: SyncCollectionStatus) => {
+        setGoogleCollection(status);
+        await loadGoogleCollection();
+    };
+
     /** Configure Google backup encryption and show any new recovery key. */
     const handleSetupGoogleCollection = async (args: SyncCollectionSetupArgs) => {
         setIsSettingUpCollection(true);
@@ -422,12 +430,13 @@ export function useVaultPanelActions({
                 setIsRecoveryModalOpen(true);
             }
             showToast(
-                'success',
-                args.syncCollectionId
-                    ? 'Google backup linked on this device. Restore hosts and keys from Sync next.'
-                    : args.keyPolicyMode === 'local-passphrase'
-                      ? 'Google encryption configured (Local Vault passphrase policy).'
-                      : 'Google encryption configured (custom passphrase policy).',
+                result.status.verificationError ? 'warning' : 'success',
+                result.status.verificationError ??
+                    (args.syncCollectionId
+                        ? 'Google backup linked on this device. Restore hosts and keys from Sync next.'
+                        : args.keyPolicyMode === 'local-passphrase'
+                          ? 'Google encryption configured (Local Vault passphrase policy).'
+                          : 'Google encryption configured (custom passphrase policy).'),
             );
         } catch (e: unknown) {
             const msg = extractErrorMessage(e);
@@ -439,26 +448,43 @@ export function useVaultPanelActions({
     };
 
     /** Rotate the Google collection recovery key and show the replacement. */
-    const handleRegenerateGoogleCollectionRecoveryKey = async () => {
+    const handleRegenerateGoogleCollectionRecoveryKey = async (acceptRemoteChanges?: boolean) => {
         setIsRegeneratingCollectionRecoveryKey(true);
         try {
-            const result = await syncIpc.collectionRegenerateRecoveryKey('google');
+            const result = await syncIpc.collectionRegenerateRecoveryKey(
+                'google',
+                acceptRemoteChanges === true,
+            );
             setGoogleCollection(result.status);
+            const warning = result.incompleteRotation?.warning;
             if (result.recoveryKey) {
                 setRecoveryState({
                     key: result.recoveryKey,
-                    title: 'Google Encryption Recovery Key',
+                    title: warning
+                        ? 'Recovery-key Rotation Incomplete'
+                        : 'Google Encryption Recovery Key',
                     subtitle:
-                        'Recovery key regenerated. Save this new key safely — older Google encryption recovery keys no longer unlock Google sync records.',
+                        warning ??
+                        'Recovery key regenerated. Save this new key safely. Older Google encryption recovery keys no longer unlock Google sync records.',
                     fileTitle: 'Zync Google Encryption Recovery Key',
                     fileDescription:
+                        warning ??
                         'This key can unlock your encrypted Google Drive records if you forget the encryption passphrase.',
                     downloadFileName: 'zync-google-sync-recovery-key.txt',
                 });
                 setIsRecoveryModalOpen(true);
             }
-            showToast('success', 'Google encryption recovery key regenerated.');
+            showToast(
+                warning ? 'warning' : 'success',
+                warning ?? 'Google encryption recovery key regenerated.',
+            );
         } catch (e: unknown) {
+            if (
+                typeof acceptRemoteChanges === 'boolean' &&
+                parseSyncInvokeError(e).code === 'sync_collection_wrap_conflict'
+            ) {
+                throw e;
+            }
             const msg = extractErrorMessage(e);
             showToast('error', `Failed to regenerate Google encryption recovery key: ${msg}`);
         } finally {
@@ -504,7 +530,7 @@ export function useVaultPanelActions({
             await syncIpc.connect('google');
             const status = await syncIpc.status('google');
             setGoogleSync(status);
-            const collection = await syncIpc.collectionStatus('google');
+            const collection = await syncIpc.collectionStatus('google', true);
             setGoogleCollection(collection);
             showToast(
                 'success',
@@ -756,6 +782,16 @@ export function useVaultPanelActions({
         }
     };
 
+    const { isUploadingConnections, handleUploadConnections } = useConnectionsUpload({
+        hostsEnabled: hostsSyncEnabled,
+        policies: domainPolicies,
+        /** Reuse authoritative provider readiness before admitting any grouped upload. */
+        ensureAllowed: () => ensureProviderAction('sync', 'hosts'),
+        showToast,
+        refresh: loadGoogleSync,
+        reloadHosts: onLoadConnections,
+    });
+
     const {
         isPreviewingConnections,
         isRestoringConnections,
@@ -837,6 +873,7 @@ export function useVaultPanelActions({
     const runDomainUpload = async (
         domain: 'tunnels' | 'snippets' | 'settings',
         setLoading: (v: boolean) => void,
+        scope?: 'global' | 'hosts',
     ) => {
         const policy = domainPolicies.find((p) => p.domain === domain);
         if (policy && !policy.enabled) {
@@ -853,7 +890,7 @@ export function useVaultPanelActions({
                 domain === 'tunnels'
                     ? await syncIpc.tunnelsUpload('google')
                     : domain === 'snippets'
-                      ? await syncIpc.snippetsUpload('google')
+                      ? await syncIpc.snippetsUpload('google', scope ? { scope } : undefined)
                       : await syncIpc.settingsUpload('google');
             patchGoogleSync({
                 lastSync: result.syncedAt,
@@ -877,7 +914,7 @@ export function useVaultPanelActions({
     const runDomainRestore = async (
         domain: 'tunnels' | 'snippets' | 'settings',
         setLoading: (v: boolean) => void,
-        snippetsArgs?: { globalOnly?: boolean },
+        snippetsArgs?: { globalOnly?: boolean; hostConnectionIds?: string[] },
     ) => {
         const policy = domainPolicies.find((p) => p.domain === domain);
         if (policy && !policy.enabled) {
@@ -926,7 +963,18 @@ export function useVaultPanelActions({
     const handleSyncTunnels = async () => runDomainUpload('tunnels', setIsSyncingTunnels);
     const handleRestoreTunnels = async () => runDomainRestore('tunnels', setIsRestoringTunnels);
     const handleSyncSnippets = async () => runDomainUpload('snippets', setIsSyncingSnippets);
+    /** Publish global snippets without also uploading host-scoped entries. */
+    const handleSyncGlobalSnippets = async () =>
+        runDomainUpload('snippets', setIsSyncingSnippets, 'global');
+    /** Back up host-scoped snippets independently of the host-definition policy. */
+    const handleSyncHostSnippets = async () =>
+        runDomainUpload('snippets', setIsSyncingSnippets, 'hosts');
     const handleRestoreSnippets = async () => runDomainRestore('snippets', setIsRestoringSnippets);
+    /** Restore snippets for local hosts without importing unrelated global snippets or Drive host definitions. */
+    const handleRestoreHostSnippets = async () =>
+        runDomainRestore('snippets', setIsRestoringSnippets, {
+            hostConnectionIds: connections.map((connection) => connection.id),
+        });
     /** Restore global snippets without including host-scoped snippets. */
     const handleRestoreGlobalSnippets = async () =>
         runDomainRestore('snippets', setIsRestoringSnippets, { globalOnly: true });
@@ -1167,6 +1215,7 @@ export function useVaultPanelActions({
         // google sync
         googleSync,
         googleCollection,
+        readiness,
         isSyncing,
         isSyncingVault,
         isRestoringVault,
@@ -1196,6 +1245,7 @@ export function useVaultPanelActions({
         handleSetupGoogleCollection,
         handleUnlockGoogleCollection,
         handleLockGoogleCollection,
+        handleCollectionSecurityChanged,
         handleRegenerateGoogleCollectionRecoveryKey,
         handleGoogleConnect,
         handleGoogleDisconnect,
@@ -1208,13 +1258,18 @@ export function useVaultPanelActions({
         confirmRestoreWithConflictSelection,
         handleSyncCredentialItem,
         handleSyncHosts,
+        isUploadingConnections,
+        handleUploadConnections,
         handleRestoreHosts,
         handleRestoreConnections,
         handleRestoreGlobalSnippets,
         handleSyncTunnels,
         handleRestoreTunnels,
         handleSyncSnippets,
+        handleSyncGlobalSnippets,
+        handleSyncHostSnippets,
         handleRestoreSnippets,
+        handleRestoreHostSnippets,
         handleSyncSettings,
         handleRestoreSettings,
         domainPolicies,

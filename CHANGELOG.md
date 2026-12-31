@@ -6,6 +6,18 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Added
 
+- **Google backup encryption controls.** Setup and unlock dialogs
+  now offer remembered or session-only unlock, and Forget this device clears
+  both local unlock caches. The existing unlock expiry still applies.
+  Passphrase changes and recovery-key regeneration check Drive for conflicting
+  settings and offer Refresh from Drive, Cancel, or an explicit Override and
+  continue. Confirmed retries preserve the latest unrelated key settings.
+  Avoid changing encryption settings on two devices at once. Leaving the screen
+  releases pending conflict prompts.
+  ([0669f121](https://github.com/zync-sh/zync/commit/0669f121),
+  [a3cf904c](https://github.com/zync-sh/zync/commit/a3cf904c),
+  [50100246](https://github.com/zync-sh/zync/commit/50100246),
+  [5cc9f27e](https://github.com/zync-sh/zync/commit/5cc9f27e))
 - **Post-quantum SSH authentication.** Zync now supports hybrid
   `ssh-mldsa44-ed25519` and `ssh-mldsa87-p384` keys through `russh` 0.66.2.
   The SSH server must also accept the selected key algorithm.
@@ -16,6 +28,44 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Changed
 
+- **Backup recovery and completeness.** Remote host inventory automatically
+  refreshes after background verification restores readiness. Grouped uploads
+  report incomplete backups when an acknowledged host disappears before its
+  related records upload. Host backup options offer independent tunnel and
+  host-snippet actions, including restore for local-only hosts, even with host
+  backup disabled.
+  ([50100246](https://github.com/zync-sh/zync/commit/50100246),
+  [5cc9f27e](https://github.com/zync-sh/zync/commit/5cc9f27e))
+- **Grouped host backups.** Upload backs up hosts, referenced credentials and
+  enabled related tunnels and host snippets together. Global snippets upload
+  separately. Host backup options retain category settings and restore choices;
+  full credential re-upload is available in Vault backup options.
+  ([bce5a2e8](https://github.com/zync-sh/zync/commit/bce5a2e8),
+  [f7e00385](https://github.com/zync-sh/zync/commit/f7e00385))
+- **Sync & Backup layout.** Compact backup rows share consistent action sizes
+  across themes. Info buttons explain each backup and encryption setting;
+  encryption management stays collapsed until needed, with duplicate domain
+  rows removed.
+  Connection, verification and backup errors remain visible.
+  ([29387020](https://github.com/zync-sh/zync/commit/29387020),
+  [f7e00385](https://github.com/zync-sh/zync/commit/f7e00385))
+- **Google backup unlock verification.** Unlock checks the current encryption
+  settings on Drive. Remembered unlock is rechecked at startup, on return to
+  the app and periodically while visible. A changed passphrase clears stale
+  device unlock keys. Backup actions require a fresh online check after the
+  verification period expires; encrypted backups and the local Vault stay intact.
+  Verification errors show the underlying Drive-read failure instead of a
+  generic connection message.
+  Expired or revoked Google authorization offers **Reconnect Google Drive**
+  without disconnecting first; valid sessions keep refreshing automatically.
+  Disconnect remains available after authorization expires, and account changes
+  invalidate verification before replacement credentials are published. Failed
+  credential saves retain the reconnect requirement.
+  Queued status refreshes preserve newer reconnect warnings. Successful
+  disconnect clears device unlock keys after pending unlock changes finish.
+  ([bce5a2e8](https://github.com/zync-sh/zync/commit/bce5a2e8),
+  [ac8e3c51](https://github.com/zync-sh/zync/commit/ac8e3c51),
+  [f7e00385](https://github.com/zync-sh/zync/commit/f7e00385))
 - **Shared controls across screens.** More actions, icon buttons and compact
   fields now share theme-aware focus and disabled states. Compact controls
   retain their dimensions, and additional icon actions have accessible names.
@@ -97,6 +147,19 @@ All notable changes to Zync are documented in this file. The format is based on 
   line breaks. Highlighting technical terms keeps quoted commands, code blocks,
   link labels and URLs intact.
   ([35102068](https://github.com/zync-sh/zync/commit/35102068))
+- **Google backup encryption recovery.** Recovery-key regeneration preserves
+  the current Drive passphrase. Failed metadata saves reconcile local and
+  remote state before rollback, and device unlock storage follows the saved
+  policy. If rotation cannot be confirmed, Zync shows an explicit warning and
+  keeps the generated recovery key available to save.
+  ([9c1f11d2](https://github.com/zync-sh/zync/commit/9c1f11d2),
+  [139bad7a](https://github.com/zync-sh/zync/commit/139bad7a))
+- **Google backup action state.** Upload and Restore stay disabled while
+  Forget this device is pending. Failed passphrase changes, setup and unlock
+  refresh unlock availability while preserving the original error. An unavailable
+  status refresh preserves the last backup timestamp after a successful change.
+  ([139bad7a](https://github.com/zync-sh/zync/commit/139bad7a),
+  [655f8485](https://github.com/zync-sh/zync/commit/655f8485))
 - **Transfer recovery.** If another process briefly locks the transfer
   history at startup, Zync retries up to three times. Once the lock clears,
   Zync can load interrupted transfers without a restart and keeps any live

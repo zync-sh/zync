@@ -462,6 +462,7 @@ pub fn run() {
             sync::commands::sync_collection_discover_remote,
             sync::commands::sync_collection_setup,
             sync::commands::sync_collection_unlock,
+            sync::commands::sync_collection_change_passphrase,
             sync::commands::sync_collection_regenerate_recovery_key,
             sync::commands::sync_collection_lock,
             sync::commands::sync_collection_forget_key,

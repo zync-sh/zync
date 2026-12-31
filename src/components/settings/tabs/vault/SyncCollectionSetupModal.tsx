@@ -14,6 +14,7 @@ import { Modal } from '../../../ui/Modal';
 import { CreateGoogleCollectionForm } from './googleEncryption/CreateGoogleCollectionForm';
 import { GoogleEncryptionScanPanel } from './googleEncryption/GoogleEncryptionScanPanel';
 import { LinkGoogleBackupForm, type LinkSecretMode } from './googleEncryption/LinkGoogleBackupForm';
+import { RememberGoogleUnlock } from './googleEncryption/RememberGoogleUnlock';
 import { useRemoteCollectionDiscovery } from './googleEncryption/useRemoteCollectionDiscovery';
 
 interface SyncCollectionSetupModalProps {
@@ -39,6 +40,7 @@ export function SyncCollectionSetupModal({
     const [hasRecoveryKey, setHasRecoveryKey] = useState(true);
     const [linkSecretMode, setLinkSecretMode] = useState<LinkSecretMode>('passphrase');
     const [error, setError] = useState('');
+    const [rememberOnDevice, setRememberOnDevice] = useState(false);
 
     const discovery = useRemoteCollectionDiscovery(isOpen);
     const {
@@ -53,6 +55,7 @@ export function SyncCollectionSetupModal({
     } = discovery;
 
     useEffect(() => {
+        setRememberOnDevice(false);
         if (!isOpen) {
             setPassphrase('');
             setConfirmPassphrase('');
@@ -169,12 +172,14 @@ export function SyncCollectionSetupModal({
                           passphrase: linkSecretMode === 'passphrase' ? trimmed : null,
                           recoveryKey: linkSecretMode === 'recovery-key' ? trimmed : null,
                           hasRecoveryKey: false,
+                          rememberOnDevice,
                           syncCollectionId: selectedCollectionId.trim() || null,
                       }
                     : {
                           keyPolicyMode: mode,
                           passphrase: trimmed,
                           hasRecoveryKey,
+                          rememberOnDevice,
                           syncCollectionId: null,
                       },
             );
@@ -272,6 +277,13 @@ export function SyncCollectionSetupModal({
                     />
                 )}
 
+                {isDiscoveryReady && (
+                    <RememberGoogleUnlock
+                        checked={rememberOnDevice}
+                        onChange={setRememberOnDevice}
+                        disabled={isSubmitting}
+                    />
+                )}
                 {isDiscoveryReady && (
                     <div className="rounded-lg border border-[var(--color-app-border)]/50 bg-[var(--color-app-surface)]/20 p-3 text-[11px] text-[var(--color-app-muted)] leading-relaxed">
                         <div className="flex items-center gap-2 text-[var(--color-app-text)] mb-1">

@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
 pub const PROVIDER_GOOGLE: &str = "google";
+/// Terminal OAuth rejection requires interactive authorization, not another automatic refresh attempt.
+pub const SYNC_RECONNECT_REQUIRED: &str = "oauth_reconnect_required";
 #[allow(dead_code)]
 pub const DOMAIN_VAULT: &str = "vault";
 #[allow(dead_code)]
@@ -246,6 +248,12 @@ pub struct SyncCollectionManifest {
     pub key_cache_unlocked_at: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key_cache_ttl_secs: Option<u64>,
+    /// Missing on older manifests preserves the existing OS-keyring cache policy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remember_on_device: Option<bool>,
+    /// Fingerprint of the last Drive passphrase wrap verified by this installation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified_passphrase_revision: Option<String>,
     pub has_recovery_key: bool,
     pub created_at: u64,
     pub updated_at: u64,
@@ -265,6 +273,13 @@ pub struct SyncCollectionStatus {
     pub key_cached: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key_cache_ttl_secs: Option<u64>,
+    #[serde(default)]
+    pub remember_on_device: bool,
+    /// A failed online check blocks backup actions without deleting retained encrypted data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verification_error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verification_error_code: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -273,11 +288,23 @@ pub struct SyncCollectionSetupResult {
     pub status: SyncCollectionStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incomplete_rotation: Option<IncompleteRecoveryRotation>,
+}
+
+/// Non-secret warning accompanying recovery material that may already be active after an uncertain write.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IncompleteRecoveryRotation {
+    pub code: &'static str,
+    pub warning: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncCollectionSetupArgs {
+    #[serde(default)]
+    pub remember_on_device: Option<bool>,
     pub key_policy_mode: SyncKeyPolicyMode,
     #[serde(default)]
     pub passphrase: Option<String>,
@@ -306,9 +333,22 @@ pub struct SyncCollectionDiscoverResult {
 #[serde(rename_all = "camelCase")]
 pub struct SyncCollectionUnlockArgs {
     #[serde(default)]
+    pub remember_on_device: Option<bool>,
+    #[serde(default)]
     pub passphrase: Option<String>,
     #[serde(default)]
     pub recovery_key: Option<String>,
+}
+
+/// Explicit authentication and replacement secret for a Google collection passphrase change.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncCollectionChangePassphraseArgs {
+    pub current_passphrase: String,
+    pub new_passphrase: String,
+    /// Explicitly rebase a retry on the current Drive wrap after the user accepts a conflict.
+    #[serde(default)]
+    pub accept_remote_changes: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

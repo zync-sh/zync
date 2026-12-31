@@ -168,7 +168,7 @@ export function ConnectionsRestorePreviewModal({
                     {`Host definitions for ${preview?.hostsSelected ?? 0} remote host${(preview?.hostsSelected ?? 0) === 1 ? '' : 's'} will always be restored.`}
                     {includeTunnels && ' Tunnels and snippets only apply to restored hosts.'}
                     {includeReferencedCredentials &&
-                        ' Referenced creds are hosts-only — not your full vault library.'}
+                        ' Only credentials referenced by these hosts are included, rather than your full vault library.'}
                 </p>
 
                 <div

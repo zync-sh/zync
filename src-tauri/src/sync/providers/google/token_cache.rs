@@ -1,6 +1,6 @@
 //! Memory-only Google access tokens, serialized refresh and account-generation fences.
 
-use super::{now_secs, sync_err, StoredTokens, SyncError, SyncResult};
+use super::{now_secs, sync_err, StoredTokens, SyncError, SyncResult, SYNC_RECONNECT_REQUIRED};
 use std::future::Future;
 use std::sync::{Mutex, MutexGuard};
 
@@ -30,6 +30,7 @@ struct CachedState {
     attempt: u64,
     token: Option<AccessToken>,
     failure: Option<SyncError>,
+    accepted_credentials: bool,
 }
 
 #[derive(Default)]
@@ -59,15 +60,35 @@ impl TokenCache {
         self.state().generation
     }
 
+    /// Expose a terminal failure for status reporting without reading or deleting stored credentials.
+    pub(super) fn reconnect_error(&self) -> Option<SyncError> {
+        self.state()
+            .failure
+            .as_ref()
+            .filter(|error| error.code == SYNC_RECONNECT_REQUIRED)
+            .cloned()
+    }
+
+    /// Remember accepted credentials across access-token expiry or eviction, until disconnect or grant rejection.
+    pub(super) fn has_accepted_credentials(&self) -> bool {
+        let state = self.state();
+        state.accepted_credentials
+            && !state
+                .failure
+                .as_ref()
+                .is_some_and(|error| error.code == SYNC_RECONNECT_REQUIRED)
+    }
+
     /// Clears cached authentication and invalidates work from the previous connection.
     pub(super) fn invalidate(&self) {
         let mut state = self.state();
         state.generation = state.generation.wrapping_add(1);
         state.token = None;
         state.failure = None;
+        state.accepted_credentials = false;
     }
 
-    /// Starts replacement publication atomically against disconnect and other OAuth flows.
+    /// Start replacement without clearing a terminal failure until persisted credentials are published.
     pub(super) fn replace(&self, generation: u64) -> SyncResult<u64> {
         let mut state = self.state();
         if state.generation != generation {
@@ -75,7 +96,7 @@ impl TokenCache {
         }
         state.generation = state.generation.wrapping_add(1);
         state.token = None;
-        state.failure = None;
+        state.accepted_credentials = false;
         Ok(state.generation)
     }
 
@@ -88,6 +109,7 @@ impl TokenCache {
         let value = token.value.clone();
         state.token = Some(token);
         state.failure = None;
+        state.accepted_credentials = true;
         Ok(value)
     }
 
@@ -111,6 +133,13 @@ impl TokenCache {
     {
         let (generation, attempt) = {
             let state = self.state();
+            if let Some(error) = state
+                .failure
+                .as_ref()
+                .filter(|error| error.code == SYNC_RECONNECT_REQUIRED)
+            {
+                return Err(error.clone());
+            }
             if let Some(token) = state
                 .token
                 .as_ref()
@@ -125,6 +154,13 @@ impl TokenCache {
             let state = self.state();
             if state.generation != generation {
                 return Err(superseded());
+            }
+            if let Some(error) = state
+                .failure
+                .as_ref()
+                .filter(|error| error.code == SYNC_RECONNECT_REQUIRED)
+            {
+                return Err(error.clone());
             }
             if let Some(token) = state
                 .token
@@ -150,6 +186,7 @@ impl TokenCache {
                 let value = token.value.clone();
                 state.token = Some(token);
                 state.failure = None;
+                state.accepted_credentials = true;
                 Ok(value)
             }
             Err(error) => {
@@ -172,6 +209,162 @@ mod tests {
             value: value.into(),
             expires_at,
         }
+    }
+
+    #[tokio::test]
+    async fn accepted_connection_survives_token_eviction_and_transient_refresh_failure() {
+        let cache = TokenCache::default();
+        let generation = cache.replace(cache.generation()).unwrap();
+        cache
+            .publish(generation, access("fixture-reconnected", now_secs() + 3600))
+            .unwrap();
+        cache.reject("fixture-reconnected");
+        assert!(cache.has_accepted_credentials());
+        assert!(cache.reconnect_error().is_none());
+        cache
+            .token(|| async { Err(sync_err("provider_http_failed", "fixture offline")) })
+            .await
+            .unwrap_err();
+        assert!(cache.has_accepted_credentials());
+        assert!(cache.reconnect_error().is_none());
+        cache
+            .token(|| async {
+                Err(sync_err(
+                    SYNC_RECONNECT_REQUIRED,
+                    "fixture current rejection",
+                ))
+            })
+            .await
+            .unwrap_err();
+        assert!(!cache.has_accepted_credentials());
+        assert!(cache.reconnect_error().is_some());
+        cache.invalidate();
+        assert!(!cache.has_accepted_credentials());
+    }
+
+    #[tokio::test]
+    async fn terminal_grant_rejection_stops_refresh_retries_until_explicit_reconnect() {
+        let cache = TokenCache::default();
+        let error = cache
+            .token(|| async { Err(sync_err(SYNC_RECONNECT_REQUIRED, "fixture expired grant")) })
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, SYNC_RECONNECT_REQUIRED);
+        for _ in 0..3 {
+            let error = cache
+                .token(|| async { panic!("A rejected refresh credential must not be retried") })
+                .await
+                .unwrap_err();
+            assert_eq!(error.code, SYNC_RECONNECT_REQUIRED);
+        }
+        assert!(cache.reconnect_error().is_some());
+        assert!(!cache.has_accepted_credentials());
+        let generation = cache.replace(cache.generation()).unwrap();
+        cache
+            .publish(
+                generation,
+                access("fixture-reconnected-token", now_secs() + 3600),
+            )
+            .unwrap();
+        assert!(cache.reconnect_error().is_none());
+        assert!(cache.has_accepted_credentials());
+        assert_eq!(
+            cache
+                .token(|| async { panic!("A valid replacement requires no login or refresh") })
+                .await
+                .unwrap(),
+            "fixture-reconnected-token"
+        );
+    }
+
+    #[tokio::test]
+    async fn transient_refresh_failure_keeps_automatic_retry_available() {
+        let cache = TokenCache::default();
+        assert_eq!(
+            cache
+                .token(|| async { Err(sync_err("provider_http_failed", "fixture offline")) })
+                .await
+                .unwrap_err()
+                .code,
+            "provider_http_failed"
+        );
+        assert!(cache.reconnect_error().is_none());
+        assert_eq!(
+            cache
+                .token(|| async { Ok(access("fixture-auto-refresh", now_secs() + 3600)) })
+                .await
+                .unwrap(),
+            "fixture-auto-refresh"
+        );
+    }
+
+    #[tokio::test]
+    async fn replacement_preserves_terminal_failure_until_successful_publication() {
+        let cache = TokenCache::default();
+        cache
+            .token(|| async { Err(sync_err(SYNC_RECONNECT_REQUIRED, "fixture expired grant")) })
+            .await
+            .unwrap_err();
+        let failed_replacement = cache.replace(cache.generation()).unwrap();
+        assert_eq!(
+            cache.reconnect_error().unwrap().code,
+            SYNC_RECONNECT_REQUIRED
+        );
+        assert!(!cache.has_accepted_credentials());
+        assert_eq!(
+            cache
+                .token(|| async {
+                    panic!("Pending/failed persistence must retain reconnect state")
+                })
+                .await
+                .unwrap_err()
+                .code,
+            SYNC_RECONNECT_REQUIRED
+        );
+
+        // Failed persistence never calls publish. A subsequent explicit reconnect can still succeed.
+        let successful_replacement = cache.replace(cache.generation()).unwrap();
+        assert!(cache
+            .publish(failed_replacement, access("obsolete", now_secs() + 3600))
+            .is_err());
+        assert!(cache.reconnect_error().is_some());
+        cache
+            .publish(
+                successful_replacement,
+                access("persisted", now_secs() + 3600),
+            )
+            .unwrap();
+        assert!(cache.reconnect_error().is_none());
+        assert!(cache.has_accepted_credentials());
+    }
+
+    #[tokio::test]
+    async fn an_old_invalid_grant_cannot_poison_reconnected_credentials() {
+        let cache = TokenCache::default();
+        let release = Notify::new();
+        let old = cache.token(|| async {
+            release.notified().await;
+            Err(sync_err(
+                SYNC_RECONNECT_REQUIRED,
+                "fixture old grant rejected",
+            ))
+        });
+        tokio::pin!(old);
+        assert!(futures_util::poll!(&mut old).is_pending());
+        let generation = cache.replace(cache.generation()).unwrap();
+        cache
+            .publish(generation, access("fixture-new-account", now_secs() + 3600))
+            .unwrap();
+        release.notify_one();
+        assert_eq!(old.await.unwrap_err().code, "provider_connection_changed");
+        assert!(cache.reconnect_error().is_none());
+        assert_eq!(
+            cache
+                .token(|| async { panic!("New credentials must remain cached") })
+                .await
+                .unwrap(),
+            "fixture-new-account"
+        );
     }
 
     #[tokio::test]

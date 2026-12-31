@@ -1,10 +1,14 @@
 use super::collection::{
-    clear_collection_key_cache, collection_key_cache_metadata_fresh,
-    collection_key_wrap_object_name, enforce_collection_key_cache_ttl, has_recovery_key_slot,
-    load_collection_key, load_manifest, regenerate_recovery_key, remote_key_wrap_from_manifest,
-    save_manifest, set_collection_key_cache_ttl, setup_manifest,
-    unlock_collection_key_with_passphrase, unlock_collection_key_with_recovery_key,
-    RemoteCollectionKeyWrapV1, SYNC_COLLECTION_KEY_CACHE_TTL_SECS,
+    check_key_wrap_snapshot, clear_disconnected_collection_key_cache,
+    collection_key_cache_metadata_fresh, collection_key_wrap_object_name, commit_key_wrap_change,
+    enforce_collection_key_cache_ttl, has_recovery_key_slot, invalidate_collection_verification,
+    load_collection_key, load_manifest, lock_collection_on_device,
+    parse_remote_collection_key_wrap, prepare_passphrase_change, reconcile_key_wrap_change,
+    reconcile_verified_wrap, record_collection_verification, recovery_rotation_response,
+    regenerate_recovery_key, remote_key_wrap_from_manifest, save_manifest_checked,
+    set_collection_key_cache_ttl, setup_manifest_with_remember, unlock_verified_collection,
+    validate_collection_passphrase, verify_collection_wrap, KeyWrapChange,
+    RemoteCollectionKeyWrapV1, COLLECTION_SECURITY_LOCK, SYNC_COLLECTION_KEY_CACHE_TTL_SECS,
 };
 use super::domain_hosts::{apply_hosts_restore_records, load_hosts_sync_records, HostSyncRecord};
 use super::domain_settings::{
@@ -19,7 +23,10 @@ use super::domain_tunnels::{
 };
 use super::profiles::{get_profile_async, now_secs, run_profile_io, upsert_profile_async};
 use super::provider::{validate_provider_contract, ProviderUploadRecord, VaultProviderV1};
-use super::providers::google::{legacy_google_token_snapshot, GoogleVaultProvider};
+use super::providers::google::{
+    google_has_accepted_credentials, google_requires_reconnect, legacy_google_token_snapshot,
+    GoogleVaultProvider,
+};
 use super::types::{
     ProviderCapabilities, ProviderCredentialObject, ProviderStatusSnapshot,
     SyncCollectionDiscoverResult, SyncCollectionManifest, SyncCollectionSetupArgs,
@@ -27,7 +34,7 @@ use super::types::{
     SyncDomainPolicy, SyncDomainStatus, SyncError, SyncKeyPolicyMode, SyncPolicyMode, SyncProfile,
     SyncProviderKind, SyncProviderStatus, SyncRestoreConflictItem, SyncRestoreCredentialsArgs,
     SyncRestoreCredentialsResult, SyncRestorePreviewResult, SyncResult, SyncUploadCredentialArgs,
-    SyncUploadCredentialResult, SyncUploadCredentialsResult,
+    SyncUploadCredentialResult, SyncUploadCredentialsResult, SYNC_RECONNECT_REQUIRED,
 };
 use super::upload_state::{self, UploadState, UploadedCredential};
 use crate::vault::credential::{normalize_record_credential, CredentialEnvelope};
@@ -293,6 +300,49 @@ fn sync_profile_from_snapshot(
     profile
 }
 
+/// Preserve the current terminal rejection at status publication until replacement credentials are accepted.
+fn profile_from_status_snapshot(
+    kind: SyncProviderKind,
+    snapshot: ProviderStatusSnapshot,
+    existing: Option<SyncProfile>,
+    current_grant_rejected: bool,
+    accepted_credentials: bool,
+) -> SyncProfile {
+    let stored_rejection = existing
+        .as_ref()
+        .is_some_and(|profile| profile.last_error_code.as_deref() == Some(SYNC_RECONNECT_REQUIRED));
+    if current_grant_rejected || (stored_rejection && !accepted_credentials) {
+        let mut profile = existing.unwrap_or_else(|| default_profile(kind));
+        ensure_domain_collections(&mut profile);
+        profile.connected = false;
+        profile.last_error_code = Some(SYNC_RECONNECT_REQUIRED.to_string());
+        profile.last_error.get_or_insert_with(|| {
+            "Google sign-in has expired or been revoked. Reconnect Google Drive to continue.".into()
+        });
+        return profile;
+    }
+    sync_profile_from_snapshot(kind, snapshot, existing)
+}
+
+/// Recheck the profile and token cache inside the serialized callback, including legacy adoption.
+async fn publish_provider_status_snapshot(
+    data_dir: &Path,
+    kind: SyncProviderKind,
+    snapshot: ProviderStatusSnapshot,
+) -> SyncResult<SyncProfile> {
+    let current_data_dir = data_dir.to_path_buf();
+    upsert_profile_async(data_dir, kind, move |old| {
+        profile_from_status_snapshot(
+            kind,
+            snapshot.clone(),
+            old,
+            google_requires_reconnect(&current_data_dir),
+            google_has_accepted_credentials(&current_data_dir),
+        )
+    })
+    .await
+}
+
 fn snapshot_from_legacy(
     provider: SyncProviderKind,
     data_dir: &Path,
@@ -300,6 +350,39 @@ fn snapshot_from_legacy(
     match provider {
         SyncProviderKind::Google => legacy_google_token_snapshot(data_dir),
     }
+}
+
+/// Preserve terminal-error precedence and ignore obsolete grant rejections at profile publication.
+fn profile_with_sync_error(
+    existing: Option<SyncProfile>,
+    provider: SyncProviderKind,
+    code: &'static str,
+    message: &str,
+    current_grant_rejected: bool,
+) -> SyncProfile {
+    let mut profile = existing.unwrap_or_else(|| default_profile(provider));
+    ensure_domain_collections(&mut profile);
+    // A delayed old invalid_grant cannot overwrite accepted replacement credentials,
+    // even after their short-lived access token has been evicted.
+    if code == SYNC_RECONNECT_REQUIRED && !current_grant_rejected {
+        return profile;
+    }
+    let reconnect_required = code == SYNC_RECONNECT_REQUIRED
+        || profile.last_error_code.as_deref() == Some(SYNC_RECONNECT_REQUIRED);
+    // Cancelling a reconnect or hitting another error does not restore the rejected grant.
+    profile.last_error_code = Some(
+        if reconnect_required {
+            SYNC_RECONNECT_REQUIRED
+        } else {
+            code
+        }
+        .to_string(),
+    );
+    profile.last_error = Some(message.to_string());
+    if reconnect_required {
+        profile.connected = false;
+    }
+    profile
 }
 
 /// Await persisted provider failure metadata without blocking an async runtime worker.
@@ -310,12 +393,15 @@ async fn record_sync_error(
     message: impl Into<String>,
 ) {
     let message = message.into();
+    let data_dir_owned = data_dir.to_path_buf();
     let _ = upsert_profile_async(data_dir, provider, move |existing| {
-        let mut profile = existing.unwrap_or_else(|| default_profile(provider));
-        ensure_domain_collections(&mut profile);
-        profile.last_error_code = Some(code.to_string());
-        profile.last_error = Some(message.clone());
-        profile
+        profile_with_sync_error(
+            existing,
+            provider,
+            code,
+            &message,
+            google_requires_reconnect(&data_dir_owned),
+        )
     })
     .await;
 }
@@ -423,6 +509,7 @@ fn resolve_discovered_sync_collection_id(
     }
 }
 
+/// Report the device preference together with actual availability of the selected unlock key.
 fn collection_status_from_manifest(
     provider: SyncProviderKind,
     manifest: Option<super::types::SyncCollectionManifest>,
@@ -434,7 +521,10 @@ fn collection_status_from_manifest(
             sync_collection_id: Some(m.sync_collection_id.clone()),
             key_policy_mode: Some(m.key_policy_mode),
             has_recovery_key: has_recovery_key_slot(&m),
-            key_cached: collection_key_cache_metadata_fresh(&m),
+            key_cached: collection_key_cache_metadata_fresh(&m) && load_collection_key(&m).is_ok(),
+            remember_on_device: m.remember_on_device.unwrap_or(true),
+            verification_error: None,
+            verification_error_code: None,
             key_cache_ttl_secs: Some(
                 m.key_cache_ttl_secs
                     .unwrap_or(SYNC_COLLECTION_KEY_CACHE_TTL_SECS),
@@ -447,6 +537,9 @@ fn collection_status_from_manifest(
             key_policy_mode: None,
             has_recovery_key: false,
             key_cached: false,
+            remember_on_device: false,
+            verification_error: None,
+            verification_error_code: None,
             key_cache_ttl_secs: None,
         },
     }
@@ -482,6 +575,7 @@ pub struct SyncHostsChangesResult {
 #[serde(rename_all = "camelCase")]
 pub struct SyncHostsUploadResult {
     pub domain: String,
+    pub host_logical_ids: Vec<String>,
     pub uploaded: u64,
     pub credentials_uploaded: u64,
     pub skipped: u64,
@@ -634,7 +728,27 @@ pub struct SyncDomainUploadResult {
     pub domain: String,
     pub uploaded: u64,
     pub skipped: u64,
+    pub missing_host_logical_ids: Vec<String>,
     pub synced_at: u64,
+}
+
+/// Optional record scope keeps existing full-domain upload callers compatible.
+#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum SyncDomainUploadScope {
+    #[default]
+    All,
+    Hosts,
+    Global,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncDomainUploadArgs {
+    #[serde(default)]
+    pub scope: SyncDomainUploadScope,
+    #[serde(default)]
+    pub host_logical_ids: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1588,6 +1702,58 @@ fn filter_global_snippet_records(records: Vec<SnippetSyncRecord>) -> (Vec<Snippe
     (filtered, skipped_host_scoped)
 }
 
+/// Select host dependencies without changing the records or exposing global snippets in a host upload.
+fn select_snippet_upload_records(
+    records: Vec<SnippetSyncRecord>,
+    scope: SyncDomainUploadScope,
+    eligible_host_ids: &HashSet<String>,
+) -> (Vec<SnippetSyncRecord>, u64) {
+    let count = records.len() as u64;
+    let selected = match scope {
+        SyncDomainUploadScope::All => records,
+        SyncDomainUploadScope::Hosts => {
+            filter_host_scoped_snippet_records(records, eligible_host_ids).0
+        }
+        SyncDomainUploadScope::Global => filter_global_snippet_records(records).0,
+    };
+    let skipped = count - selected.len() as u64;
+    (selected, skipped)
+}
+
+/// Intersect live hosts with the acknowledged upload batch; an explicit empty batch never means all hosts.
+fn restrict_upload_hosts(
+    mut eligible: HashSet<String>,
+    requested: &Option<Vec<String>>,
+) -> HashSet<String> {
+    if let Some(requested) = requested {
+        let requested = requested
+            .iter()
+            .map(|id| normalize_host_connection_id(id))
+            .collect::<HashSet<_>>();
+        eligible.retain(|id| requested.contains(id));
+    }
+    eligible
+}
+
+/// Distinguish hosts lost after acknowledgement from unrelated records intentionally excluded by scope.
+fn upload_host_scope(
+    eligible: HashSet<String>,
+    requested: &Option<Vec<String>>,
+) -> (HashSet<String>, Vec<String>) {
+    let mut missing = requested
+        .as_ref()
+        .map(|ids| {
+            ids.iter()
+                .map(|id| normalize_host_connection_id(id))
+                .filter(|id| !eligible.contains(id))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    missing.sort();
+    missing.dedup();
+    (restrict_upload_hosts(eligible, requested), missing)
+}
+
 fn normalize_tunnel_records(records: Vec<TunnelSyncRecord>) -> Vec<TunnelSyncRecord> {
     records
         .into_iter()
@@ -2191,12 +2357,8 @@ pub async fn sync_hosts_upload(
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&provider_data_dir, kind, SyncDomain::Hosts).await?;
-    let manifest = load_manifest(&provider_data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
-        })?;
+    let manifest =
+        load_verified_collection(&app, provider_impl.as_ref(), &provider_data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
 
@@ -2356,6 +2518,11 @@ pub async fn sync_hosts_upload(
 
     Ok(SyncHostsUploadResult {
         domain: "hosts".to_string(),
+        host_logical_ids: changes
+            .records
+            .iter()
+            .map(|record| record.logical_id.clone())
+            .collect(),
         uploaded,
         credentials_uploaded,
         skipped,
@@ -2373,12 +2540,8 @@ pub async fn sync_hosts_remote_inventory(
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&provider_data_dir, kind, SyncDomain::Hosts).await?;
-    let manifest = load_manifest(&provider_data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
-        })?;
+    let manifest =
+        load_verified_collection(&app, provider_impl.as_ref(), &provider_data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let local_host_ids = load_hosts_sync_records(&provider_data_dir)
@@ -2464,12 +2627,8 @@ pub async fn sync_hosts_restore(
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&provider_data_dir, kind, SyncDomain::Hosts).await?;
-    let manifest = load_manifest(&provider_data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
-        })?;
+    let manifest =
+        load_verified_collection(&app, provider_impl.as_ref(), &provider_data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let logical_id_filter = args.logical_ids.map(|ids| {
@@ -3040,12 +3199,8 @@ pub async fn sync_connections_restore(
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&provider_data_dir, kind, SyncDomain::Hosts).await?;
-    let manifest = load_manifest(&provider_data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
-        })?;
+    let manifest =
+        load_verified_collection(&app, provider_impl.as_ref(), &provider_data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let scope = load_hosts_scope_for_connections_restore(
@@ -3171,12 +3326,8 @@ pub async fn sync_connections_restore_preview(
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&provider_data_dir, kind, SyncDomain::Hosts).await?;
-    let manifest = load_manifest(&provider_data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
-        })?;
+    let manifest =
+        load_verified_collection(&app, provider_impl.as_ref(), &provider_data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let local_host_ids = local_host_connection_id_set(&provider_data_dir)?;
@@ -3309,17 +3460,34 @@ pub async fn sync_snippets_snapshot(
 pub async fn sync_tunnels_upload(
     app: tauri::AppHandle,
     provider: String,
+    args: Option<SyncDomainUploadArgs>,
 ) -> Result<SyncDomainUploadResult, String> {
+    let args = args.unwrap_or_default();
+    let scope = args.scope;
+    if scope == SyncDomainUploadScope::Global {
+        return Err(sync_local_error(
+            "invalid_sync_upload_scope",
+            "Tunnels do not have a global-snippet scope.",
+        ));
+    }
     let kind = parse_provider(&provider)?;
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&data_dir, kind, SyncDomain::Tunnels).await?;
-    let manifest = load_manifest(&data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first.".to_string())?;
+    let manifest = load_verified_collection(&app, provider_impl.as_ref(), &data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let records = load_tunnel_sync_records(&data_dir).map_err(|e| sync_error_to_string(&e))?;
+    let (records, skipped, missing_host_logical_ids) = if scope == SyncDomainUploadScope::Hosts {
+        let (eligible, missing) = upload_host_scope(
+            local_host_connection_id_set(&data_dir)?,
+            &args.host_logical_ids,
+        );
+        let (records, skipped) = filter_tunnel_records_for_hosts(records, &eligible);
+        (records, skipped, missing)
+    } else {
+        (records, 0, Vec::new())
+    };
     let mut uploaded = 0u64;
     let mut latest_synced_at = 0u64;
     for record in records {
@@ -3356,7 +3524,8 @@ pub async fn sync_tunnels_upload(
     Ok(SyncDomainUploadResult {
         domain: "tunnels".to_string(),
         uploaded,
-        skipped: 0,
+        skipped,
+        missing_host_logical_ids,
         synced_at,
     })
 }
@@ -3366,17 +3535,27 @@ pub async fn sync_tunnels_upload(
 pub async fn sync_snippets_upload(
     app: tauri::AppHandle,
     provider: String,
+    args: Option<SyncDomainUploadArgs>,
 ) -> Result<SyncDomainUploadResult, String> {
+    let args = args.unwrap_or_default();
+    let scope = args.scope;
     let kind = parse_provider(&provider)?;
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&data_dir, kind, SyncDomain::Snippets).await?;
-    let manifest = load_manifest(&data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first.".to_string())?;
+    let manifest = load_verified_collection(&app, provider_impl.as_ref(), &data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let records = load_snippet_sync_records(&data_dir).map_err(|e| sync_error_to_string(&e))?;
+    let (eligible_host_ids, missing_host_logical_ids) = if scope == SyncDomainUploadScope::Hosts {
+        upload_host_scope(
+            local_host_connection_id_set(&data_dir)?,
+            &args.host_logical_ids,
+        )
+    } else {
+        (HashSet::new(), Vec::new())
+    };
+    let (records, skipped) = select_snippet_upload_records(records, scope, &eligible_host_ids);
     let mut uploaded = 0u64;
     let mut latest_synced_at = 0u64;
     for record in records {
@@ -3413,7 +3592,8 @@ pub async fn sync_snippets_upload(
     Ok(SyncDomainUploadResult {
         domain: "snippets".to_string(),
         uploaded,
-        skipped: 0,
+        skipped,
+        missing_host_logical_ids,
         synced_at,
     })
 }
@@ -3428,9 +3608,7 @@ pub async fn sync_tunnels_restore(
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&data_dir, kind, SyncDomain::Tunnels).await?;
-    let manifest = load_manifest(&data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first.".to_string())?;
+    let manifest = load_verified_collection(&app, provider_impl.as_ref(), &data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let collected = collect_domain_records::<TunnelSyncRecord>(
@@ -3486,9 +3664,7 @@ pub async fn sync_snippets_restore(
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&data_dir, kind, SyncDomain::Snippets).await?;
-    let manifest = load_manifest(&data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first.".to_string())?;
+    let manifest = load_verified_collection(&app, provider_impl.as_ref(), &data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let collected = collect_domain_records::<SnippetSyncRecord>(
@@ -3544,9 +3720,7 @@ pub async fn sync_settings_upload(
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&data_dir, kind, SyncDomain::Settings).await?;
-    let manifest = load_manifest(&data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first.".to_string())?;
+    let manifest = load_verified_collection(&app, provider_impl.as_ref(), &data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let existing = collect_domain_records::<SettingsSyncRecord>(
@@ -3587,6 +3761,7 @@ pub async fn sync_settings_upload(
         domain: "settings".to_string(),
         uploaded: 1,
         skipped: 0,
+        missing_host_logical_ids: Vec::new(),
         synced_at,
     })
 }
@@ -3601,9 +3776,7 @@ pub async fn sync_settings_restore(
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&data_dir, kind, SyncDomain::Settings).await?;
-    let manifest = load_manifest(&data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first.".to_string())?;
+    let manifest = load_verified_collection(&app, provider_impl.as_ref(), &data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
     let collected = collect_domain_records::<SettingsSyncRecord>(
@@ -3637,20 +3810,88 @@ pub async fn sync_settings_restore(
     })
 }
 
+/// Read actual unlock availability and expire outdated device keys.
 #[tauri::command]
 pub async fn sync_collection_status(
     app: tauri::AppHandle,
     provider: String,
+    force_refresh: Option<bool>,
 ) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     let kind = parse_provider(&provider)?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
     let mut manifest =
         load_manifest(&provider_data_dir, kind).map_err(|e| sync_error_to_string(&e))?;
+    let mut verification_error = None;
+    let mut verification_error_code = None;
     if let Some(ref mut m) = manifest {
         let _ = enforce_collection_key_cache_ttl(&provider_data_dir, m)
             .map_err(|e| sync_error_to_string(&e))?;
+        if collection_key_cache_metadata_fresh(m) && load_collection_key(m).is_ok() {
+            let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
+            if let Err(error) = verify_provider_collection(
+                &app,
+                provider_impl.as_ref(),
+                &provider_data_dir,
+                m,
+                force_refresh.unwrap_or(false),
+            )
+            .await
+            {
+                verification_error = Some(error.message);
+                verification_error_code = Some(error.code.to_string());
+            }
+        }
     }
-    Ok(collection_status_from_manifest(kind, manifest))
+    let mut status = collection_status_from_manifest(kind, manifest);
+    if verification_error.is_some() {
+        status.key_cached = false;
+        status.verification_error = verification_error;
+        status.verification_error_code = verification_error_code;
+    }
+    Ok(status)
+}
+
+/// Read Drive through the existing provider boundary while the caller holds the security gate.
+async fn verify_provider_collection(
+    app: &tauri::AppHandle,
+    provider: &dyn VaultProviderV1,
+    data_dir: &Path,
+    manifest: &mut SyncCollectionManifest,
+    force: bool,
+) -> SyncResult<()> {
+    let id = manifest.sync_collection_id.clone();
+    verify_collection_wrap(data_dir, manifest, force, || async {
+        download_remote_collection_key_wrap(provider, app, &id).await
+    })
+    .await
+}
+
+/// All encrypted backup commands must pass the same native freshness gate before reading a cached key.
+async fn load_verified_collection(
+    app: &tauri::AppHandle,
+    provider: &dyn VaultProviderV1,
+    data_dir: &Path,
+    kind: SyncProviderKind,
+) -> Result<SyncCollectionManifest, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
+    let mut manifest = load_manifest(data_dir, kind)
+        .map_err(|e| sync_error_to_string(&e))?
+        .ok_or_else(|| {
+            "[sync_collection_not_configured] Set up Google encryption first.".to_string()
+        })?;
+    enforce_collection_key_cache_ttl(data_dir, &mut manifest)
+        .map_err(|e| sync_error_to_string(&e))?;
+    if !collection_key_cache_metadata_fresh(&manifest) || load_collection_key(&manifest).is_err() {
+        return Err(
+            "[sync_collection_key_missing] Unlock Google encryption on this device first."
+                .to_string(),
+        );
+    }
+    verify_provider_collection(app, provider, data_dir, &mut manifest, false)
+        .await
+        .map_err(|e| sync_error_to_string(&e))?;
+    Ok(manifest)
 }
 
 #[tauri::command]
@@ -3667,6 +3908,7 @@ pub async fn sync_collection_discover_remote(
     Ok(SyncCollectionDiscoverResult { collections })
 }
 
+/// Configure Google encryption with an explicit remembered or session-only unlock choice.
 #[tauri::command]
 pub async fn sync_collection_setup(
     app: tauri::AppHandle,
@@ -3674,6 +3916,7 @@ pub async fn sync_collection_setup(
     provider: String,
     args: SyncCollectionSetupArgs,
 ) -> Result<SyncCollectionSetupResult, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     clear_connections_drive_snapshot();
     let kind = parse_provider(&provider)?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
@@ -3724,7 +3967,7 @@ pub async fn sync_collection_setup(
         }
     }
 
-    let existing_manifest =
+    let mut existing_manifest =
         load_manifest(&provider_data_dir, kind).map_err(|e| sync_error_to_string(&e))?;
     let discovered_sync_collection_id = if existing_manifest.is_none() {
         let collection_ids = provider_impl
@@ -3740,67 +3983,77 @@ pub async fn sync_collection_setup(
         None
     };
 
-    // Passphrase recovery after local wipe: download key-wrap blob from Drive first.
-    // Ok(None) = wrap not found (older backups). Err = propagate so callers see
-    // network/auth failures instead of sync_collection_key_unrecoverable.
-    let remote_key_wrap = if existing_manifest.is_none() {
-        if let Some(collection_id) = discovered_sync_collection_id.as_deref() {
-            match download_remote_collection_key_wrap(provider_impl.as_ref(), &app, collection_id)
-                .await
-            {
-                Ok(Some(wrap)) => Some(wrap),
-                Ok(None) => {
-                    return Err(
-                        "[sync_collection_key_unrecoverable] No encryption key wrap was found for this Drive backup on this device or on Drive. Older backups created before key-wrap cloud backup cannot be recovered with the passphrase alone after a full local reset. Start a new empty collection and re-upload hosts, or recover from a machine that still has the original key."
-                            .to_string(),
-                    );
-                }
-                Err(error) => {
-                    eprintln!(
-                        "[sync] Failed to download collection key wrap from provider: {error}"
-                    );
-                    return Err(error);
-                }
-            }
-        } else {
-            None
-        }
+    // Existing devices must check Drive too; a local remembered key cannot authorize an old password.
+    let collection_id = existing_manifest
+        .as_ref()
+        .map(|m| m.sync_collection_id.as_str())
+        .or(discovered_sync_collection_id.as_deref());
+    let remote_key_wrap = if let Some(id) = collection_id {
+        download_remote_collection_key_wrap(provider_impl.as_ref(), &app, id)
+            .await
+            .map_err(|e| sync_error_to_string(&e))?
     } else {
         None
     };
+    if let Some(ref mut local) = existing_manifest {
+        invalidate_collection_verification(local);
+        if let Some(remote) = &remote_key_wrap {
+            reconcile_verified_wrap(&provider_data_dir, local, remote)
+                .map_err(|e| sync_error_to_string(&e))?;
+        } else if local.verified_passphrase_revision.is_some() {
+            return Err("[sync_collection_remote_wrap_missing] The current encryption key wrap is missing from Drive. Restore it before unlocking this backup.".to_string());
+        }
+        if recovery_key.is_none() && local.key_wrap_salt.is_some() {
+            validate_collection_passphrase(local, &passphrase)
+                .map_err(|e| sync_error_to_string(&e))?;
+        }
+    } else if discovered_sync_collection_id.is_some() && remote_key_wrap.is_none() {
+        return Err("[sync_collection_key_unrecoverable] No encryption key wrap was found for this Drive backup. Recover from a device that still has its encryption metadata.".to_string());
+    }
     let linking_existing_backup = remote_key_wrap.is_some();
 
-    let outcome = setup_manifest(
+    let mut outcome = setup_manifest_with_remember(
         &provider_data_dir,
         kind,
         args.key_policy_mode,
         &passphrase,
-        args.has_recovery_key,
+        args.has_recovery_key && !linking_existing_backup,
         discovered_sync_collection_id,
         remote_key_wrap,
         recovery_key.as_deref(),
+        args.remember_on_device,
     )
     .map_err(|e| sync_error_to_string(&e))?;
 
     // Relink must not rewrite the Drive wrap. A previous bug re-wrapped with a
     // mistyped passphrase and uploaded it, locking the user out of the original.
     // Recovery-key unlock with an empty passphrase also preserves the existing wrap.
-    let unlocked_with_recovery_only = recovery_key.is_some() && passphrase.is_empty();
-    if !linking_existing_backup && !unlocked_with_recovery_only {
-        if let Err(error) =
-            upload_remote_collection_key_wrap(provider_impl.as_ref(), &app, &outcome.manifest).await
+    let mut verification_error = None;
+    // Legacy recovery-only adoption preserves its passphrase slot and publishes it after authentication.
+    if !linking_existing_backup {
+        if upload_remote_collection_key_wrap(provider_impl.as_ref(), &app, &outcome.manifest)
+            .await
+            .is_err()
         {
-            eprintln!(
-                "[sync] Failed to upload collection key wrap to provider (passphrase recovery may not work after wipe): {}",
-                error
-            );
+            verification_error = Some("Could not confirm the Google encryption metadata on Drive. Save your recovery key and unlock again while online before using backup actions.".to_string());
         }
     }
-
-    let status = collection_status_from_manifest(kind, Some(outcome.manifest));
+    if verification_error.is_none() {
+        if let Err(error) =
+            record_collection_verification(&provider_data_dir, &mut outcome.manifest)
+        {
+            verification_error = Some(error.message);
+        }
+    }
+    let mut status = collection_status_from_manifest(kind, Some(outcome.manifest));
+    if verification_error.is_some() {
+        status.key_cached = false;
+        status.verification_error = verification_error;
+    }
     Ok(SyncCollectionSetupResult {
         status,
         recovery_key: outcome.recovery_key,
+        incomplete_rotation: None,
     })
 }
 
@@ -3809,7 +4062,7 @@ async fn download_remote_collection_key_wrap(
     provider_impl: &dyn VaultProviderV1,
     app: &tauri::AppHandle,
     sync_collection_id: &str,
-) -> Result<Option<RemoteCollectionKeyWrapV1>, String> {
+) -> SyncResult<Option<RemoteCollectionKeyWrapV1>> {
     let object_name = collection_key_wrap_object_name(sync_collection_id);
     let object = ProviderCredentialObject {
         object_name: object_name.clone(),
@@ -3822,12 +4075,9 @@ async fn download_remote_collection_key_wrap(
         // Do not match substring "not found" — HTTP 404/401 messages can contain that
         // and would hide real provider/auth failures.
         Err(error) if error.code == "provider_object_not_found" => return Ok(None),
-        Err(error) => return Err(sync_error_to_string(&error)),
+        Err(error) => return Err(error),
     };
-    let wrap: RemoteCollectionKeyWrapV1 = serde_json::from_slice(&bytes).map_err(|e| {
-        format!("[sync_collection_key_wrap_parse_failed] Invalid remote key wrap: {e}")
-    })?;
-    Ok(Some(wrap))
+    parse_remote_collection_key_wrap(&bytes).map(Some)
 }
 
 async fn upload_remote_collection_key_wrap(
@@ -3849,12 +4099,43 @@ async fn upload_remote_collection_key_wrap(
     Ok(())
 }
 
+/// Re-read before publication or compensation and reject an observed conflict.
+/// Drive's read/write gap remains best-effort; this is not an atomic compare-and-exchange.
+async fn replace_remote_collection_key_wrap(
+    provider: &dyn VaultProviderV1,
+    app: &tauri::AppHandle,
+    expected: &SyncCollectionManifest,
+    replacement: &SyncCollectionManifest,
+) -> SyncResult<()> {
+    let remote =
+        download_remote_collection_key_wrap(provider, app, &expected.sync_collection_id).await?;
+    check_key_wrap_snapshot(expected, remote.as_ref())?;
+    upload_remote_collection_key_wrap(provider, app, replacement)
+        .await
+        .map_err(|error| SyncError::new("sync_collection_key_wrap_upload_failed", error))
+}
+
+/// Check the local snapshot before rebasing an explicitly confirmed retry on the latest Drive settings.
+async fn prepare_current_key_wrap(
+    provider: &dyn VaultProviderV1,
+    app: &tauri::AppHandle,
+    data_dir: &Path,
+    manifest: &mut SyncCollectionManifest,
+    accept_remote_changes: bool,
+) -> SyncResult<()> {
+    let remote =
+        download_remote_collection_key_wrap(provider, app, &manifest.sync_collection_id).await?;
+    reconcile_key_wrap_change(data_dir, manifest, remote.as_ref(), accept_remote_changes)
+}
+
+/// Authenticate a backup secret and retain its key according to the device preference.
 #[tauri::command]
 pub async fn sync_collection_unlock(
     app: tauri::AppHandle,
     provider: String,
     args: SyncCollectionUnlockArgs,
 ) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     let kind = parse_provider(&provider)?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
     let mut manifest = load_manifest(&provider_data_dir, kind)
@@ -3869,106 +4150,235 @@ pub async fn sync_collection_unlock(
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty());
-    if let Some(recovery_key) = recovery_key {
-        unlock_collection_key_with_recovery_key(&provider_data_dir, &mut manifest, recovery_key)
-            .map_err(|e| sync_error_to_string(&e))?;
-    } else {
-        let passphrase = args
-            .passphrase
-            .as_deref()
-            .map(str::trim)
-            .unwrap_or_default();
-        if passphrase.len() < SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH {
-            return Err(format!(
-                "[invalid_sync_passphrase_length] Sync passphrase must be at least {} characters.",
-                SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH
-            ));
-        }
-        unlock_collection_key_with_passphrase(&provider_data_dir, &mut manifest, passphrase)
-            .map_err(|e| sync_error_to_string(&e))?;
+    let passphrase = args
+        .passphrase
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or_default();
+    if recovery_key.is_none() && passphrase.len() < SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH {
+        return Err(format!(
+            "[invalid_sync_passphrase_length] Sync passphrase must be at least {} characters.",
+            SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH
+        ));
     }
+    let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
+    let id = manifest.sync_collection_id.clone();
+    unlock_verified_collection(
+        &provider_data_dir,
+        &mut manifest,
+        &args,
+        || async { download_remote_collection_key_wrap(provider_impl.as_ref(), &app, &id).await },
+        |snapshot| {
+            let provider = provider_impl.as_ref();
+            let app = &app;
+            async move {
+                upload_remote_collection_key_wrap(provider, app, &snapshot)
+                    .await
+                    .map_err(|error| {
+                        SyncError::new("sync_collection_key_wrap_upload_failed", error)
+                    })
+            }
+        },
+    )
+    .await
+    .map_err(|e| sync_error_to_string(&e))?;
 
     Ok(collection_status_from_manifest(kind, Some(manifest)))
 }
 
+/// Publish and commit a new recovery wrap while preserving the collection data key.
 #[tauri::command]
 pub async fn sync_collection_regenerate_recovery_key(
     app: tauri::AppHandle,
     provider: String,
+    accept_remote_changes: Option<bool>,
 ) -> Result<SyncCollectionSetupResult, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     let kind = parse_provider(&provider)?;
     let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
     let provider_data_dir = crate::commands::get_data_dir(&app);
-    // Keep the pre-rotation manifest so we can restore Drive if local save fails after upload.
-    let previous_manifest = load_manifest(&provider_data_dir, kind)
+    let mut previous_manifest = load_manifest(&provider_data_dir, kind)
         .map_err(|e| sync_error_to_string(&e))?
         .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
+            "[sync_collection_not_configured] Set up Google encryption first.".to_string()
         })?;
-    // In-memory only until Drive upload + local save succeed — prior local slot stays intact on failure.
+    enforce_collection_key_cache_ttl(&provider_data_dir, &mut previous_manifest)
+        .map_err(|e| sync_error_to_string(&e))?;
+    prepare_current_key_wrap(
+        provider_impl.as_ref(),
+        &app,
+        &provider_data_dir,
+        &mut previous_manifest,
+        accept_remote_changes.unwrap_or(false),
+    )
+    .await
+    .map_err(|e| sync_error_to_string(&e))?;
     let outcome =
-        regenerate_recovery_key(&provider_data_dir, kind).map_err(|e| sync_error_to_string(&e))?;
-    upload_remote_collection_key_wrap(provider_impl.as_ref(), &app, &outcome.manifest).await?;
-    if let Err(error) = save_manifest(&provider_data_dir, &outcome.manifest) {
-        let save_error = sync_error_to_string(&error);
-        // Upload already replaced the remote wrap; put the previous one back so the old
-        // recovery key keeps working. Do not return the new key.
-        if let Err(rollback_error) =
-            upload_remote_collection_key_wrap(provider_impl.as_ref(), &app, &previous_manifest)
-                .await
-        {
-            eprintln!(
-                "[sync] Recovery-key rotation: local save failed ({save_error}) and remote rollback failed ({rollback_error})"
-            );
-            return Err(format!(
-                "[sync_collection_recovery_rotation_inconsistent] Local recovery key could not be saved ({save_error}), and restoring the previous Drive wrap also failed ({rollback_error}). Retry regenerate while online; keep your previous recovery key until rotation succeeds."
-            ));
-        }
-        return Err(format!(
-            "[sync_collection_recovery_rotation_save_failed] Local recovery key could not be saved after Drive upload ({save_error}). The previous Drive wrap was restored; your old recovery key still works. Retry regenerate."
-        ));
-    }
-    let status = collection_status_from_manifest(kind, Some(outcome.manifest));
-    Ok(SyncCollectionSetupResult {
-        status,
-        recovery_key: outcome.recovery_key,
-    })
+        regenerate_recovery_key(previous_manifest.clone()).map_err(|e| sync_error_to_string(&e))?;
+    let commit =
+        commit_key_wrap_change(
+            KeyWrapChange::RecoveryKey,
+            &previous_manifest,
+            &outcome.manifest,
+            |expected, manifest| {
+                let provider = provider_impl.as_ref();
+                let app = &app;
+                async move {
+                    replace_remote_collection_key_wrap(provider, app, &expected, &manifest).await
+                }
+            },
+            |manifest| save_manifest_checked(&provider_data_dir, manifest),
+        )
+        .await;
+    let manifest = if commit.is_ok() {
+        outcome.manifest
+    } else {
+        load_manifest(&provider_data_dir, kind)
+            .ok()
+            .flatten()
+            .unwrap_or(previous_manifest)
+    };
+    finish_recovery_rotation(
+        &provider_data_dir,
+        kind,
+        manifest,
+        outcome.recovery_key,
+        commit,
+    )
 }
 
+/// Preserve published recovery material when post-commit verification fails, retaining the normal success shape.
+fn finish_recovery_rotation(
+    data_dir: &Path,
+    kind: SyncProviderKind,
+    mut manifest: SyncCollectionManifest,
+    recovery_key: Option<String>,
+    mut commit: SyncResult<()>,
+) -> Result<SyncCollectionSetupResult, String> {
+    if commit.is_ok() {
+        if let Err(error) = record_collection_verification(data_dir, &mut manifest) {
+            invalidate_collection_verification(&manifest);
+            commit = Err(SyncError::new(
+                "sync_collection_recovery_rotation_inconsistent",
+                format!(
+                    "The new recovery key was published, but local verification failed. {}",
+                    error.message
+                ),
+            ));
+        }
+    } else {
+        invalidate_collection_verification(&manifest);
+    }
+    let status = collection_status_from_manifest(kind, Some(manifest));
+    recovery_rotation_response(status, recovery_key, commit).map_err(|e| sync_error_to_string(&e))
+}
+
+/// Authenticate the current Drive passphrase and replace its wrap without rewriting backup records.
+#[tauri::command]
+pub async fn sync_collection_change_passphrase(
+    app: tauri::AppHandle,
+    provider: String,
+    args: super::types::SyncCollectionChangePassphraseArgs,
+) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
+    let current = zeroize::Zeroizing::new(args.current_passphrase);
+    let next = zeroize::Zeroizing::new(args.new_passphrase);
+    if current.trim().len() < SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH
+        || next.trim().len() < SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH
+    {
+        return Err(format!(
+            "[invalid_sync_passphrase_length] Passphrases must be at least {} characters.",
+            SYNC_COLLECTION_PASSPHRASE_MIN_LENGTH
+        ));
+    }
+    let kind = parse_provider(&provider)?;
+    let data_dir = crate::commands::get_data_dir(&app);
+    let provider_impl = provider_for(kind).map_err(|e| sync_error_to_string(&e))?;
+    let mut previous = load_manifest(&data_dir, kind)
+        .map_err(|e| sync_error_to_string(&e))?
+        .ok_or_else(|| {
+            "[sync_collection_not_configured] Set up Google encryption first.".to_string()
+        })?;
+    enforce_collection_key_cache_ttl(&data_dir, &mut previous)
+        .map_err(|e| sync_error_to_string(&e))?;
+    if !collection_key_cache_metadata_fresh(&previous) {
+        return Err("[sync_collection_key_missing] Unlock Google encryption before changing its passphrase.".to_string());
+    }
+    prepare_current_key_wrap(
+        provider_impl.as_ref(),
+        &app,
+        &data_dir,
+        &mut previous,
+        args.accept_remote_changes,
+    )
+    .await
+    .map_err(|e| sync_error_to_string(&e))?;
+    let preparation = previous.clone();
+    let mut changed = tauri::async_runtime::spawn_blocking(move || {
+        prepare_passphrase_change(&preparation, current.trim(), next.trim())
+    })
+    .await
+    .map_err(|_| {
+        "[sync_collection_passphrase_change_failed] Could not prepare the passphrase change."
+            .to_string()
+    })?
+    .map_err(|e| sync_error_to_string(&e))?;
+    commit_key_wrap_change(
+        KeyWrapChange::Passphrase,
+        &previous,
+        &changed,
+        |expected, manifest| {
+            let provider = provider_impl.as_ref();
+            let app = &app;
+            async move {
+                replace_remote_collection_key_wrap(provider, app, &expected, &manifest).await
+            }
+        },
+        |manifest| save_manifest_checked(&data_dir, manifest),
+    )
+    .await
+    .map_err(|e| sync_error_to_string(&e))?;
+    record_collection_verification(&data_dir, &mut changed)
+        .map_err(|e| sync_error_to_string(&e))?;
+    Ok(collection_status_from_manifest(kind, Some(changed)))
+}
+
+/// Clear Google collection unlock material on this device.
 #[tauri::command]
 pub async fn sync_collection_lock(
     app: tauri::AppHandle,
     provider: String,
 ) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     let kind = parse_provider(&provider)?;
-    let provider_data_dir = crate::commands::get_data_dir(&app);
-    let manifest = load_manifest(&provider_data_dir, kind).map_err(|e| sync_error_to_string(&e))?;
-    let mut manifest = manifest.ok_or_else(|| {
-        "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-            .to_string()
-    })?;
-    clear_collection_key_cache(&manifest).map_err(|e| sync_error_to_string(&e))?;
-    manifest.key_cache_unlocked_at = None;
-    manifest.updated_at = now_secs();
-    save_manifest(&provider_data_dir, &manifest).map_err(|e| sync_error_to_string(&e))?;
+    let data_dir = crate::commands::get_data_dir(&app);
+    let manifest =
+        lock_collection_on_device(&data_dir, kind, false).map_err(|e| sync_error_to_string(&e))?;
     Ok(collection_status_from_manifest(kind, Some(manifest)))
 }
 
+/// Remove remembered and session unlock keys and persist the device opt-out.
 #[tauri::command]
 pub async fn sync_collection_forget_key(
     app: tauri::AppHandle,
     provider: String,
 ) -> Result<SyncCollectionStatus, String> {
-    sync_collection_lock(app, provider).await
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
+    let kind = parse_provider(&provider)?;
+    let data_dir = crate::commands::get_data_dir(&app);
+    let manifest =
+        lock_collection_on_device(&data_dir, kind, true).map_err(|e| sync_error_to_string(&e))?;
+    Ok(collection_status_from_manifest(kind, Some(manifest)))
 }
 
+/// Update the existing bounded device unlock lifetime.
 #[tauri::command]
 pub async fn sync_collection_set_cache_ttl(
     app: tauri::AppHandle,
     provider: String,
     ttl_secs: u64,
 ) -> Result<SyncCollectionStatus, String> {
+    let _operation = COLLECTION_SECURITY_LOCK.lock().await;
     if !(300..=604800).contains(&ttl_secs) {
         return Err(
             "[invalid_sync_cache_ttl] Cache TTL must be between 300 and 604800 seconds."
@@ -3998,11 +4408,9 @@ pub async fn sync_status(
 
     let profile = if existing.is_none() {
         if let Some(snapshot) = snapshot_from_legacy(kind, &provider_data_dir) {
-            upsert_profile_async(&provider_data_dir, kind, move |old| {
-                sync_profile_from_snapshot(kind, snapshot.clone(), old)
-            })
-            .await
-            .map_err(|e| sync_error_to_string(&e))?
+            publish_provider_status_snapshot(&provider_data_dir, kind, snapshot)
+                .await
+                .map_err(|e| sync_error_to_string(&e))?
         } else {
             default_profile(kind)
         }
@@ -4012,11 +4420,9 @@ pub async fn sync_status(
 
     match provider_impl.status(&app).await {
         Ok(snapshot) => {
-            let profile = upsert_profile_async(&provider_data_dir, kind, move |old| {
-                sync_profile_from_snapshot(kind, snapshot.clone(), old)
-            })
-            .await
-            .map_err(|e| sync_error_to_string(&e))?;
+            let profile = publish_provider_status_snapshot(&provider_data_dir, kind, snapshot)
+                .await
+                .map_err(|e| sync_error_to_string(&e))?;
             Ok(status_from_profile(
                 profile,
                 provider_impl.kind(),
@@ -4025,9 +4431,21 @@ pub async fn sync_status(
         }
         Err(error) => {
             record_sync_error(&provider_data_dir, kind, error.code, error.message.clone()).await;
-            let mut degraded = profile;
-            degraded.last_error_code = Some(error.code.to_string());
-            degraded.last_error = Some(error.message);
+            // Read back the serialized result: terminal precedence and stale-error rejection
+            // must agree between the returned status and the persisted profile.
+            let degraded = get_profile_async(&provider_data_dir, kind)
+                .await
+                .ok()
+                .flatten()
+                .unwrap_or_else(|| {
+                    profile_with_sync_error(
+                        Some(profile),
+                        kind,
+                        error.code,
+                        &error.message,
+                        google_requires_reconnect(&provider_data_dir),
+                    )
+                });
             Ok(status_from_profile(
                 degraded,
                 provider_impl.kind(),
@@ -4151,12 +4569,7 @@ pub async fn sync_disconnect(app: tauri::AppHandle, provider: String) -> Result<
 
     match provider_impl.disconnect(&app).await {
         Ok(()) => {
-            if let Ok(Some(mut manifest)) = load_manifest(&provider_data_dir, kind) {
-                let _ = clear_collection_key_cache(&manifest);
-                manifest.key_cache_unlocked_at = None;
-                manifest.updated_at = now_secs();
-                let _ = save_manifest(&provider_data_dir, &manifest);
-            }
+            clear_disconnected_collection_key_cache(&provider_data_dir, kind).await;
             let _ = upsert_profile_async(&provider_data_dir, kind, move |existing| {
                 let mut profile = existing.unwrap_or_else(|| default_profile(kind));
                 profile.connected = false;
@@ -4244,12 +4657,8 @@ pub async fn sync_upload_credential(
     let provider_data_dir = crate::commands::get_data_dir(&app);
     ensure_domain_enabled_for_provider(&provider_data_dir, kind, SyncDomain::Vault).await?;
 
-    let manifest = load_manifest(&provider_data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
-        })?;
+    let manifest =
+        load_verified_collection(&app, provider_impl.as_ref(), &provider_data_dir, kind).await?;
 
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
@@ -4356,12 +4765,8 @@ pub async fn sync_upload_credentials(
     let gate = upload_state::upload_gate(&provider_data_dir);
     let _upload_guard = gate.lock().await;
 
-    let manifest = load_manifest(&provider_data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
-        })?;
+    let manifest =
+        load_verified_collection(&app, provider_impl.as_ref(), &provider_data_dir, kind).await?;
 
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
@@ -4499,12 +4904,8 @@ pub async fn sync_restore_preview(
         }
     }
 
-    let manifest = load_manifest(&provider_data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
-        })?;
+    let manifest =
+        load_verified_collection(&app, provider_impl.as_ref(), &provider_data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
 
@@ -4668,12 +5069,8 @@ pub async fn sync_restore_credentials(
         }
     }
 
-    let manifest = load_manifest(&provider_data_dir, kind)
-        .map_err(|e| sync_error_to_string(&e))?
-        .ok_or_else(|| {
-            "[sync_collection_not_configured] Sync collection is not configured. Set up sync key first."
-                .to_string()
-        })?;
+    let manifest =
+        load_verified_collection(&app, provider_impl.as_ref(), &provider_data_dir, kind).await?;
     let collection_key = load_collection_key(&manifest).map_err(|e| sync_error_to_string(&e))?;
     let secret_key = SecretKey::from_bytes(collection_key);
 
@@ -4779,9 +5176,349 @@ pub async fn sync_download(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sync::collection::save_manifest;
     use crate::types::{CredentialItemKind, CredentialPurpose, CredentialRef};
     use crate::vault::credential::secret_values_from_legacy;
     use crate::vault::types::PlaintextRecord;
+
+    #[test]
+    fn scoped_upload_reports_acknowledged_hosts_lost_after_host_publication() {
+        let live = HashSet::from(["host-a".to_string(), "unrelated-local".to_string()]);
+        let (eligible, missing) = upload_host_scope(
+            live.clone(),
+            &Some(vec!["host-a".into(), "deleted-host".into()]),
+        );
+        assert_eq!(eligible, HashSet::from(["host-a".to_string()]));
+        assert_eq!(missing, vec!["deleted-host".to_string()]);
+        let (_, missing) = upload_host_scope(live, &Some(vec!["host-a".into()]));
+        assert!(missing.is_empty());
+        // Independent uploads provide no acknowledged host set, even if the live set becomes empty.
+        for live in [HashSet::from(["host-a".to_string()]), HashSet::new()] {
+            let (eligible, missing) = upload_host_scope(live.clone(), &None);
+            assert_eq!(eligible, live);
+            assert!(missing.is_empty());
+        }
+        assert_eq!(
+            SyncDomainUploadArgs::default().scope,
+            SyncDomainUploadScope::All
+        );
+    }
+
+    #[tokio::test]
+    async fn recovery_publication_conflict_rejects_without_returning_unused_recovery_material() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest = credential_test_manifest();
+        let saved = std::cell::Cell::new(false);
+        let commit = commit_key_wrap_change(
+            KeyWrapChange::RecoveryKey,
+            &manifest,
+            &manifest,
+            |_, _| async {
+                Err(SyncError::new(
+                    "sync_collection_wrap_conflict",
+                    "fixture conflict",
+                ))
+            },
+            |_| {
+                saved.set(true);
+                Ok(())
+            },
+        )
+        .await;
+        let error = finish_recovery_rotation(
+            dir.path(),
+            SyncProviderKind::Google,
+            manifest,
+            Some("fixture-unused-recovery-key".into()),
+            commit,
+        )
+        .unwrap_err();
+        assert_eq!(error, "[sync_collection_wrap_conflict] fixture conflict");
+        assert!(!saved.get());
+        assert!(!error.contains("fixture-unused-recovery-key"));
+    }
+
+    #[tokio::test]
+    async fn queued_status_snapshot_preserves_a_rejection_written_before_its_callback() {
+        let dir = tempfile::tempdir().unwrap();
+        let kind = SyncProviderKind::Google;
+        let snapshot = ProviderStatusSnapshot {
+            connected: true,
+            email: Some("fixture@example.test".into()),
+            avatar_url: None,
+            last_sync: Some(123),
+        };
+        publish_provider_status_snapshot(dir.path(), kind, snapshot.clone())
+            .await
+            .unwrap();
+        let early_profile = get_profile_async(dir.path(), kind).await.unwrap().unwrap();
+        assert!(early_profile.connected);
+
+        let (started, ready) = tokio::sync::oneshot::channel();
+        let (release, resume) = std::sync::mpsc::channel();
+        let data_dir = dir.path().to_path_buf();
+        let owner = run_profile_io(move || {
+            started.send(()).unwrap();
+            resume.recv().unwrap();
+            super::super::profiles::upsert_profile(&data_dir, kind, |old| {
+                profile_with_sync_error(
+                    old,
+                    kind,
+                    SYNC_RECONNECT_REQUIRED,
+                    "fixture rejection",
+                    true,
+                )
+            })
+        });
+        tokio::pin!(owner);
+        assert!(futures_util::poll!(&mut owner).is_pending());
+        ready.await.unwrap();
+        let publication = publish_provider_status_snapshot(dir.path(), kind, snapshot);
+        tokio::pin!(publication);
+        assert!(futures_util::poll!(&mut publication).is_pending());
+        release.send(()).unwrap();
+        owner.await.unwrap();
+        let profile = publication.await.unwrap();
+        assert!(!profile.connected);
+        assert_eq!(
+            profile.last_error_code.as_deref(),
+            Some(SYNC_RECONNECT_REQUIRED)
+        );
+        assert_eq!(profile.last_error.as_deref(), Some("fixture rejection"));
+        assert_eq!(profile.last_sync, Some(123));
+        let persisted = get_profile_async(dir.path(), kind).await.unwrap().unwrap();
+        assert_eq!(
+            serde_json::to_value(profile).unwrap(),
+            serde_json::to_value(persisted).unwrap()
+        );
+    }
+
+    #[test]
+    fn status_publication_requires_accepted_credentials_to_clear_terminal_rejection() {
+        let kind = SyncProviderKind::Google;
+        let snapshot = ProviderStatusSnapshot {
+            connected: true,
+            email: Some("fixture-replacement@example.test".into()),
+            avatar_url: None,
+            last_sync: None,
+        };
+        let rejected = profile_with_sync_error(
+            Some(sync_profile_from_snapshot(kind, snapshot.clone(), None)),
+            kind,
+            SYNC_RECONNECT_REQUIRED,
+            "fixture rejected grant",
+            true,
+        );
+        for current_grant_rejected in [false, true] {
+            let preserved = profile_from_status_snapshot(
+                kind,
+                snapshot.clone(),
+                Some(rejected.clone()),
+                current_grant_rejected,
+                false,
+            );
+            assert!(!preserved.connected);
+            assert_eq!(
+                preserved.last_error_code.as_deref(),
+                Some(SYNC_RECONNECT_REQUIRED)
+            );
+        }
+        let restored =
+            profile_from_status_snapshot(kind, snapshot.clone(), Some(rejected), false, true);
+        assert!(restored.connected);
+        assert!(restored.last_error_code.is_none());
+        let first_rejection = profile_from_status_snapshot(kind, snapshot, None, true, false);
+        assert!(!first_rejection.connected);
+        assert_eq!(
+            first_rejection.last_error_code.as_deref(),
+            Some(SYNC_RECONNECT_REQUIRED)
+        );
+    }
+
+    #[tokio::test]
+    async fn terminal_oauth_error_preserves_backup_and_identity_until_explicit_reconnect() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest = credential_test_manifest();
+        save_manifest(dir.path(), &manifest).unwrap();
+        let before = serde_json::to_value(&manifest).unwrap();
+        upsert_profile_async(dir.path(), SyncProviderKind::Google, |_| {
+            let mut profile = default_profile(SyncProviderKind::Google);
+            profile.connected = true;
+            profile.email = Some("fixture@example.test".into());
+            profile.last_sync = Some(123);
+            profile
+        })
+        .await
+        .unwrap();
+        upsert_profile_async(dir.path(), SyncProviderKind::Google, |existing| {
+            profile_with_sync_error(
+                existing,
+                SyncProviderKind::Google,
+                SYNC_RECONNECT_REQUIRED,
+                "fixture expired grant",
+                true,
+            )
+        })
+        .await
+        .unwrap();
+        let profile = get_profile_async(dir.path(), SyncProviderKind::Google)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!profile.connected);
+        assert_eq!(
+            profile.last_error_code.as_deref(),
+            Some(SYNC_RECONNECT_REQUIRED)
+        );
+        assert_eq!(profile.email.as_deref(), Some("fixture@example.test"));
+        assert_eq!(profile.last_sync, Some(123));
+        record_sync_error(
+            dir.path(),
+            SyncProviderKind::Google,
+            "oauth_access_denied",
+            "fixture reconnect cancelled",
+        )
+        .await;
+        let profile = get_profile_async(dir.path(), SyncProviderKind::Google)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!profile.connected);
+        assert_eq!(
+            profile.last_error_code.as_deref(),
+            Some(SYNC_RECONNECT_REQUIRED)
+        );
+        let reconnected = sync_profile_from_snapshot(
+            SyncProviderKind::Google,
+            ProviderStatusSnapshot {
+                connected: true,
+                email: Some("fixture@example.test".into()),
+                avatar_url: None,
+                last_sync: None,
+            },
+            Some(profile),
+        );
+        assert!(reconnected.connected);
+        assert!(reconnected.last_error_code.is_none());
+        assert_eq!(reconnected.last_sync, Some(123));
+        upsert_profile_async(dir.path(), SyncProviderKind::Google, move |_| {
+            reconnected.clone()
+        })
+        .await
+        .unwrap();
+        record_sync_error(
+            dir.path(),
+            SyncProviderKind::Google,
+            SYNC_RECONNECT_REQUIRED,
+            "fixture obsolete grant error",
+        )
+        .await;
+        let after = get_profile_async(dir.path(), SyncProviderKind::Google)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(after.connected);
+        assert!(after.last_error_code.is_none());
+        assert_eq!(
+            serde_json::to_value(
+                load_manifest(dir.path(), SyncProviderKind::Google)
+                    .unwrap()
+                    .unwrap()
+            )
+            .unwrap(),
+            before
+        );
+    }
+
+    #[test]
+    fn ordinary_status_errors_preserve_a_stored_reconnect_marker() {
+        let mut existing = default_profile(SyncProviderKind::Google);
+        existing.last_error_code = Some(SYNC_RECONNECT_REQUIRED.into());
+        existing.connected = false;
+        existing.last_sync = Some(123);
+        let profile = profile_with_sync_error(
+            Some(existing),
+            SyncProviderKind::Google,
+            "provider_http_failed",
+            "fixture offline",
+            false,
+        );
+        let status = status_from_profile(
+            profile,
+            SyncProviderKind::Google,
+            GoogleVaultProvider.capabilities(),
+        );
+        assert!(!status.connected);
+        assert_eq!(
+            status.last_error_code.as_deref(),
+            Some(SYNC_RECONNECT_REQUIRED)
+        );
+        assert_eq!(status.last_error.as_deref(), Some("fixture offline"));
+        assert_eq!(status.last_sync, Some(123));
+    }
+
+    #[test]
+    fn recovery_rotation_preserves_its_secret_after_post_commit_verification_save_failure() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut manifest = credential_test_manifest();
+        manifest.key_wrap_salt = Some(
+            super::super::types::Base64EncodedData::try_from(
+                base64::engine::general_purpose::STANDARD.encode([1; 32]),
+            )
+            .unwrap(),
+        );
+        manifest.key_wrap_nonce = Some(
+            super::super::types::Base64EncodedData::try_from(
+                base64::engine::general_purpose::STANDARD.encode([2; 24]),
+            )
+            .unwrap(),
+        );
+        manifest.key_wrap_ciphertext = Some(
+            super::super::types::Base64EncodedData::try_from(
+                base64::engine::general_purpose::STANDARD.encode([3; 48]),
+            )
+            .unwrap(),
+        );
+        // The wrap transaction succeeded, but the subsequent verification-marker save cannot replace this path.
+        std::fs::create_dir(dir.path().join("sync-collection-google.json")).unwrap();
+        let response = finish_recovery_rotation(
+            dir.path(),
+            SyncProviderKind::Google,
+            manifest.clone(),
+            Some("fixture-new-recovery-key".into()),
+            Ok(()),
+        )
+        .unwrap();
+        assert_eq!(
+            response.recovery_key.as_deref(),
+            Some("fixture-new-recovery-key")
+        );
+        let warning = response.incomplete_rotation.unwrap();
+        assert_eq!(
+            warning.code,
+            "sync_collection_recovery_rotation_inconsistent"
+        );
+        assert!(warning.warning.contains("local verification failed"));
+        assert!(!warning.warning.contains("fixture-new-recovery-key"));
+        std::fs::remove_dir(dir.path().join("sync-collection-google.json")).unwrap();
+        let response = finish_recovery_rotation(
+            dir.path(),
+            SyncProviderKind::Google,
+            manifest,
+            Some("fixture-new-recovery-key".into()),
+            Ok(()),
+        )
+        .unwrap();
+        assert!(response.incomplete_rotation.is_none());
+        assert_eq!(
+            serde_json::to_value(response)
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .len(),
+            2
+        );
+    }
 
     fn local_record(
         logical_id: &str,
@@ -5732,6 +6469,8 @@ mod tests {
             recovery_key_wrap_ciphertext: None,
             key_cache_unlocked_at: None,
             key_cache_ttl_secs: None,
+            remember_on_device: None,
+            verified_passphrase_revision: None,
             has_recovery_key: false,
             created_at: 1,
             updated_at: 1,
@@ -5987,6 +6726,68 @@ mod tests {
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered[0].logical_id, "global");
         assert_eq!(skipped_host_scoped, 1);
+    }
+
+    #[test]
+    fn snippet_upload_scopes_preserve_legacy_all_and_isolate_hosts_globals_and_orphans() {
+        let records = [None, Some(" Host-A "), Some("missing"), Some(" ")]
+            .into_iter()
+            .enumerate()
+            .map(|(index, connection_id)| SnippetSyncRecord {
+                logical_id: index.to_string(),
+                name: "fixture".into(),
+                command: "pwd".into(),
+                category: None,
+                tags: Vec::new(),
+                connection_id: connection_id.map(str::to_string),
+                updated_at: 1,
+            })
+            .collect::<Vec<_>>();
+        let eligible = HashSet::from(["host-a".to_string()]);
+        for (scope, expected, skipped) in [
+            (SyncDomainUploadScope::All, vec!["0", "1", "2", "3"], 0),
+            (SyncDomainUploadScope::Hosts, vec!["1"], 3),
+            (SyncDomainUploadScope::Global, vec!["0", "3"], 2),
+        ] {
+            let (selected, count) =
+                select_snippet_upload_records(records.clone(), scope, &eligible);
+            assert_eq!(
+                selected
+                    .iter()
+                    .map(|record| record.logical_id.as_str())
+                    .collect::<Vec<_>>(),
+                expected
+            );
+            assert_eq!(count, skipped);
+        }
+        assert_eq!(
+            serde_json::from_str::<SyncDomainUploadArgs>("{}")
+                .unwrap()
+                .scope,
+            SyncDomainUploadScope::All
+        );
+        assert_eq!(
+            serde_json::from_str::<SyncDomainUploadArgs>(r#"{"scope":"hosts"}"#)
+                .unwrap()
+                .scope,
+            SyncDomainUploadScope::Hosts
+        );
+        assert!(serde_json::from_str::<SyncDomainUploadArgs>(r#"{"scope":"invalid"}"#).is_err());
+    }
+
+    #[test]
+    fn dependency_upload_batch_cannot_expand_to_new_deleted_or_unacknowledged_hosts() {
+        let eligible = HashSet::from(["host-a".to_string(), "new-host".to_string()]);
+        assert_eq!(restrict_upload_hosts(eligible.clone(), &None), eligible);
+        assert_eq!(
+            restrict_upload_hosts(
+                eligible.clone(),
+                &Some(vec![" Host-A ".into(), "deleted-host".into()])
+            ),
+            HashSet::from(["host-a".to_string()])
+        );
+        assert!(restrict_upload_hosts(eligible.clone(), &Some(vec![])).is_empty());
+        assert!(restrict_upload_hosts(eligible, &Some(vec!["deleted-host".into()])).is_empty());
     }
 
     fn test_host_record(logical_id: &str) -> HostSyncRecord {
