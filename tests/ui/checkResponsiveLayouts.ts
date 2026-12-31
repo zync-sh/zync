@@ -288,6 +288,110 @@ async function assertAiModeAlignment(page: Page, selected: 'ASK' | 'AGENT') {
     );
 }
 
+/** Measure painted text so a narrow approved plan cannot hide overlap inside element bounds. */
+async function checkApprovedPlan(panel: Locator, width: number) {
+    assert.equal((await panel.boundingBox())!.width, width);
+    const plan = panel.locator('[data-agent-message-id="responsive-approved-plan"]');
+    const title = plan.getByText('Proposed Plan', { exact: true });
+    const summary = plan.getByText(
+        'Approved plan summary remains readable across the full text column.',
+        { exact: true },
+    );
+    const badge = plan.getByText('Approved', { exact: true });
+    await revealByScrolling(title);
+    const titleNode = await title.elementHandle();
+    const summaryNode = await summary.elementHandle();
+    const badgeNode = await badge.elementHandle();
+    assert.ok(titleNode && summaryNode && badgeNode);
+    try {
+        const geometry = await panel.page().evaluate(
+            ({ title, summary, badge }) => {
+                const textRects = (element: Element) => {
+                    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                    const rects = [];
+                    while (walker.nextNode()) {
+                        if (!walker.currentNode.textContent?.trim()) {
+                            continue;
+                        }
+                        const range = document.createRange();
+                        range.selectNodeContents(walker.currentNode);
+                        rects.push(
+                            ...Array.from(range.getClientRects(), (rect) => ({
+                                left: rect.left,
+                                right: rect.right,
+                                top: rect.top,
+                                bottom: rect.bottom,
+                            })),
+                        );
+                    }
+                    return rects;
+                };
+                const column = summary.parentElement!;
+                const header = column.parentElement!;
+                const headerStyle = getComputedStyle(header);
+                const icon = header.querySelector(':scope > svg')!;
+                const columnBounds = column.getBoundingClientRect();
+                const badgeBounds = badge.getBoundingClientRect();
+                return {
+                    font: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+                    title: textRects(title),
+                    summary: textRects(summary),
+                    badge: [
+                        ...textRects(badge),
+                        {
+                            left: badgeBounds.left,
+                            right: badgeBounds.right,
+                            top: badgeBounds.top,
+                            bottom: badgeBounds.bottom,
+                        },
+                    ],
+                    left: columnBounds.left,
+                    right: columnBounds.right,
+                    width: columnBounds.width,
+                    expectedWidth:
+                        header.getBoundingClientRect().width -
+                        Number.parseFloat(headerStyle.paddingLeft) -
+                        Number.parseFloat(headerStyle.paddingRight) -
+                        icon.getBoundingClientRect().width -
+                        Number.parseFloat(headerStyle.columnGap),
+                };
+            },
+            { title: titleNode, summary: summaryNode, badge: badgeNode },
+        );
+        assert.equal(geometry.font, 24);
+        assert.ok(
+            Math.abs(geometry.width - geometry.expectedWidth) <= 1,
+            `${width}px: summary must retain the full text column`,
+        );
+        const groups = [geometry.title, geometry.summary, geometry.badge];
+        for (const rects of groups) {
+            assert.ok(rects.length > 0);
+            assert.ok(
+                rects.every(
+                    (rect) => rect.left >= geometry.left - 1 && rect.right <= geometry.right + 1,
+                ),
+                `${width}px: painted text must fit its column`,
+            );
+        }
+        for (let first = 0; first < groups.length; first++) {
+            for (let second = first + 1; second < groups.length; second++) {
+                assert.ok(
+                    !groups[first].some((a) =>
+                        groups[second].some(
+                            (b) =>
+                                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+                                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1,
+                        ),
+                    ),
+                    `${width}px: plan title, badge and summary must not overlap`,
+                );
+            }
+        }
+    } finally {
+        await Promise.all([titleNode.dispose(), summaryNode.dispose(), badgeNode.dispose()]);
+    }
+}
+
 /** Keep plan actions and long tool headers reachable in the real narrow Agent sidebar. */
 async function checkNarrowAiActions(page: Page) {
     const panel = page.getByRole('complementary', { name: 'AI Assistant', exact: true });
@@ -304,6 +408,7 @@ async function checkNarrowAiActions(page: Page) {
     await assertVisibleBounds(reject);
     await approve.click({ trial: true });
     await reject.click({ trial: true });
+    await checkApprovedPlan(panel, 300);
     const tool = panel.locator('[data-agent-message-id="responsive-tool"]');
     await revealByScrolling(tool.getByRole('button'));
     await assertVisibleBounds(tool.locator('button > span:last-child'));
@@ -366,6 +471,11 @@ async function checkNarrowAiActions(page: Page) {
         await model.click();
         await modelMenu.waitFor({ state: 'hidden' });
     }
+    await modes.getByRole('button', { name: 'AGENT', exact: true }).click();
+    await assertAiModeAlignment(page, 'AGENT');
+    await checkApprovedPlan(panel, 250);
+    await modes.getByRole('button', { name: 'ASK', exact: true }).click();
+    await assertAiModeAlignment(page, 'ASK');
 }
 
 /** Scale conversation states and keep narrow composer and command actions reachable. */

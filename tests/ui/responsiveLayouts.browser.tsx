@@ -108,6 +108,14 @@ useAgentRunStore.setState({
                 response: null,
             },
             {
+                id: 'responsive-approved-plan',
+                type: 'plan',
+                planId: 'responsive-approved-plan-id',
+                summary: 'Approved plan summary remains readable across the full text column.',
+                steps: [],
+                response: 'approved',
+            },
+            {
                 id: 'responsive-checkpoint',
                 type: 'checkpoint',
                 checkpointId: 'responsive-checkpoint-id',

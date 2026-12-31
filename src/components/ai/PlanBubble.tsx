@@ -49,31 +49,32 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                             {steps.length} step{steps.length !== 1 ? 's' : ''}
                             {steps.some((s) => s.requiresApproval) && ' · requires confirmation'}
                         </span>
+                        {/* Answered badge */}
+                        {!isPending && (
+                            <div
+                                className={cn(
+                                    'ml-auto flex items-center gap-1 text-[length:var(--zync-ai-font-caption)] font-medium shrink-0',
+                                    response === 'approved'
+                                        ? 'text-app-success'
+                                        : 'text-app-muted/60',
+                                )}
+                            >
+                                {response === 'approved' ? (
+                                    <>
+                                        <CheckCircle2 size={12} /> Approved
+                                    </>
+                                ) : (
+                                    <>
+                                        <XCircle size={12} /> Rejected
+                                    </>
+                                )}
+                            </div>
+                        )}
                     </div>
                     <p className="text-[length:var(--zync-ai-font-body)] text-app-text/80 leading-relaxed">
                         {summary}
                     </p>
                 </div>
-
-                {/* Answered badge */}
-                {!isPending && (
-                    <div
-                        className={cn(
-                            'flex items-center gap-1 text-[length:var(--zync-ai-font-caption)] font-medium shrink-0',
-                            response === 'approved' ? 'text-app-success' : 'text-app-muted/60',
-                        )}
-                    >
-                        {response === 'approved' ? (
-                            <>
-                                <CheckCircle2 size={12} /> Approved
-                            </>
-                        ) : (
-                            <>
-                                <XCircle size={12} /> Rejected
-                            </>
-                        )}
-                    </div>
-                )}
             </div>
 
             {/* Step list */}
