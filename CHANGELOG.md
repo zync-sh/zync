@@ -143,6 +143,10 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **Terminal and AI links.** HTTP(S) links in terminal sessions, including
+  serial and plugin terminals, and AI responses now open in your default browser.
+  ([a2599f61](https://github.com/zync-sh/zync/commit/a2599f61),
+  [ee92f20e](https://github.com/zync-sh/zync/commit/ee92f20e))
 - **AI response formatting.** ASK answers and explanations preserve single
   line breaks. Highlighting technical terms keeps quoted commands, code blocks,
   link labels and URLs intact.
