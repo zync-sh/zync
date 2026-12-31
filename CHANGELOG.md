@@ -151,6 +151,13 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **AI panels at larger text sizes.** Provider/model controls and command
+  actions stay visible in narrow panels. Plan summaries, checkpoint questions,
+  tool output and setup errors follow the interface font size.
+  ([7b2ce74a](https://github.com/zync-sh/zync/commit/7b2ce74a))
+- **Terminal search in short panes.** Search actions stay on one row while
+  the input shrinks to the available width.
+  ([7b2ce74a](https://github.com/zync-sh/zync/commit/7b2ce74a))
 - **Terminal and AI links.** HTTP(S) links in terminal sessions, including
   serial and plugin terminals, and AI responses now open in your default browser.
   ([a2599f61](https://github.com/zync-sh/zync/commit/a2599f61),
