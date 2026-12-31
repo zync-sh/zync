@@ -28,6 +28,14 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Changed
 
+- **Large text and narrow layouts.** Settings navigation scrolls independently
+  with its scrollbar beside the divider. Export actions remain visible, and
+  port-forward wizard content can scroll.
+  Terminal search and the default-editor setting fit narrow panes. AI messages
+  and the composer follow the interface font-size setting while retaining their
+  existing sizes at the default setting. The Ask/Agent highlight follows the
+  selected button as text size changes.
+  ([772113f1](https://github.com/zync-sh/zync/commit/772113f1))
 - **Backup recovery and completeness.** Remote host inventory automatically
   refreshes after background verification restores readiness. Grouped uploads
   report incomplete backups when an acknowledged host disappears before its
