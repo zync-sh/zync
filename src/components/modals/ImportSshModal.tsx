@@ -417,7 +417,7 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
     const [importReport, setImportReport] = useState<ImportReport | null>(null);
     const [bulkConflictDecision, setBulkConflictDecision] = useState<ImportResolution>('update');
     const [metadataById, setMetadataById] = useState<
-        Record<string, Pick<ImportedConnectionPayload, 'privateKeyStatus' | 'certificateWarning'>>
+        Record<string, Pick<ImportedConnectionPayload, 'privateKeyStatus' | 'certificateWarning' | 'importWarning'>>
     >({});
     const loadRequestIdRef = useRef(0);
     const importRequestIdRef = useRef(0);
@@ -494,6 +494,7 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                             {
                                 privateKeyStatus: connection.privateKeyStatus,
                                 certificateWarning: connection.certificateWarning,
+                                importWarning: connection.importWarning,
                             },
                         ]),
                     ),
@@ -932,6 +933,8 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                                 const keyStatus = metadataById[config.id]?.privateKeyStatus;
                                 const certificateWarning =
                                     metadataById[config.id]?.certificateWarning;
+                                const importWarning =
+                                    metadataById[config.id]?.importWarning;
 
                                 return (
                                     <div
@@ -1018,6 +1021,14 @@ export function ImportSshModal({ isOpen, onClose, onImport, onImportReport }: Im
                                                     <AlertCircle size={10} /> Key file needs
                                                     attention
                                                 </div>
+                                            )}
+                                            {importWarning && (
+                                                <p
+                                                    role="status"
+                                                    className="mt-1 whitespace-normal text-[11px] text-app-warning"
+                                                >
+                                                    {importWarning}
+                                                </p>
                                             )}
                                             {certificateWarning && (
                                                 <p

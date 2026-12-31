@@ -12,7 +12,11 @@ use tokio::io::{AsyncRead, AsyncWriteExt};
 
 pub type Reader = Box<dyn AsyncRead + Unpin + Send>;
 
-fn validate_leaf(leaf: &str) -> Result<(), String> {
+/// Reject directory-entry names that are not a single path component.
+/// SFTP entry names come from the server and are arbitrary strings at the
+/// protocol level, so `../x` or an absolute path must never be joined onto
+/// a local or remote destination directory.
+pub(crate) fn validate_leaf(leaf: &str) -> Result<(), String> {
     if leaf.is_empty() || leaf == "." || leaf == ".." || leaf.contains('/') || leaf.contains('\0') {
         return Err("Invalid folder entry name".into());
     }
@@ -708,4 +712,19 @@ pub(super) fn prepare_local_publication(target: &str) -> Result<(), String> {
     })?;
     std::fs::remove_file(&destination)
         .map_err(|error| format!("Could not clean publication probe: {error}"))
+}
+
+#[cfg(test)]
+mod validate_leaf_tests {
+    use super::validate_leaf;
+
+    #[test]
+    fn rejects_traversal_and_absolute_entry_names() {
+        for name in ["", ".", "..", "../evil", "a/b", "/etc/passwd", "a\0b"] {
+            assert!(validate_leaf(name).is_err(), "should reject {name:?}");
+        }
+        for name in ["file.txt", ".hidden", "a b", "..hidden", "name.."] {
+            assert!(validate_leaf(name).is_ok(), "should accept {name:?}");
+        }
+    }
 }

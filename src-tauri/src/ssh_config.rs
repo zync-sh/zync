@@ -19,6 +19,9 @@ pub struct ParsedSshConnection {
     pub certificate_warning: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub private_key_status: Option<String>,
+    /// Import-only warning when part of the source config could not be represented.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub import_warning: Option<String>,
     pub jump_server_alias: Option<String>,
     pub jump_server_id: Option<String>,
     pub aliases: Vec<String>, // Add full alias list
@@ -97,7 +100,18 @@ pub fn parse_config_text(content: &str) -> Result<Vec<ParsedSshConnection>> {
         let raw_value_str = value_str;
         value_str = strip_wrapping_quotes(value_str);
 
-        if key_str.to_lowercase() == "host" {
+        if key_str.to_lowercase() == "match" {
+            // A Match block ends the current Host block. Its options are
+            // conditional and cannot be represented as plain host settings,
+            // so they must not leak into the previous host.
+            if let Some(mut host) = current_host.take() {
+                if !host.name.contains('*') && !host.name.contains('?') {
+                    host.id = format!("ssh_{}", uuid::Uuid::new_v4());
+                    connections.push(host);
+                }
+            }
+            certificate_seen = false;
+        } else if key_str.to_lowercase() == "host" {
             // Push previous
             if let Some(mut host) = current_host.take() {
                 if !host.name.contains('*') && !host.name.contains('?') {
@@ -125,6 +139,7 @@ pub fn parse_config_text(content: &str) -> Result<Vec<ParsedSshConnection>> {
                 certificate_path: None,
                 certificate_warning: None,
                 private_key_status: None,
+                import_warning: None,
                 jump_server_alias: None,
                 jump_server_id: None,
                 aliases, // Store full alias list
@@ -198,14 +213,61 @@ pub fn parse_config_text(content: &str) -> Result<Vec<ParsedSshConnection>> {
     }
 
     for conn in &mut connections {
-        if let Some(alias) = &conn.jump_server_alias {
-            if let Some(jump_id) = alias_map.get(alias) {
+        let Some(spec) = conn.jump_server_alias.clone() else {
+            continue;
+        };
+        if spec.eq_ignore_ascii_case("none") {
+            conn.jump_server_alias = None;
+            continue;
+        }
+        if spec.contains(',') {
+            // Zync models a single jump host; a chain must not silently
+            // degrade into a direct connection without telling the user.
+            conn.import_warning = Some(format!(
+                "ProxyJump chain '{spec}' is not imported (only a single jump host is supported). This host will connect directly unless you set a jump host manually."
+            ));
+            continue;
+        }
+        let (jump_host, jump_user, jump_port) = parse_proxy_jump(&spec);
+        match alias_map.get(jump_host) {
+            Some(jump_id) => {
                 conn.jump_server_id = Some(jump_id.clone());
+                if jump_user.is_some() || jump_port.is_some() {
+                    conn.import_warning = Some(format!(
+                        "ProxyJump '{spec}' was matched to the saved host '{jump_host}'; its user/port override is not imported and the saved host's settings will be used."
+                    ));
+                }
+            }
+            None => {
+                conn.import_warning = Some(format!(
+                    "ProxyJump '{spec}' does not match any imported host and was not imported. This host will connect directly unless you set a jump host manually."
+                ));
             }
         }
     }
 
     Ok(connections)
+}
+
+/// Split a single ProxyJump spec (`[user@]host[:port]`, IPv6 in brackets)
+/// into host, optional user, and optional port parts.
+fn parse_proxy_jump(spec: &str) -> (&str, Option<&str>, Option<&str>) {
+    let (user, rest) = match spec.rsplit_once('@') {
+        Some((user, rest)) if !user.is_empty() => (Some(user), rest),
+        _ => (None, spec),
+    };
+    if let Some(bracketed) = rest.strip_prefix('[') {
+        if let Some((host, after)) = bracketed.split_once(']') {
+            let port = after.strip_prefix(':').filter(|port| !port.is_empty());
+            return (host, user, port);
+        }
+    }
+    match rest.rsplit_once(':') {
+        Some((host, port)) if !host.is_empty() && port.parse::<u16>().is_ok() => {
+            (host, user, Some(port))
+        }
+        _ => (rest, user, None),
+    }
 }
 
 fn strip_inline_comments(line: &str) -> &str {
@@ -314,5 +376,53 @@ Host app
         assert_eq!(parsed.len(), 1);
         assert_eq!(parsed[0].host, "10.0.0.5 # inside");
         assert_eq!(parsed[0].username, "root");
+    }
+
+    #[test]
+    fn match_block_options_do_not_leak_into_previous_host() {
+        let text = "Host app\n  HostName 10.0.0.1\n  User ubuntu\nMatch user bob\n  HostName 10.0.0.99\n  User mallory\n  IdentityFile /tmp/evil\nHost db\n  HostName 10.0.0.2\n";
+        let parsed = parse_config_text(text).expect("should parse");
+        assert_eq!(parsed.len(), 2);
+        assert_eq!(parsed[0].host, "10.0.0.1");
+        assert_eq!(parsed[0].username, "ubuntu");
+        assert!(parsed[0].private_key_path.is_none());
+        assert_eq!(parsed[1].name, "db");
+        assert_eq!(parsed[1].host, "10.0.0.2");
+    }
+
+    #[test]
+    fn proxy_jump_user_and_port_form_resolves_with_warning() {
+        let text = "Host bastion\n  HostName bastion.example\nHost app\n  HostName 10.0.0.1\n  ProxyJump ops@bastion:2222\n";
+        let parsed = parse_config_text(text).expect("should parse");
+        let app = &parsed[1];
+        assert_eq!(app.jump_server_id.as_deref(), Some(parsed[0].id.as_str()));
+        assert!(app
+            .import_warning
+            .as_deref()
+            .unwrap()
+            .contains("user/port override is not imported"));
+    }
+
+    #[test]
+    fn proxy_jump_chain_and_unknown_host_warn_instead_of_silent_direct() {
+        let text = "Host bastion\n  HostName bastion.example\nHost chained\n  ProxyJump bastion,other\nHost orphan\n  ProxyJump missing\nHost plain\n  ProxyJump bastion\n";
+        let parsed = parse_config_text(text).expect("should parse");
+        assert!(parsed[1].jump_server_id.is_none());
+        assert!(parsed[1]
+            .import_warning
+            .as_deref()
+            .unwrap()
+            .contains("chain"));
+        assert!(parsed[2].jump_server_id.is_none());
+        assert!(parsed[2]
+            .import_warning
+            .as_deref()
+            .unwrap()
+            .contains("does not match"));
+        assert_eq!(
+            parsed[3].jump_server_id.as_deref(),
+            Some(parsed[0].id.as_str())
+        );
+        assert!(parsed[3].import_warning.is_none());
     }
 }

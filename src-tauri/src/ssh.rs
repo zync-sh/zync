@@ -649,6 +649,29 @@ fn verify_server_key(
     )
 }
 
+/// Whether `known_hosts` contains an `@revoked` marker for this exact key.
+///
+/// Marker lines are `@revoked <hosts> <algorithm> <base64-key> [comment]`;
+/// per sshd(8) the hostnames on a revoked line are ignored, so the key blob
+/// alone decides. A missing file revokes nothing.
+fn known_hosts_revokes_key(path: &Path, server_public_key: &PublicKey) -> Result<bool> {
+    let content = match std::fs::read_to_string(path) {
+        Ok(content) => content,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error.into()),
+    };
+    let presented = server_public_key.public_key_base64();
+    Ok(content.lines().any(|line| {
+        let mut fields = line.split_whitespace();
+        fields.next() == Some("@revoked")
+            && fields.nth(2).is_some_and(|encoded| {
+                encoded == presented
+                    || keys::parse_public_key_base64(encoded)
+                        .is_ok_and(|key| key == *server_public_key)
+            })
+    }))
+}
+
 /// Match SHA-256 approval fingerprints without changing their persisted format.
 fn verify_server_key_at_path(
     connection_id: &str,
@@ -659,10 +682,31 @@ fn verify_server_key_at_path(
     path: &Path,
 ) -> Result<bool> {
     let fingerprint = server_public_key.fingerprint(HashAlg::Sha256).to_string();
+    // russh's known_hosts parser does not implement @revoked markers, so a
+    // revoked key would otherwise be accepted via a plain entry or the
+    // unknown-host prompt. OpenSSH semantics: a revoked key must never be
+    // accepted, regardless of the hostnames on the marker line.
+    if known_hosts_revokes_key(path, server_public_key)? {
+        return Err(anyhow!(
+            "SSH host key {fingerprint} is marked @revoked in known_hosts and must not be accepted"
+        ));
+    }
     let changed_lines =
         match keys::known_hosts::check_known_hosts_path(host, port, server_public_key, &path) {
             Ok(true) => return Ok(true),
-            Ok(false) => None,
+            Ok(false) => {
+                // russh reports Ok(false) both for a genuinely new host and
+                // for a known host presenting a key of a different algorithm.
+                // The latter must use the stronger "changed" warning: the
+                // host already has a pinned key, so this is not first use.
+                let existing = keys::known_hosts::known_host_keys_path(host, port, &path)
+                    .unwrap_or_default();
+                if existing.is_empty() {
+                    None
+                } else {
+                    Some(existing.into_iter().collect::<HashMap<_, _>>())
+                }
+            }
             Err(keys::Error::KeyChanged { .. }) => Some(
                 keys::known_hosts::known_host_keys_path(host, port, &path)?
                     .into_iter()
@@ -1547,6 +1591,86 @@ mod tests {
             keys::known_hosts::check_known_hosts_path("example.com", 22, &second, &path)
                 .expect("check replacement")
         );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn revoked_host_key_is_rejected_even_with_plain_entry_and_approval() {
+        let suffix = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("zync-known-hosts-revoked-{suffix}"));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let path = dir.join("known_hosts");
+        let encoded = "AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ";
+        let key = keys::parse_public_key_base64(encoded).expect("public key");
+        // Plain entry would accept the key; the @revoked marker must win.
+        std::fs::write(
+            &path,
+            format!(
+                "@revoked example.com ssh-ed25519 {encoded}\nexample.com ssh-ed25519 {encoded}\n"
+            ),
+        )
+        .expect("write known_hosts");
+        let error = verify_server_key_at_path("server", "example.com", 22, &key, None, &path)
+            .expect_err("revoked key must be rejected")
+            .to_string();
+        assert!(error.contains("@revoked"), "unexpected error: {error}");
+        assert!(!error.starts_with(HOST_KEY_CHALLENGE_PREFIX));
+        // Even an explicit approval must not resurrect a revoked key.
+        let approval = HostKeyApproval {
+            fingerprint: key.fingerprint(HashAlg::Sha256).to_string(),
+            replace: false,
+        };
+        assert!(verify_server_key_at_path(
+            "server",
+            "example.com",
+            22,
+            &key,
+            Some(&approval),
+            &path,
+        )
+        .is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn different_algorithm_for_known_host_is_reported_as_changed() {
+        let suffix = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("zync-known-hosts-algo-{suffix}"));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let path = dir.join("known_hosts");
+        let ed_encoded = "AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ";
+        let ecdsa_encoded = "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBHM4Ti0eL3VBshOJfHQ6Aq/B4eUimUzCjAW/cUy1Z6dom9A6N0EdDHlKxJzzDn+JrbpQzuU3uZsQKfG4Jn63Gj8=";
+        let ecdsa = keys::parse_public_key_base64(ecdsa_encoded).expect("ecdsa public key");
+        std::fs::write(&path, format!("example.com ssh-ed25519 {ed_encoded}\n"))
+            .expect("write known_hosts");
+
+        let challenge = verify_server_key_at_path("server", "example.com", 22, &ecdsa, None, &path)
+            .expect_err("algorithm change must be rejected without approval")
+            .to_string();
+        assert!(
+            challenge.contains("\"kind\":\"changed\""),
+            "unexpected challenge: {challenge}"
+        );
+        // A non-replace (unknown-style) approval must not be enough.
+        let weak_approval = HostKeyApproval {
+            fingerprint: ecdsa.fingerprint(HashAlg::Sha256).to_string(),
+            replace: false,
+        };
+        assert!(verify_server_key_at_path(
+            "server",
+            "example.com",
+            22,
+            &ecdsa,
+            Some(&weak_approval),
+            &path,
+        )
+        .is_err());
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -702,6 +702,8 @@ impl FileSystem {
                 if name == "." || name == ".." {
                     continue;
                 }
+                crate::file_transfers::endpoint::validate_leaf(&name)
+                    .map_err(|error| anyhow!(error))?;
 
                 let full_path = if path.ends_with('/') {
                     format!("{}{}", path, name)
@@ -835,6 +837,8 @@ impl FileSystem {
                 if file_name == "." || file_name == ".." {
                     continue;
                 }
+                crate::file_transfers::endpoint::validate_leaf(&file_name)
+                    .map_err(|error| anyhow!(error))?;
 
                 // Robust path joining
                 let source_path = if from.ends_with('/') {

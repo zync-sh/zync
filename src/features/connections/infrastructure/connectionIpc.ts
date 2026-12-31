@@ -92,6 +92,8 @@ export interface ImportedConnectionPayload {
     certificatePath?: string;
     /** Import-only feedback when the single-certificate host model cannot represent the source. */
     certificateWarning?: string;
+    /** Import-only feedback when part of the source config could not be represented. */
+    importWarning?: string;
     privateKeyStatus?: 'valid' | 'passphraseRequired' | 'invalidKey' | 'unavailable';
     jumpServerAlias?: string;
     jumpServerId?: string;
