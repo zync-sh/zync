@@ -34,7 +34,7 @@ const SAFETY_CONFIG = {
 } as const;
 
 const RESPONSE_TEXT_CLASSES =
-    'leading-relaxed break-words [&_p]:mb-1.5 [&_p:last-child]:mb-0 ' +
+    'leading-relaxed break-words [&_p]:whitespace-pre-wrap [&_p]:mb-1.5 [&_p:last-child]:mb-0 ' +
     '[&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 ' +
     '[&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/80 ' +
     '[&_code]:font-mono [&_code]:text-app-accent [&_code]:text-[length:var(--zync-ai-font-small,11px)] ' +

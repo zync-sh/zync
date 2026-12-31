@@ -103,3 +103,32 @@ test('ConversationLink renders non-HTTP(S) links as inert spans', () => {
         assert.equal(element.type, 'span');
     }
 });
+
+test('technical-term formatting preserves code, link labels and destinations', () => {
+    const html = renderToStaticMarkup(
+        <ConversationMarkdown>
+            {[
+                "Open 'index.js' and **'config.json'**.",
+                "Run `printf '%s\\n' 'hello'`.",
+                "```sh\nprintf '%s\\n' 'hello'\n```",
+                "[Quoted 'guide'](https://example.com/search?q='hello')",
+                "[Reference 'guide'][guide]",
+                "[guide]: https://example.com/search?q='world'",
+            ].join('\n\n')}
+        </ConversationMarkdown>,
+    );
+
+    assert.match(
+        html,
+        /Open <code>index\.js<\/code> and <strong><code>config\.json<\/code><\/strong>/,
+    );
+    assert.match(html, /<code>printf &#x27;%s\\n&#x27; &#x27;hello&#x27;<\/code>/);
+    assert.match(
+        html,
+        /<pre><code class="language-sh">printf &#x27;%s\\n&#x27; &#x27;hello&#x27;\n<\/code><\/pre>/,
+    );
+    assert.match(html, /href="https:\/\/example\.com\/search\?q=%27hello%27"/);
+    assert.match(html, />Quoted &#x27;guide&#x27;<\/a>/);
+    assert.match(html, /href="https:\/\/example\.com\/search\?q=%27world%27"/);
+    assert.match(html, />Reference &#x27;guide&#x27;<\/a>/);
+});

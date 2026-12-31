@@ -31,13 +31,22 @@ const entry: AiDisplayEntry = {
     query: 'Show links without changing this prompt: https://query.example/ and `curl`.',
     result: {
         answer: [
+            'Answer first line\nAnswer second line',
+            "Use 'index.js' with `printf '%s\\n' 'hello'`.",
+            "[Answer 'guide'](https://example.com/search?q='answer')",
             "Here's a random link for you: https://example.com.",
             '[Project](https://github.com/zync-sh/zync)',
             '[Blocked file](file:///etc/passwd) and [Blocked script](javascript:alert(1)).',
             '`https://inline-code.example/`',
             '```text\nhttps://fenced-code.example/\n```',
         ].join('\n\n'),
-        explanation: 'Read the [Guide](https://example.com/guide).',
+        explanation: [
+            'Explanation first line\nExplanation second line',
+            "Use 'config.json' with `printf '%s\\n' 'hello'`.",
+            "[Explanation 'guide'](https://example.com/search?q='explanation')",
+            "```sh\nprintf '%s\\n' 'hello'\n```",
+            'Read the [Guide](https://example.com/guide).',
+        ].join('\n\n'),
         command,
         safety: 'safe',
     },

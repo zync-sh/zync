@@ -22,7 +22,7 @@ export async function checkChatLinks(page: Page, baseUrl: string) {
     });
     const bareLink = page.getByRole('link', { name: 'https://example.com', exact: true });
     await bareLink.waitFor();
-    assert.equal(await page.getByRole('link').count(), 3);
+    assert.equal(await page.getByRole('link').count(), 5);
     assert.equal(await page.getByRole('link', { name: 'Blocked file' }).count(), 0);
     assert.equal(await page.getByRole('link', { name: 'Blocked script' }).count(), 0);
     assert.equal(await page.locator('code a, pre a').count(), 0);
@@ -31,6 +31,38 @@ export async function checkChatLinks(page: Page, baseUrl: string) {
     await page.locator('code').getByText('https://inline-code.example/', { exact: true }).waitFor();
     const command = await page.evaluate(() => window.chatLinksFixture.command);
     assert.equal(await page.locator('pre').filter({ hasText: command }).innerText(), command);
+    for (const [field, term] of [
+        ['Answer', 'index.js'],
+        ['Explanation', 'config.json'],
+    ]) {
+        const paragraph = page.locator('p').filter({ hasText: `${field} first line` });
+        assert.equal(await paragraph.innerText(), `${field} first line\n${field} second line`);
+        const lines = await paragraph.evaluate((node) => {
+            const text = node.firstChild!;
+            const range = document.createRange();
+            range.setStart(text, 0);
+            range.setEnd(text, text.textContent!.indexOf('\n'));
+            const first = range.getBoundingClientRect().top;
+            range.setStart(text, text.textContent!.indexOf('\n') + 1);
+            range.setEnd(text, text.textContent!.length);
+            return { first, second: range.getBoundingClientRect().top };
+        });
+        assert.ok(lines.second > lines.first, `${field} soft newline must start a new line`);
+        const prose = page.locator('p').filter({ hasText: `Use ${term} with` });
+        assert.deepEqual(await prose.locator('code').allTextContents(), [
+            term,
+            "printf '%s\\n' 'hello'",
+        ]);
+        const quotedLink = page.getByRole('link', { name: `${field} 'guide'`, exact: true });
+        assert.equal(
+            await quotedLink.getAttribute('href'),
+            `https://example.com/search?q=%27${field.toLowerCase()}%27`,
+        );
+        assert.equal(await quotedLink.locator('code').count(), 0);
+    }
+    const fenced = page.locator('pre code').filter({ hasText: "printf '%s\\n' 'hello'" });
+    assert.equal(await fenced.textContent(), "printf '%s\\n' 'hello'\n");
+    assert.equal(await fenced.evaluate((node) => getComputedStyle(node).whiteSpace), 'pre');
     const prompt = page
         .locator('p')
         .filter({ hasText: 'Show links without changing this prompt:' });
@@ -47,11 +79,15 @@ export async function checkChatLinks(page: Page, baseUrl: string) {
     await project.focus();
     await project.press('Enter');
     await page.getByRole('link', { name: 'Guide', exact: true }).click();
-    await page.waitForFunction(() => window.chatLinksFixture.opened.length === 3);
+    await page.getByRole('link', { name: "Answer 'guide'", exact: true }).click();
+    await page.getByRole('link', { name: "Explanation 'guide'", exact: true }).click();
+    await page.waitForFunction(() => window.chatLinksFixture.opened.length === 5);
     assert.deepEqual(await page.evaluate(() => window.chatLinksFixture.opened), [
         'https://example.com/',
         'https://github.com/zync-sh/zync',
         'https://example.com/guide',
+        'https://example.com/search?q=%27answer%27',
+        'https://example.com/search?q=%27explanation%27',
     ]);
     assert.equal(page.url(), originalUrl, 'Links must not navigate the app WebView');
     assert.equal(
