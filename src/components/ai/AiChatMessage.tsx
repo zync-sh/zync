@@ -41,6 +41,7 @@ const RESPONSE_TEXT_CLASSES =
     '[&_pre]:overflow-x-auto [&_pre]:whitespace-pre [&_pre]:rounded [&_pre]:p-2 ' +
     '[&_pre_code]:bg-transparent [&_pre_code]:p-0';
 
+/** Copy the original response text independently of its rendered typography. */
 function CopyButton({ text }: { text: string }) {
     const handleCopy = useCallback(async () => {
         try {
@@ -61,7 +62,7 @@ function CopyButton({ text }: { text: string }) {
             size="custom"
             variant="ghost"
             onClick={handleCopy}
-            className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium text-app-muted hover:text-app-text hover:bg-app-surface/60 transition-colors"
+            className="flex items-center gap-1 px-2 py-0.5 rounded text-[length:var(--zync-ai-font-caption)] font-medium text-app-muted hover:text-app-text hover:bg-app-surface/60 transition-colors"
             title="Copy to clipboard"
         >
             <Copy size={10} />
@@ -83,7 +84,7 @@ function FormattedText({ text }: { text: string }) {
                 part.startsWith('`') && part.endsWith('`') ? (
                     <code
                         key={i}
-                        className="px-1 py-0.5 rounded bg-app-surface/80 font-mono text-app-accent text-[11px]"
+                        className="px-1 py-0.5 rounded bg-app-surface/80 font-mono text-app-accent text-[length:var(--zync-ai-font-small)]"
                     >
                         {part.slice(1, -1)}
                     </code>
@@ -118,18 +119,20 @@ export const AiChatMessage = memo(function AiChatMessage({
                     />
                 </div>
                 <div className="flex-1 min-w-0 pt-0.5">
-                    <p className="text-[12.5px] font-medium text-app-text/90 leading-relaxed whitespace-pre-wrap break-words">
+                    <p className="text-[length:var(--zync-ai-font-query)] font-medium text-app-text/90 leading-relaxed whitespace-pre-wrap break-words">
                         <FormattedText text={query} />
                     </p>
                     {/* Context Snapshot Badge */}
                     {contextSnapshot && (
-                        <div className="mt-1.5 flex items-center gap-1 text-[10px] text-app-muted/70">
+                        <div className="mt-1.5 flex items-center gap-1 text-[length:var(--zync-ai-font-caption)] text-app-muted/70">
                             <Terminal size={9} />
                             <span>terminal context attached</span>
                         </div>
                     )}
                 </div>
-                <span className="shrink-0 text-[10px] text-app-muted/50 mt-0.5">{time}</span>
+                <span className="shrink-0 text-[length:var(--zync-ai-font-caption)] text-app-muted/50 mt-0.5">
+                    {time}
+                </span>
             </div>
 
             {/* AI Response */}
@@ -153,7 +156,7 @@ export const AiChatMessage = memo(function AiChatMessage({
                             {result.answer && (
                                 <div
                                     className={cn(
-                                        'text-[12px] text-app-text',
+                                        'text-[length:var(--zync-ai-font-body)] text-app-text',
                                         RESPONSE_TEXT_CLASSES,
                                     )}
                                 >
@@ -164,8 +167,8 @@ export const AiChatMessage = memo(function AiChatMessage({
                             {/* Command Block */}
                             {result.command && (
                                 <div className="rounded-xl bg-app-surface/30 border border-app-border/30 overflow-hidden shadow-sm">
-                                    <div className="flex items-center justify-between px-3 py-2 bg-app-surface/60 backdrop-blur-sm border-b border-app-border/20">
-                                        <div className="flex items-center gap-1.5 text-[10px] text-app-muted">
+                                    <div className="flex flex-wrap items-center justify-between gap-1 px-3 py-2 bg-app-surface/60 backdrop-blur-sm border-b border-app-border/20">
+                                        <div className="flex items-center gap-1.5 text-[length:var(--zync-ai-font-caption)] text-app-muted">
                                             <Terminal
                                                 size={11}
                                                 className="text-app-accent/80"
@@ -174,7 +177,7 @@ export const AiChatMessage = memo(function AiChatMessage({
                                                 COMMAND
                                             </span>
                                         </div>
-                                        <div className="flex items-center gap-1">
+                                        <div className="flex flex-wrap items-center gap-1">
                                             {/* Safety badge */}
                                             {result.safety &&
                                                 (() => {
@@ -186,7 +189,7 @@ export const AiChatMessage = memo(function AiChatMessage({
                                                     return (
                                                         <span
                                                             className={cn(
-                                                                'flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[9px] font-bold tracking-wider',
+                                                                'flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[length:var(--zync-ai-font-micro)] font-bold tracking-wider',
                                                                 cfg.cls,
                                                             )}
                                                         >
@@ -199,7 +202,7 @@ export const AiChatMessage = memo(function AiChatMessage({
                                         </div>
                                     </div>
                                     <div className="relative">
-                                        <pre className="px-3.5 py-3 text-[12px] font-mono text-app-text/90 leading-relaxed overflow-x-auto whitespace-pre-wrap break-all [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-app-border/30">
+                                        <pre className="px-3.5 py-3 text-[length:var(--zync-ai-font-body)] font-mono text-app-text/90 leading-relaxed overflow-x-auto whitespace-pre-wrap break-all [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-app-border/30">
                                             {result.command}
                                         </pre>
                                     </div>
@@ -209,7 +212,7 @@ export const AiChatMessage = memo(function AiChatMessage({
                                                 size="custom"
                                                 variant="primary"
                                                 onClick={() => onRunCommand(result.command)}
-                                                className="group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide bg-app-accent/10 text-app-accent border border-app-accent/20 hover:bg-app-accent hover:text-control-on-primary transition-all w-fit shadow-sm shadow-app-accent/5"
+                                                className="group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[length:var(--zync-ai-font-small)] font-bold tracking-wide bg-app-accent/10 text-app-accent border border-app-accent/20 hover:bg-app-accent hover:text-control-on-primary transition-all w-fit shadow-sm shadow-app-accent/5"
                                             >
                                                 <Play
                                                     size={10}
@@ -227,7 +230,7 @@ export const AiChatMessage = memo(function AiChatMessage({
                             {result.explanation && (
                                 <div
                                     className={cn(
-                                        'text-[11px] text-app-muted',
+                                        'text-[length:var(--zync-ai-font-small)] text-app-muted',
                                         RESPONSE_TEXT_CLASSES,
                                     )}
                                 >

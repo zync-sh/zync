@@ -100,7 +100,7 @@ function inputSummary(toolName: string, input: Record<string, unknown>): string 
 /** Present both complete file versions in their independently scrollable diff columns. */
 function DiffView({ before, after, path }: { before: string; after: string; path: string }) {
     return (
-        <div className="mt-2 rounded-lg border border-app-border/30 overflow-hidden text-[11px] font-mono">
+        <div className="mt-2 rounded-lg border border-app-border/30 overflow-hidden text-[length:var(--zync-ai-font-small)] font-mono">
             <div className="px-3 py-1.5 bg-app-surface/60 border-b border-app-border/20 text-app-muted flex items-center gap-1.5">
                 <FileDiff size={10} />
                 <span className="truncate">{path}</span>
@@ -176,13 +176,13 @@ export function ToolCallBlock({ message, initialExpanded, onExpansionChange }: T
                         size={12}
                     />
                 </span>
-                <span className="text-[11px] font-mono font-medium text-app-text/80 shrink-0">
+                <span className="min-w-0 truncate text-[length:var(--zync-ai-font-small)] font-mono font-medium text-app-text/80">
                     {toolName}
                 </span>
 
                 {/* Input summary */}
                 {summary && (
-                    <span className="text-[11px] font-mono text-app-muted/60 truncate flex-1 min-w-0">
+                    <span className="text-[length:var(--zync-ai-font-small)] font-mono text-app-muted/60 truncate flex-1 min-w-0">
                         {summary}
                     </span>
                 )}
@@ -199,7 +199,7 @@ export function ToolCallBlock({ message, initialExpanded, onExpansionChange }: T
                     {hasOutput && (
                         <pre
                             className={cn(
-                                'text-[11px] font-mono leading-relaxed whitespace-pre-wrap break-words',
+                                'text-[length:var(--zync-ai-font-small)] font-mono leading-relaxed whitespace-pre-wrap break-words',
                                 'max-h-52 overflow-y-auto',
                                 'p-2 rounded-lg bg-black/20',
                                 status === 'error' ? 'text-app-danger' : 'text-app-text/70',

@@ -45,7 +45,7 @@ export function CheckpointBlock({
                         answered ? 'text-app-muted/50' : 'text-app-warning',
                     )}
                 />
-                <div className="text-[12px] text-app-text/80 leading-relaxed space-y-1.5">
+                <div className="text-[length:var(--zync-ai-font-body)] text-app-text/80 leading-relaxed space-y-1.5">
                     {question
                         .split('\n')
                         .filter((line) => line.trim() !== '')
@@ -57,7 +57,7 @@ export function CheckpointBlock({
                                         part.startsWith('`') && part.endsWith('`') ? (
                                             <code
                                                 key={j}
-                                                className="px-1.5 py-0.5 rounded bg-app-surface/60 border border-app-border/40 font-mono text-[11px] text-app-accent break-all"
+                                                className="px-1.5 py-0.5 rounded bg-app-surface/60 border border-app-border/40 font-mono text-[length:var(--zync-ai-font-small)] text-app-accent break-all"
                                             >
                                                 {part.slice(1, -1)}
                                             </code>
@@ -73,7 +73,7 @@ export function CheckpointBlock({
 
             {/* Buttons or answered badge */}
             {answered ? (
-                <div className="flex items-center gap-1.5 text-[10px] font-medium pl-5 text-app-muted/50">
+                <div className="flex items-center gap-1.5 text-[length:var(--zync-ai-font-caption)] font-medium pl-5 text-app-muted/50">
                     {response === 'continue' ? (
                         <>
                             <CheckCircle2
@@ -99,7 +99,7 @@ export function CheckpointBlock({
                         variant="ghost"
                         type="button"
                         onClick={onContinue}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-app-success bg-emerald-500/8 border border-emerald-500/20 hover:bg-emerald-500/15 transition-colors"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[length:var(--zync-ai-font-caption)] font-medium text-app-success bg-emerald-500/8 border border-emerald-500/20 hover:bg-emerald-500/15 transition-colors"
                     >
                         <Play
                             size={8}
@@ -114,7 +114,7 @@ export function CheckpointBlock({
                             type="button"
                             onClick={onAlwaysAllow}
                             title="Allow this exact command for the rest of this session without asking again"
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-app-accent bg-app-accent/8 border border-app-accent/20 hover:bg-app-accent/15 transition-colors"
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[length:var(--zync-ai-font-caption)] font-medium text-app-accent bg-app-accent/8 border border-app-accent/20 hover:bg-app-accent/15 transition-colors"
                         >
                             <ShieldCheck size={8} />
                             Always Allow
@@ -125,7 +125,7 @@ export function CheckpointBlock({
                         variant="ghost"
                         type="button"
                         onClick={onStop}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-medium text-app-danger bg-red-500/8 border border-red-500/20 hover:bg-red-500/15 transition-colors"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[length:var(--zync-ai-font-caption)] font-medium text-app-danger bg-red-500/8 border border-red-500/20 hover:bg-red-500/15 transition-colors"
                     >
                         <Square
                             size={8}

@@ -28,6 +28,14 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Changed
 
+- **Large text and narrow layouts.** Settings navigation scrolls independently
+  with its scrollbar beside the divider. Export actions remain visible, and
+  port-forward wizard content can scroll.
+  Terminal search and the default-editor setting fit narrow panes. AI messages
+  and the composer follow the interface font-size setting while retaining their
+  existing sizes at the default setting. The Ask/Agent highlight follows the
+  selected button as text size changes.
+  ([772113f1](https://github.com/zync-sh/zync/commit/772113f1))
 - **Backup recovery and completeness.** Remote host inventory automatically
   refreshes after background verification restores readiness. Grouped uploads
   report incomplete backups when an acknowledged host disappears before its
@@ -143,6 +151,18 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **AI panels at larger text sizes.** Provider/model controls and command
+  actions stay visible in narrow panels. Picker labels and menus scale with
+  interface text, and model names truncate at the minimum panel width. Plan
+  summaries, checkpoint questions, tool output and setup errors follow the
+  interface font size. Plan actions wrap, and long tool names keep their status
+  badges visible. Answered plan badges wrap without crowding the title or summary.
+  ([7b2ce74a](https://github.com/zync-sh/zync/commit/7b2ce74a),
+  [4f721efa](https://github.com/zync-sh/zync/commit/4f721efa),
+  [046703d9](https://github.com/zync-sh/zync/commit/046703d9))
+- **Terminal search in short panes.** Search actions stay on one row while
+  the input shrinks to the available width.
+  ([7b2ce74a](https://github.com/zync-sh/zync/commit/7b2ce74a))
 - **Terminal and AI links.** HTTP(S) links in terminal sessions, including
   serial and plugin terminals, and AI responses now open in your default browser.
   ([a2599f61](https://github.com/zync-sh/zync/commit/a2599f61),

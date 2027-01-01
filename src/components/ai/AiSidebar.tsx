@@ -69,8 +69,10 @@ const MessageList = memo(function MessageList({
                         />
                     </div>
                     <div className="text-center space-y-1">
-                        <p className="text-[12px] font-medium text-app-text">AI Assistant</p>
-                        <p className="text-[11px] text-app-muted leading-relaxed max-w-[200px]">
+                        <p className="text-[length:var(--zync-ai-font-body)] font-medium text-app-text">
+                            AI Assistant
+                        </p>
+                        <p className="text-[length:var(--zync-ai-font-small)] text-app-muted leading-relaxed max-w-[200px]">
                             Ask about your connections, get help with SSH commands, or debug issues.
                         </p>
                     </div>
@@ -97,7 +99,7 @@ const MessageList = memo(function MessageList({
                         </div>
                         <div className="flex-1 min-w-0">
                             {streamingText ? (
-                                <p className="text-[12px] text-app-text leading-relaxed whitespace-pre-wrap break-words">
+                                <p className="text-[length:var(--zync-ai-font-body)] text-app-text leading-relaxed whitespace-pre-wrap break-words">
                                     {streamingText}
                                     <span className="inline-block w-0.5 h-3.5 ml-0.5 bg-app-accent animate-pulse rounded-sm" />
                                 </p>
@@ -496,7 +498,7 @@ export function AiSidebar({
                                 size={14}
                                 className="text-app-accent shrink-0"
                             />
-                            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-app-text/40 truncate">
+                            <span className="text-[length:var(--zync-ai-font-small)] font-bold uppercase tracking-[0.2em] text-app-text/40 truncate">
                                 Assistant
                             </span>
                         </div>
@@ -573,7 +575,7 @@ export function AiSidebar({
                     <div className="shrink-0 border-t border-app-border/40 bg-app-panel/30 p-2.5 space-y-2">
                         {/* Attached context pill */}
                         {attachedContext && (
-                            <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-app-accent/8 border border-app-accent/20 text-[10px] text-app-accent">
+                            <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-app-accent/8 border border-app-accent/20 text-[length:var(--zync-ai-font-caption)] text-app-accent">
                                 {attachedContext.type === 'terminal' ? (
                                     <Terminal size={9} />
                                 ) : (
@@ -608,7 +610,7 @@ export function AiSidebar({
                                 disabled={isLoading || agentRunning}
                                 rows={1}
                                 className={cn(
-                                    'flex-1 resize-none bg-transparent border-none px-2.5 py-1.5 text-[12px] text-app-text placeholder:text-app-muted/50 outline-none focus:ring-0 leading-[1.6]',
+                                    'flex-1 resize-none bg-transparent border-none px-2.5 py-1.5 text-[length:var(--zync-ai-font-body)] text-app-text placeholder:text-app-muted/50 outline-none focus:ring-0 leading-[1.6]',
                                     'min-h-[32px] max-h-[120px] overflow-y-auto',
                                     (isLoading || agentRunning) && 'opacity-60 cursor-not-allowed',
                                 )}
@@ -665,22 +667,29 @@ export function AiSidebar({
                         </div>
 
                         {/* Bottom bar: Agent toggle pill + provider/model pickers */}
-                        <div className="flex items-center gap-2 px-0.5">
-                            {/* ── Sliding Mode Toggle ── */}
-                            <div className="relative flex items-center bg-app-surface/60 rounded-full p-0.5 border border-app-border/40">
+                        <div className="flex flex-wrap items-center gap-2 px-0.5">
+                            {/* Shared grid tracks size the highlight from the selected mode button. */}
+                            <div
+                                role="group"
+                                aria-label="AI mode"
+                                className="relative grid grid-cols-[auto_auto] items-stretch bg-app-surface/60 rounded-full p-0.5 border border-app-border/40"
+                            >
                                 <motion.div
-                                    className="absolute h-5 bg-app-bg border border-app-border/40 shadow-sm rounded-full"
+                                    aria-hidden="true"
+                                    layout
+                                    className={cn(
+                                        'row-start-1 bg-app-bg border border-app-border/40 shadow-sm rounded-full pointer-events-none',
+                                        isAgentMode ? 'col-start-2' : 'col-start-1',
+                                    )}
                                     initial={false}
-                                    animate={{
-                                        x: isAgentMode ? 46 : 0,
-                                        width: isAgentMode ? 52 : 46,
-                                    }}
                                     transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                                 />
                                 <button
+                                    type="button"
+                                    aria-pressed={!isAgentMode}
                                     onClick={() => setAiMode('ask')}
                                     className={cn(
-                                        'relative z-10 px-3 py-0.5 text-[10px] font-bold transition-colors',
+                                        'relative row-start-1 col-start-1 z-10 px-3 py-0.5 text-[length:var(--zync-ai-font-caption)] font-bold transition-colors',
                                         !isAgentMode
                                             ? 'text-app-text'
                                             : 'text-app-muted/50 hover:text-app-muted',
@@ -689,9 +698,11 @@ export function AiSidebar({
                                     ASK
                                 </button>
                                 <button
+                                    type="button"
+                                    aria-pressed={isAgentMode}
                                     onClick={() => setAiMode('agent')}
                                     className={cn(
-                                        'relative z-10 px-3 py-0.5 text-[10px] font-bold transition-colors',
+                                        'relative row-start-1 col-start-2 z-10 px-3 py-0.5 text-[length:var(--zync-ai-font-caption)] font-bold transition-colors',
                                         isAgentMode
                                             ? 'text-app-accent'
                                             : 'text-app-muted/50 hover:text-app-muted',
@@ -701,26 +712,25 @@ export function AiSidebar({
                                 </button>
                             </div>
 
-                            {/* Spacer */}
-                            <div className="flex-1" />
-
                             {/* Provider / Model */}
-                            <AiProviderModelPicker
-                                activeProvider={activeProvider}
-                                activeProviderValue={activeProviderValue}
-                                activeModel={activeModel}
-                                modelShort={modelShort}
-                                currentModels={currentModels}
-                                onSelectProvider={(provider) => {
-                                    updateAiSettings({
-                                        provider,
-                                        model: DEFAULT_MODEL[provider] ?? '',
-                                    });
-                                }}
-                                onSelectModel={(model) => {
-                                    updateAiSettings({ model });
-                                }}
-                            />
+                            <div className="ml-auto min-w-0 max-w-full">
+                                <AiProviderModelPicker
+                                    activeProvider={activeProvider}
+                                    activeProviderValue={activeProviderValue}
+                                    activeModel={activeModel}
+                                    modelShort={modelShort}
+                                    currentModels={currentModels}
+                                    onSelectProvider={(provider) => {
+                                        updateAiSettings({
+                                            provider,
+                                            model: DEFAULT_MODEL[provider] ?? '',
+                                        });
+                                    }}
+                                    onSelectModel={(model) => {
+                                        updateAiSettings({ model });
+                                    }}
+                                />
+                            </div>
                         </div>
                     </div>
                 </SidebarContent>

@@ -75,7 +75,7 @@ function LocalWarningBanner() {
                 size={12}
                 className="shrink-0 mt-px text-app-warning"
             />
-            <p className="text-[11px] text-app-warning leading-relaxed">
+            <p className="text-[length:var(--zync-ai-font-small)] text-app-warning leading-relaxed">
                 No SSH connection selected. Commands will run on{' '}
                 <span className="font-medium text-app-warning">your local machine</span>.
             </p>
@@ -96,8 +96,10 @@ function EmptyState({ isLocal }: { isLocal?: boolean }) {
                     />
                 </div>
                 <div className="space-y-1">
-                    <p className="text-[12px] font-semibold text-app-text/60">Agent ready</p>
-                    <p className="text-[11px] text-app-muted/50 leading-relaxed max-w-[180px]">
+                    <p className="text-[length:var(--zync-ai-font-body)] font-semibold text-app-text/60">
+                        Agent ready
+                    </p>
+                    <p className="text-[length:var(--zync-ai-font-small)] text-app-muted/50 leading-relaxed max-w-[180px]">
                         Describe a task and the agent will plan and execute it autonomously.
                     </p>
                 </div>
@@ -122,12 +124,12 @@ function ThinkingBubble({ text, isActive }: { text: string; isActive: boolean })
                 />
             </div>
             <div
-                className="flex-1 min-w-0 pt-0.5 text-[12px] text-app-text/85 leading-relaxed
+                className="flex-1 min-w-0 pt-0.5 text-[length:var(--zync-ai-font-body)] text-app-text/85 leading-relaxed
         [&_p]:mb-1.5 [&_p:last-child]:mb-0
         [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-1.5
         [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-1.5
         [&_li]:mb-0.5
-        [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/60 [&_code]:border [&_code]:border-app-border/40 [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-app-accent
+        [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/60 [&_code]:border [&_code]:border-app-border/40 [&_code]:font-mono [&_code]:text-[length:var(--zync-ai-font-small)] [&_code]:text-app-accent
         [&_pre]:p-2 [&_pre]:rounded-lg [&_pre]:bg-black/20 [&_pre]:overflow-x-auto [&_pre]:mb-1.5
         [&_pre_code]:bg-transparent [&_pre_code]:border-0 [&_pre_code]:p-0 [&_pre_code]:text-app-text/80
         [&_strong]:text-app-text [&_em]:text-app-text/70"
@@ -146,7 +148,7 @@ function UserBubble({ text }: { text: string }) {
     return (
         <div className="flex justify-end">
             <div className="max-w-[85%] px-3 py-2 rounded-2xl rounded-tr-sm bg-app-accent/10 border border-app-accent/20">
-                <p className="text-[12px] text-app-text/90 leading-relaxed whitespace-pre-wrap break-words">
+                <p className="text-[length:var(--zync-ai-font-body)] text-app-text/90 leading-relaxed whitespace-pre-wrap break-words">
                     {text}
                 </p>
             </div>
@@ -206,12 +208,12 @@ function DoneBubble({
                 )}
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
-                        <p className="text-[11px] font-bold tracking-widest uppercase text-app-muted/60">
+                        <p className="text-[length:var(--zync-ai-font-small)] font-bold tracking-widest uppercase text-app-muted/60">
                             {success ? 'Done' : 'Cancelled'}
                         </p>
                         {/* Stats badge */}
                         {actions.length > 0 && (
-                            <span className="text-[10px] text-app-muted/40">
+                            <span className="text-[length:var(--zync-ai-font-caption)] text-app-muted/40">
                                 {hasMixed
                                     ? `${succeeded.length} ok · ${failed.length} failed`
                                     : `${actions.length} step${actions.length !== 1 ? 's' : ''}`}
@@ -220,10 +222,10 @@ function DoneBubble({
                     </div>
                     {summary && (
                         <div
-                            className="text-[12px] text-app-text/80 leading-relaxed
+                            className="text-[length:var(--zync-ai-font-body)] text-app-text/80 leading-relaxed
               [&_p]:mb-0 [&_strong]:text-app-text [&_em]:text-app-text/70
               [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-app-surface/60
-              [&_code]:border [&_code]:border-app-border/30 [&_code]:font-mono [&_code]:text-[11px]"
+              [&_code]:border [&_code]:border-app-border/30 [&_code]:font-mono [&_code]:text-[length:var(--zync-ai-font-small)]"
                         >
                             <ConversationMessageText text={summary} />
                         </div>
@@ -240,7 +242,7 @@ function DoneBubble({
                             <p
                                 key={`${action}-${i}`}
                                 className={cn(
-                                    'text-[11px] font-mono leading-relaxed truncate',
+                                    'text-[length:var(--zync-ai-font-small)] font-mono leading-relaxed truncate',
                                     isFailed ? 'text-app-danger' : 'text-app-muted/60',
                                 )}
                             >
@@ -258,7 +260,7 @@ function DoneBubble({
                         type="button"
                         onClick={revealSession}
                         aria-label={`Open session folder: ${sessionPath}`}
-                        className="flex items-center gap-1.5 text-[10px] text-app-muted/50 hover:text-app-accent transition-colors"
+                        className="flex items-center gap-1.5 text-[length:var(--zync-ai-font-caption)] text-app-muted/50 hover:text-app-accent transition-colors"
                     >
                         <FolderOpen size={10} />
                         <span className="truncate font-mono">
@@ -309,7 +311,7 @@ function RunningStatusBar({ messages }: { messages: ConversationMessage[] }) {
     }
 
     return (
-        <div className="flex items-center gap-1.5 px-1 py-1.5 text-[11px] text-app-accent font-medium">
+        <div className="flex items-center gap-1.5 px-1 py-1.5 text-[length:var(--zync-ai-font-small)] text-app-accent font-medium">
             <Loader2
                 size={10}
                 className="animate-spin shrink-0 text-app-accent"
@@ -595,7 +597,7 @@ export function ConversationThread({ scope, activeRunId, isLocal }: Conversation
             {hasMultiplePages && (
                 <nav
                     aria-label="Conversation pages"
-                    className="flex flex-wrap items-center gap-2 text-[11px] text-app-muted"
+                    className="flex flex-wrap items-center gap-2 text-[length:var(--zync-ai-font-small)] text-app-muted"
                 >
                     <Button
                         size="custom"
@@ -792,7 +794,7 @@ export function AgentRunningIndicator({ isRunning }: { isRunning: boolean }) {
         return null;
     }
     return (
-        <div className="flex items-center gap-1.5 text-[10px] text-app-accent font-medium">
+        <div className="flex items-center gap-1.5 text-[length:var(--zync-ai-font-caption)] text-app-accent font-medium">
             <Loader2
                 size={10}
                 className="animate-spin"

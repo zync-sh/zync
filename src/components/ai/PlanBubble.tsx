@@ -32,7 +32,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
             )}
         >
             {/* Header */}
-            <div className="flex items-start gap-2.5 px-3 py-2.5">
+            <div className="flex flex-wrap items-start gap-2.5 px-3 py-2.5">
                 <ClipboardList
                     size={14}
                     className={cn(
@@ -41,37 +41,40 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                     )}
                 />
                 <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5">
-                        <p className="text-[11px] font-bold tracking-widest uppercase text-app-muted/60">
+                    <div className="flex flex-wrap items-center gap-2 mb-0.5">
+                        <p className="text-[length:var(--zync-ai-font-small)] font-bold tracking-widest uppercase text-app-muted/60">
                             Proposed Plan
                         </p>
-                        <span className="text-[10px] text-app-muted/40">
+                        <span className="text-[length:var(--zync-ai-font-caption)] text-app-muted/40">
                             {steps.length} step{steps.length !== 1 ? 's' : ''}
                             {steps.some((s) => s.requiresApproval) && ' · requires confirmation'}
                         </span>
+                        {/* Answered badge */}
+                        {!isPending && (
+                            <div
+                                className={cn(
+                                    'ml-auto flex items-center gap-1 text-[length:var(--zync-ai-font-caption)] font-medium shrink-0',
+                                    response === 'approved'
+                                        ? 'text-app-success'
+                                        : 'text-app-muted/60',
+                                )}
+                            >
+                                {response === 'approved' ? (
+                                    <>
+                                        <CheckCircle2 size={12} /> Approved
+                                    </>
+                                ) : (
+                                    <>
+                                        <XCircle size={12} /> Rejected
+                                    </>
+                                )}
+                            </div>
+                        )}
                     </div>
-                    <p className="text-[12px] text-app-text/80 leading-relaxed">{summary}</p>
+                    <p className="text-[length:var(--zync-ai-font-body)] text-app-text/80 leading-relaxed">
+                        {summary}
+                    </p>
                 </div>
-
-                {/* Answered badge */}
-                {!isPending && (
-                    <div
-                        className={cn(
-                            'flex items-center gap-1 text-[10px] font-medium shrink-0',
-                            response === 'approved' ? 'text-app-success' : 'text-app-muted/60',
-                        )}
-                    >
-                        {response === 'approved' ? (
-                            <>
-                                <CheckCircle2 size={12} /> Approved
-                            </>
-                        ) : (
-                            <>
-                                <XCircle size={12} /> Rejected
-                            </>
-                        )}
-                    </div>
-                )}
             </div>
 
             {/* Step list */}
@@ -81,17 +84,17 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                         key={step.id}
                         className="px-3 py-2 flex items-start gap-2.5"
                     >
-                        <span className="text-[10px] text-app-muted/40 font-mono mt-0.5 w-4 shrink-0">
+                        <span className="text-[length:var(--zync-ai-font-caption)] text-app-muted/40 font-mono mt-0.5 w-4 shrink-0">
                             {i + 1}
                         </span>
                         <div className="flex-1 min-w-0 space-y-0.5">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-[12px] text-app-text/85 font-medium">
+                                <span className="text-[length:var(--zync-ai-font-body)] text-app-text/85 font-medium">
                                     {step.title}
                                 </span>
                                 <span
                                     className={cn(
-                                        'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border',
+                                        'text-[length:var(--zync-ai-font-micro)] font-bold uppercase px-1.5 py-0.5 rounded border',
                                         RISK_STYLES[step.risk] ?? RISK_STYLES.low,
                                     )}
                                 >
@@ -106,7 +109,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                                     />
                                 )}
                             </div>
-                            <p className="text-[11px] text-app-muted/60 leading-relaxed">
+                            <p className="text-[length:var(--zync-ai-font-small)] text-app-muted/60 leading-relaxed">
                                 {step.reason}
                             </p>
                             {step.command && (
@@ -115,7 +118,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                                         size={10}
                                         className="text-app-muted/40 shrink-0"
                                     />
-                                    <code className="text-[10px] font-mono text-app-accent truncate">
+                                    <code className="text-[length:var(--zync-ai-font-caption)] font-mono text-app-accent truncate">
                                         {step.command}
                                     </code>
                                 </div>
@@ -127,13 +130,13 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
 
             {/* Action buttons */}
             {isPending && (
-                <div className="border-t border-app-border/20 px-3 py-2 flex gap-2">
+                <div className="border-t border-app-border/20 px-3 py-2 flex flex-wrap gap-2">
                     <Button
                         size="custom"
                         variant="ghost"
                         type="button"
                         onClick={onApprove}
-                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-app-success text-[12px] font-medium transition-colors"
+                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-app-success text-[length:var(--zync-ai-font-body)] font-medium transition-colors"
                     >
                         <CheckCircle2 size={13} />
                         Approve & Execute
@@ -143,7 +146,7 @@ export function PlanBubble({ message, onApprove, onReject }: PlanBubbleProps) {
                         variant="ghost"
                         type="button"
                         onClick={onReject}
-                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-app-surface/40 hover:bg-app-surface/70 text-app-muted/70 text-[12px] font-medium transition-colors"
+                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-app-surface/40 hover:bg-app-surface/70 text-app-muted/70 text-[length:var(--zync-ai-font-body)] font-medium transition-colors"
                     >
                         <XCircle size={13} />
                         Reject

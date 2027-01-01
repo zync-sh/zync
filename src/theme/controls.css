@@ -10,6 +10,12 @@
     --zync-control-height-icon: 2.25rem;
     --zync-control-font-size: 0.8125rem;
     --zync-control-label-size: 0.75rem;
+    /* Preserve AI text sizes at the default 14px root while following interface scaling. */
+    --zync-ai-font-micro: calc(9rem / 14);
+    --zync-ai-font-caption: calc(10rem / 14);
+    --zync-ai-font-small: calc(11rem / 14);
+    --zync-ai-font-body: calc(12rem / 14);
+    --zync-ai-font-query: calc(12.5rem / 14);
     --zync-popup-radius: 0.5rem;
     --zync-dialog-radius: 0.75rem;
     --zync-menu-item-height: 2rem;
