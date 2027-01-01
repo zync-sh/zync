@@ -118,6 +118,16 @@ CONNECTIONS_BACKUP="$RESOLVED_DATA_DIR/connections.json.pre-secure-to-vault"
 LEGACY_CONNECTIONS_BACKUP="$RESOLVED_DATA_DIR/connections.json.pre-vault-migration"
 CONNECTIONS_PATH="$RESOLVED_DATA_DIR/connections.json"
 
+# restore-pre-vault depends on a plaintext backup that successful
+# secure-to-vault migration now removes. Validate the restore source
+# before deleting any vault data, or the mode would destroy the vault
+# and still leave live connections pointing at it via authRef.
+if [[ "$MODE" == "restore-pre-vault" && ! -f "$CONNECTIONS_BACKUP" && ! -f "$LEGACY_CONNECTIONS_BACKUP" ]]; then
+  echo "Cannot restore connections: no pre-secure backup found at $CONNECTIONS_BACKUP or $LEGACY_CONNECTIONS_BACKUP" >&2
+  echo "Nothing was deleted. Use hard-auth-reset to strip vault references from live connections instead." >&2
+  exit 1
+fi
+
 TARGETS=(
   "$RESOLVED_DATA_DIR/vault.redb"
   "$RESOLVED_DATA_DIR/vault.redb.pre-import"
@@ -199,6 +209,7 @@ if [[ "$MODE" == "restore-pre-vault" ]]; then
     echo "Restored legacy connections backup: $LEGACY_CONNECTIONS_BACKUP -> $CONNECTIONS_PATH"
   else
     echo "Cannot restore connections: no pre-secure backup found at $CONNECTIONS_BACKUP or $LEGACY_CONNECTIONS_BACKUP" >&2
+    exit 1
   fi
 fi
 

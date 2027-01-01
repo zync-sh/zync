@@ -10,7 +10,7 @@ mod model_catalog;
 mod policy;
 mod prompts;
 mod providers;
-mod tool_command_exec;
+pub(crate) mod tool_command_exec;
 mod tool_exec_support;
 mod tool_file_ops;
 mod tool_schemas;

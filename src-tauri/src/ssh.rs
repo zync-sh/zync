@@ -649,12 +649,22 @@ fn verify_server_key(
     )
 }
 
-/// Whether `known_hosts` contains an `@revoked` marker for this exact key.
+/// Whether `known_hosts` contains an `@revoked` marker for this exact key
+/// that applies to `host`/`port`.
 ///
-/// Marker lines are `@revoked <hosts> <algorithm> <base64-key> [comment]`;
-/// per sshd(8) the hostnames on a revoked line are ignored, so the key blob
-/// alone decides. A missing file revokes nothing.
-fn known_hosts_revokes_key(path: &Path, server_public_key: &PublicKey) -> Result<bool> {
+/// Marker lines are `@revoked <hosts> <algorithm> <base64-key> [comment]`.
+/// Like OpenSSH, the hostname patterns scope the marker: `@revoked * <key>`
+/// (the documented convention) revokes the key everywhere, while
+/// `@revoked old.example <key>` must not block the same key legitimately
+/// presented by another host. Hashed (`|1|...`) patterns cannot be checked
+/// without HMAC-SHA1, so they fail closed and still revoke. A missing file
+/// revokes nothing.
+fn known_hosts_revokes_key(
+    path: &Path,
+    host: &str,
+    port: u16,
+    server_public_key: &PublicKey,
+) -> Result<bool> {
     let content = match std::fs::read_to_string(path) {
         Ok(content) => content,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -663,13 +673,75 @@ fn known_hosts_revokes_key(path: &Path, server_public_key: &PublicKey) -> Result
     let presented = server_public_key.public_key_base64();
     Ok(content.lines().any(|line| {
         let mut fields = line.split_whitespace();
-        fields.next() == Some("@revoked")
-            && fields.nth(2).is_some_and(|encoded| {
-                encoded == presented
-                    || keys::parse_public_key_base64(encoded)
-                        .is_ok_and(|key| key == *server_public_key)
-            })
+        if fields.next() != Some("@revoked") {
+            return false;
+        }
+        let Some(hosts) = fields.next() else {
+            return false;
+        };
+        let _algorithm = fields.next();
+        fields.next().is_some_and(|encoded| {
+            (encoded == presented
+                || keys::parse_public_key_base64(encoded)
+                    .is_ok_and(|key| key == *server_public_key))
+                && revoked_hosts_match(hosts, host, port)
+        })
     }))
+}
+
+/// Match a comma-separated known_hosts pattern list against `host`/`port`,
+/// honouring `*`/`?` wildcards and `!` negation (a negated match rejects
+/// the line even if another pattern matches, as in sshd(8)).
+fn revoked_hosts_match(patterns: &str, host: &str, port: u16) -> bool {
+    let host_port = format!("[{host}]:{port}");
+    let mut matched = false;
+    for pattern in patterns.split(',') {
+        let (negated, pattern) = match pattern.strip_prefix('!') {
+            Some(rest) => (true, rest),
+            None => (false, pattern),
+        };
+        // Hashed hostnames cannot be verified here; fail closed.
+        let hits = pattern.starts_with("|1|")
+            || wildcard_match(pattern, host)
+            || (port != 22 && wildcard_match(pattern, &host_port));
+        if hits {
+            if negated {
+                return false;
+            }
+            matched = true;
+        }
+    }
+    matched
+}
+
+/// Case-insensitive glob match with `*` (any run) and `?` (one character),
+/// the pattern language of known_hosts hostname fields.
+fn wildcard_match(pattern: &str, value: &str) -> bool {
+    let pattern: Vec<char> = pattern.chars().flat_map(char::to_lowercase).collect();
+    let value: Vec<char> = value.chars().flat_map(char::to_lowercase).collect();
+    // Iterative two-pointer glob match with backtracking on the last `*`.
+    let (mut p, mut v) = (0, 0);
+    let (mut star, mut star_value) = (None, 0);
+    while v < value.len() {
+        if p < pattern.len() && (pattern[p] == '?' || pattern[p] == value[v]) {
+            p += 1;
+            v += 1;
+        } else if p < pattern.len() && pattern[p] == '*' {
+            star = Some(p);
+            star_value = v;
+            p += 1;
+        } else if let Some(star_index) = star {
+            p = star_index + 1;
+            star_value += 1;
+            v = star_value;
+        } else {
+            return false;
+        }
+    }
+    while p < pattern.len() && pattern[p] == '*' {
+        p += 1;
+    }
+    p == pattern.len()
 }
 
 /// Match SHA-256 approval fingerprints without changing their persisted format.
@@ -685,8 +757,8 @@ fn verify_server_key_at_path(
     // russh's known_hosts parser does not implement @revoked markers, so a
     // revoked key would otherwise be accepted via a plain entry or the
     // unknown-host prompt. OpenSSH semantics: a revoked key must never be
-    // accepted, regardless of the hostnames on the marker line.
-    if known_hosts_revokes_key(path, server_public_key)? {
+    // accepted for a host the marker line covers.
+    if known_hosts_revokes_key(path, host, port, server_public_key)? {
         return Err(anyhow!(
             "SSH host key {fingerprint} is marked @revoked in known_hosts and must not be accepted"
         ));
@@ -752,21 +824,49 @@ fn replace_known_host_keys(
 ) -> Result<()> {
     let content = std::fs::read_to_string(path)?;
     let permissions = std::fs::metadata(path)?.permissions();
+    let host_port = if port == 22 {
+        host.to_string()
+    } else {
+        format!("[{host}]:{port}")
+    };
     let mut logical_line = 1;
     let mut kept = content
         .lines()
         .filter_map(|line| {
             if line.as_bytes().first() == Some(&b'#') {
-                return Some(line);
+                return Some(line.to_string());
             }
-            let remove = keys.get(&logical_line).is_some_and(|expected| {
+            let replace = keys.get(&logical_line).is_some_and(|expected| {
                 let encoded_key = line.split(' ').nth(2);
                 encoded_key
                     .and_then(|key| keys::parse_public_key_base64(key).ok())
                     .is_some_and(|key| key == *expected)
             });
             logical_line += 1;
-            (!remove).then_some(line)
+            if !replace {
+                return Some(line.to_string());
+            }
+            // A shared record (`first.example,second.example <key>`) pins
+            // the same key for several hosts. Replacing this host's key
+            // must not delete the pin for the others: keep the record with
+            // only this host's name removed. If the match came from a
+            // wildcard/hashed pattern there is no name to strip, and the
+            // whole record goes so the old key stops being trusted here.
+            let mut fields = line.splitn(2, ' ');
+            let hosts = fields.next().unwrap_or_default();
+            let rest = fields.next().unwrap_or_default();
+            if hosts.starts_with('@') {
+                return Some(line.to_string());
+            }
+            let remaining: Vec<&str> = hosts
+                .split(',')
+                .filter(|name| !name.eq_ignore_ascii_case(&host_port))
+                .collect();
+            if remaining.is_empty() || remaining.len() == hosts.split(',').count() {
+                None
+            } else {
+                Some(format!("{} {}", remaining.join(","), rest))
+            }
         })
         .collect::<Vec<_>>()
         .join("\n");
@@ -1671,6 +1771,110 @@ mod tests {
             &path,
         )
         .is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn replacing_shared_known_host_record_preserves_other_hostnames() {
+        let suffix = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("zync-known-hosts-shared-{suffix}"));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let path = dir.join("known_hosts");
+        let first_encoded = "AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ";
+        let ecdsa_encoded = "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBHM4Ti0eL3VBshOJfHQ6Aq/B4eUimUzCjAW/cUy1Z6dom9A6N0EdDHlKxJzzDn+JrbpQzuU3uZsQKfG4Jn63Gj8=";
+        let first = keys::parse_public_key_base64(first_encoded).expect("first public key");
+        let ecdsa = keys::parse_public_key_base64(ecdsa_encoded).expect("ecdsa public key");
+        std::fs::write(
+            &path,
+            format!("first.example,second.example ssh-ed25519 {first_encoded} shared\n"),
+        )
+        .expect("write known_hosts");
+
+        // Approving a different-algorithm key for first.example replaces
+        // only its pin; second.example keeps the original key.
+        let approval = HostKeyApproval {
+            fingerprint: ecdsa.fingerprint(HashAlg::Sha256).to_string(),
+            replace: true,
+        };
+        assert!(verify_server_key_at_path(
+            "server",
+            "first.example",
+            22,
+            &ecdsa,
+            Some(&approval),
+            &path,
+        )
+        .expect("replace first.example key"));
+        let updated = std::fs::read_to_string(&path).expect("read known_hosts");
+        assert!(
+            updated.contains(&format!("second.example ssh-ed25519 {first_encoded} shared")),
+            "shared record not preserved: {updated}"
+        );
+        assert!(!updated.contains("first.example,second.example"));
+        assert!(
+            keys::known_hosts::check_known_hosts_path("second.example", 22, &first, &path)
+                .expect("check second.example pin")
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn revoked_marker_is_scoped_to_its_hostname_patterns() {
+        let suffix = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("zync-known-hosts-revoked-scope-{suffix}"));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let path = dir.join("known_hosts");
+        let encoded = "AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ";
+        let key = keys::parse_public_key_base64(encoded).expect("public key");
+
+        // Scoped to another host: the same key stays acceptable here via
+        // its plain entry.
+        std::fs::write(
+            &path,
+            format!(
+                "@revoked old.example ssh-ed25519 {encoded}\nexample.com ssh-ed25519 {encoded}\n"
+            ),
+        )
+        .expect("write known_hosts");
+        assert!(verify_server_key_at_path("server", "example.com", 22, &key, None, &path)
+            .expect("revocation for another host must not block this host"));
+
+        // `*` revokes everywhere; a negated pattern exempts its host.
+        std::fs::write(
+            &path,
+            format!("@revoked * ssh-ed25519 {encoded}\nexample.com ssh-ed25519 {encoded}\n"),
+        )
+        .expect("write known_hosts");
+        assert!(verify_server_key_at_path("server", "example.com", 22, &key, None, &path)
+            .expect_err("wildcard revocation must block")
+            .to_string()
+            .contains("@revoked"));
+        std::fs::write(
+            &path,
+            format!(
+                "@revoked !example.com,* ssh-ed25519 {encoded}\nexample.com ssh-ed25519 {encoded}\n"
+            ),
+        )
+        .expect("write known_hosts");
+        assert!(verify_server_key_at_path("server", "example.com", 22, &key, None, &path)
+            .expect("negated pattern exempts this host"));
+
+        // Port-scoped marker only covers that port.
+        std::fs::write(
+            &path,
+            format!(
+                "@revoked [example.com]:2222 ssh-ed25519 {encoded}\nexample.com ssh-ed25519 {encoded}\n"
+            ),
+        )
+        .expect("write known_hosts");
+        assert!(verify_server_key_at_path("server", "example.com", 22, &key, None, &path)
+            .expect("port-scoped revocation must not block port 22"));
         let _ = std::fs::remove_dir_all(dir);
     }
 

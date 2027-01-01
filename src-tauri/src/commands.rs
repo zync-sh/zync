@@ -5975,7 +5975,10 @@ impl BoundedCapture {
 }
 
 /// Run a local shell command with a deadline and a combined output cap.
-/// The child is killed on timeout or when output exceeds the cap.
+/// On timeout, output overflow or cancellation the whole process tree is
+/// terminated (process group on Unix, job object on Windows): killing only
+/// the outer shell would let descendants keep running — and writing files —
+/// after the caller was told the command was stopped.
 async fn run_local_command_bounded(
     shell: &str,
     arg: &str,
@@ -5985,16 +5988,16 @@ async fn run_local_command_bounded(
 ) -> Result<(bool, Vec<u8>, Vec<u8>), String> {
     use tokio::io::AsyncReadExt;
 
-    let mut child = tokio::process::Command::new(shell)
+    let mut command_builder = tokio::process::Command::new(shell);
+    command_builder
         .arg(arg)
         .arg(command)
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
+        .stderr(std::process::Stdio::piped());
+    let mut owned = crate::ai::tool_command_exec::process::OwnedProcess::spawn(&mut command_builder)
         .map_err(|e| format!("Failed to execute local command: {}", e))?;
-    let mut stdout_pipe = child.stdout.take().expect("piped stdout");
-    let mut stderr_pipe = child.stderr.take().expect("piped stderr");
+    let mut stdout_pipe = owned.child_mut().stdout.take().expect("piped stdout");
+    let mut stderr_pipe = owned.child_mut().stderr.take().expect("piped stderr");
 
     let collect = async {
         let mut capture = BoundedCapture::new(limit);
@@ -6024,7 +6027,8 @@ async fn run_local_command_bounded(
                 ));
             }
         }
-        let status = child
+        let status = owned
+            .child_mut()
             .wait()
             .await
             .map_err(|e| format!("Failed to execute local command: {}", e))?;
@@ -6033,7 +6037,15 @@ async fn run_local_command_bounded(
     };
 
     match tokio::time::timeout(timeout, collect).await {
-        Ok(result) => result,
+        Ok(Ok(result)) => {
+            // Normal completion (including nonzero exit): release tree
+            // cleanup so intentionally detached descendants keep running.
+            owned.complete()?;
+            Ok(result)
+        }
+        // Overflow, timeout or cancellation: dropping `owned` terminates
+        // the process tree before the limit error reaches the caller.
+        Ok(Err(error)) => Err(error),
         Err(_) => Err(format!(
             "Command timed out after {}s. Consider breaking it into smaller steps.",
             timeout.as_secs()
@@ -6157,6 +6169,27 @@ mod ssh_exec_bounded_tests {
             run_local_command_bounded("sh", "-c", "sleep 30", Duration::from_millis(200), 1024)
                 .await;
         assert!(result.unwrap_err().contains("timed out"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn local_command_timeout_terminates_descendants() {
+        // Killing only the outer shell would leave the backgrounded inner
+        // shell alive to write the marker after the timeout error.
+        let marker = std::env::temp_dir().join(format!(
+            "zync-ssh-exec-descendant-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let command = format!("(sleep 0.4; touch {}) & sleep 30", marker.display());
+        let result =
+            run_local_command_bounded("sh", "-c", &command, Duration::from_millis(150), 1024).await;
+        assert!(result.unwrap_err().contains("timed out"));
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        assert!(
+            !marker.exists(),
+            "descendant survived the timeout and wrote {}",
+            marker.display()
+        );
     }
 
     #[cfg(unix)]
@@ -7620,12 +7653,11 @@ fn download_recursive<'a>(
                     continue;
                 }
                 // Entry names are server-controlled; never let one escape
-                // the chosen download directory (also reject Windows
-                // separators, which Path::join would honour there).
-                crate::file_transfers::endpoint::validate_leaf(&name)?;
-                if name.contains('\\') {
-                    return Err("Invalid folder entry name".to_string());
-                }
+                // the chosen download directory. On Windows this also
+                // rejects `\` separators and drive-relative names (`C:foo`)
+                // that Path::join would honour; off Windows a backslash is
+                // a valid filename character and stays downloadable.
+                crate::file_transfers::endpoint::validate_local_leaf(&name)?;
 
                 let new_remote = if remote_path.ends_with('/') {
                     format!("{}{}", remote_path, name)
