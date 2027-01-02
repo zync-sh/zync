@@ -151,6 +151,11 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **Terminal password prompts.** Suggestions and command-history recording now
+  stay paused for common translated `su` and `sudo` password prompts, including
+  Simplified and Traditional Chinese. Protection covers fragmented output,
+  password retries and delayed suggestion replies.
+  ([2bef95cc](https://github.com/zync-sh/zync/commit/2bef95cc))
 - **AI panels at larger text sizes.** Provider/model controls and command
   actions stay visible in narrow panels. Picker labels and menus scale with
   interface text, and model names truncate at the minimum panel width. Plan
