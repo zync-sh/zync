@@ -145,6 +145,18 @@ $connectionsBackup = Join-Path $resolvedDataDir 'connections.json.pre-secure-to-
 $legacyConnectionsBackup = Join-Path $resolvedDataDir 'connections.json.pre-vault-migration'
 $connectionsPath = Join-Path $resolvedDataDir 'connections.json'
 
+# restore-pre-vault depends on a plaintext backup that successful
+# secure-to-vault migration now removes. Validate the restore source
+# before deleting any vault data, or the mode would destroy the vault
+# and still leave live connections pointing at it via authRef.
+if ($Mode -eq 'restore-pre-vault' -and
+    -not (Test-Path -LiteralPath $connectionsBackup) -and
+    -not (Test-Path -LiteralPath $legacyConnectionsBackup)) {
+    Write-Host "Cannot restore connections: no pre-secure backup found at $connectionsBackup or $legacyConnectionsBackup"
+    Write-Host 'Nothing was deleted. Use hard-auth-reset to strip vault references from live connections instead.'
+    exit 1
+}
+
 Write-Host "Target data dir: $resolvedDataDir"
 Write-Host ''
 Write-Host "Reset mode: $Mode"
@@ -217,6 +229,7 @@ switch ($Mode) {
             Write-Host "Restored legacy connections backup: $legacyConnectionsBackup -> $connectionsPath"
         } else {
             Write-Warning "Cannot restore connections: no pre-secure backup found at $connectionsBackup or $legacyConnectionsBackup"
+            exit 1
         }
     }
     'hard-auth-reset' {

@@ -12,10 +12,76 @@ use tokio::io::{AsyncRead, AsyncWriteExt};
 
 pub type Reader = Box<dyn AsyncRead + Unpin + Send>;
 
-fn validate_leaf(leaf: &str) -> Result<(), String> {
+/// Reject directory-entry names that are not a single path component.
+/// SFTP entry names come from the server and are arbitrary strings at the
+/// protocol level, so `../x` or an absolute path must never be joined onto
+/// a local or remote destination directory.
+pub(crate) fn validate_leaf(leaf: &str) -> Result<(), String> {
     if leaf.is_empty() || leaf == "." || leaf == ".." || leaf.contains('/') || leaf.contains('\0') {
         return Err("Invalid folder entry name".into());
     }
+    Ok(())
+}
+
+/// Reject names Windows would reinterpret when joined onto a local directory:
+/// `\` separators, drive-relative (`C:foo`) and absolute (`C:\foo`) paths,
+/// alternate data streams (`file:stream`), device aliases and trailing
+/// dot/space truncation. Kept platform-independent so it stays testable on
+/// every OS; callers apply it only for Windows destinations, since e.g.
+/// `report\2026.txt` is a valid single filename on Linux/macOS.
+pub(crate) fn validate_windows_leaf(leaf: &str) -> Result<(), String> {
+    if leaf.contains(['\\', ':', '*', '?', '"', '<', '>', '|'])
+        || leaf.chars().any(|character| character < ' ')
+        || leaf.ends_with(['.', ' '])
+        || matches!(
+            leaf.split('.')
+                .next()
+                .unwrap_or("")
+                .to_ascii_uppercase()
+                .as_str(),
+            "CON"
+                | "PRN"
+                | "AUX"
+                | "NUL"
+                | "COM1"
+                | "COM2"
+                | "COM3"
+                | "COM4"
+                | "COM5"
+                | "COM6"
+                | "COM7"
+                | "COM8"
+                | "COM9"
+                | "COM¹"
+                | "COM²"
+                | "COM³"
+                | "LPT1"
+                | "LPT2"
+                | "LPT3"
+                | "LPT4"
+                | "LPT5"
+                | "LPT6"
+                | "LPT7"
+                | "LPT8"
+                | "LPT9"
+                | "LPT¹"
+                | "LPT²"
+                | "LPT³"
+        )
+    {
+        return Err(format!(
+            "Folder entry cannot be represented safely on Windows: {leaf}"
+        ));
+    }
+    Ok(())
+}
+
+/// Validate a server-supplied entry name that will be joined onto a local
+/// destination directory on this platform.
+pub(crate) fn validate_local_leaf(leaf: &str) -> Result<(), String> {
+    validate_leaf(leaf)?;
+    #[cfg(windows)]
+    validate_windows_leaf(leaf)?;
     Ok(())
 }
 
@@ -451,53 +517,7 @@ impl FileEndpoint for Endpoint {
     fn child(&self, parent: &str, leaf: &str) -> Result<String, String> {
         match self {
             Self::Local => {
-                validate_leaf(leaf)?;
-                // Windows names must not become drive paths, alternate streams,
-                // device aliases or separator traversal when importing from SSH.
-                #[cfg(windows)]
-                if leaf.contains(['\\', ':', '*', '?', '"', '<', '>', '|'])
-                    || leaf.chars().any(|character| character < ' ')
-                    || leaf.ends_with(['.', ' '])
-                    || matches!(
-                        leaf.split('.')
-                            .next()
-                            .unwrap_or("")
-                            .to_ascii_uppercase()
-                            .as_str(),
-                        "CON"
-                            | "PRN"
-                            | "AUX"
-                            | "NUL"
-                            | "COM1"
-                            | "COM2"
-                            | "COM3"
-                            | "COM4"
-                            | "COM5"
-                            | "COM6"
-                            | "COM7"
-                            | "COM8"
-                            | "COM9"
-                            | "COM¹"
-                            | "COM²"
-                            | "COM³"
-                            | "LPT1"
-                            | "LPT2"
-                            | "LPT3"
-                            | "LPT4"
-                            | "LPT5"
-                            | "LPT6"
-                            | "LPT7"
-                            | "LPT8"
-                            | "LPT9"
-                            | "LPT¹"
-                            | "LPT²"
-                            | "LPT³"
-                    )
-                {
-                    return Err(format!(
-                        "Folder entry cannot be represented safely on Windows: {leaf}"
-                    ));
-                }
+                validate_local_leaf(leaf)?;
                 Ok(Path::new(parent).join(leaf).to_string_lossy().into_owned())
             }
             Self::Remote(_) => posix_child(parent, leaf),
@@ -708,4 +728,59 @@ pub(super) fn prepare_local_publication(target: &str) -> Result<(), String> {
     })?;
     std::fs::remove_file(&destination)
         .map_err(|error| format!("Could not clean publication probe: {error}"))
+}
+
+#[cfg(test)]
+mod validate_leaf_tests {
+    use super::{validate_leaf, validate_local_leaf, validate_windows_leaf};
+
+    #[test]
+    fn rejects_traversal_and_absolute_entry_names() {
+        for name in ["", ".", "..", "../evil", "a/b", "/etc/passwd", "a\0b"] {
+            assert!(validate_leaf(name).is_err(), "should reject {name:?}");
+        }
+        for name in ["file.txt", ".hidden", "a b", "..hidden", "name.."] {
+            assert!(validate_leaf(name).is_ok(), "should accept {name:?}");
+        }
+    }
+
+    #[test]
+    fn windows_leaf_rejects_drive_relative_and_separator_names() {
+        // `C:foo` is drive-relative on Windows: Path::join would resolve it
+        // against that drive's working directory, escaping the destination.
+        for name in [
+            "C:foo",
+            "c:foo.txt",
+            "C:\\foo",
+            "\\\\server\\share",
+            "a\\b",
+            "file:stream",
+            "CON",
+            "nul.txt",
+            "trailing.",
+            "trailing ",
+        ] {
+            assert!(
+                validate_windows_leaf(name).is_err(),
+                "should reject {name:?} on Windows"
+            );
+        }
+        for name in ["file.txt", "report 2026.txt", "console.log"] {
+            assert!(
+                validate_windows_leaf(name).is_ok(),
+                "should accept {name:?} on Windows"
+            );
+        }
+    }
+
+    #[test]
+    fn local_leaf_keeps_backslash_names_off_windows() {
+        // A backslash is an ordinary filename character on Linux/macOS, so
+        // the Windows rejection must not block downloads there.
+        #[cfg(not(windows))]
+        assert!(validate_local_leaf("report\\2026.txt").is_ok());
+        #[cfg(windows)]
+        assert!(validate_local_leaf("report\\2026.txt").is_err());
+        assert!(validate_local_leaf("../evil").is_err());
+    }
 }

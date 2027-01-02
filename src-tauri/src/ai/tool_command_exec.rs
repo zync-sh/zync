@@ -7,7 +7,7 @@ use crate::ssh_command::SshSession;
 use std::process::Stdio;
 use tokio::io::{AsyncRead, AsyncReadExt};
 
-mod process;
+pub(crate) mod process;
 use process::OwnedProcess;
 
 /// Executes a tool command with bounded model/UI output and an optional capped artifact.

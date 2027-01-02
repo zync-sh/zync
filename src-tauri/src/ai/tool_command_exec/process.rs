@@ -5,14 +5,14 @@ use tokio::process::{Child, Command};
 use platform::ProcessTree;
 
 /// Retains both the direct child and its platform tree boundary until output is drained.
-pub(super) struct OwnedProcess {
+pub(crate) struct OwnedProcess {
     child: Option<Child>,
     tree: ProcessTree,
 }
 
 impl OwnedProcess {
     /// Establishes tree ownership before user code can spawn descendants.
-    pub(super) fn spawn(command: &mut Command) -> Result<Self, String> {
+    pub(crate) fn spawn(command: &mut Command) -> Result<Self, String> {
         command.kill_on_drop(true);
         let (child, tree) = platform::spawn(command)?;
         Ok(Self {
@@ -22,13 +22,13 @@ impl OwnedProcess {
     }
 
     /// Borrows the owned child for pipe extraction and the final wait.
-    pub(super) fn child_mut(&mut self) -> &mut Child {
+    pub(crate) fn child_mut(&mut self) -> &mut Child {
         self.child.as_mut().expect("owned command child")
     }
 
     /// Releases tree cleanup after a normal wait, including nonzero command exit codes.
     /// Intentional background services with detached stdio retain their prior behavior.
-    pub(super) fn complete(mut self) -> Result<(), String> {
+    pub(crate) fn complete(mut self) -> Result<(), String> {
         self.tree.disarm()?;
         drop(self.child.take());
         Ok(())

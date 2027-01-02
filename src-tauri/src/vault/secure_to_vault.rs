@@ -39,8 +39,16 @@ pub struct SecureToVaultPreview {
 
 /// Read connections.json and return what can be secured into the vault.
 /// Does not require vault unlock.
+///
+/// Also the routine cleanup trigger for plaintext backups left by earlier
+/// versions: preview runs from the sidebar whether or not any credential
+/// remains to secure, unlike `secure()` which only runs from a button that
+/// is hidden once migration is done. Backups are removed only when
+/// connections.json exists, parses, and holds no plaintext credential, so
+/// a failed or pending migration keeps its rollback copy.
 pub fn preview(data_dir: &Path) -> Result<SecureToVaultPreview, VaultError> {
     let saved = load_connections(data_dir)?;
+    cleanup_leftover_plaintext_backups(data_dir, &saved);
 
     let mut candidates = Vec::new();
     let mut already_secured = 0u32;
@@ -103,7 +111,10 @@ pub struct SecureToVaultResult {
 ///
 /// Handles password auth (ssh-password) and key file auth (ssh-private-key).
 /// Key files are read and stored in vault; original files are left untouched.
-/// A backup is written to `connections.json.pre-secure-to-vault` before any change.
+/// A plaintext backup is written before any change so a failed migration can
+/// be rolled back, and removed again once the migration succeeds: keeping it
+/// would leave the very passwords/passphrases that were just moved into the
+/// vault sitting in plaintext next to it.
 pub fn secure(data_dir: &Path, vault: &VaultService) -> Result<SecureToVaultResult, VaultError> {
     // Caller already holds Mutex<VaultService>. Take CONNECTIONS_MUTATION_LOCK
     // second so vault reset/repair and this writer share the same lock order.
@@ -175,11 +186,14 @@ pub fn secure(data_dir: &Path, vault: &VaultService) -> Result<SecureToVaultResu
     }
 
     if prepared.is_empty() {
+        // Nothing left to migrate: clear plaintext backups left behind by
+        // earlier runs so already-secured users do not keep them forever.
+        let remaining = remove_plaintext_backups(&backup_path, &legacy_backup_path);
         return Ok(SecureToVaultResult {
             secured: 0,
             skipped,
             already_done,
-            backup_path: None,
+            backup_path: remaining,
         });
     }
 
@@ -187,12 +201,12 @@ pub fn secure(data_dir: &Path, vault: &VaultService) -> Result<SecureToVaultResu
         VaultError::InvalidData(format!("backup read failed ({connections_path:?}): {e}"))
     })?;
     if !backup_path.exists() {
-        std::fs::write(&backup_path, &original_json).map_err(|e| {
+        write_private_file(&backup_path, &original_json).map_err(|e| {
             VaultError::InvalidData(format!("backup write failed ({backup_path:?}): {e}"))
         })?;
     }
     if !legacy_backup_path.exists() {
-        let _ = std::fs::write(&legacy_backup_path, &original_json);
+        let _ = write_private_file(&legacy_backup_path, &original_json);
     }
 
     let existing_records = vault.item_list()?;
@@ -281,11 +295,15 @@ pub fn secure(data_dir: &Path, vault: &VaultService) -> Result<SecureToVaultResu
         return Err(e);
     }
 
+    // Migration succeeded and connections.json no longer holds the secrets,
+    // so the plaintext rollback copies must not outlive it. Only report a
+    // backup path if removal failed and a copy genuinely remains on disk.
+    let remaining = remove_plaintext_backups(&backup_path, &legacy_backup_path);
     Ok(SecureToVaultResult {
         secured,
         skipped,
         already_done,
-        backup_path: Some(backup_path.to_string_lossy().into_owned()),
+        backup_path: remaining,
     })
 }
 
@@ -325,6 +343,76 @@ fn cleanup_created_items(
     for (_, item_id, _, _) in created {
         let _ = vault.item_delete(item_id);
     }
+}
+
+/// Write a file that may contain plaintext credentials, owner-only on Unix.
+/// Permissions are restricted at creation (and on the open handle for a
+/// pre-existing file) before any plaintext is written, so there is no
+/// window where the backup exists with umask-default readability.
+fn write_private_file(path: &Path, content: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    }
+    file.write_all(content.as_bytes())?;
+    file.sync_all()
+}
+
+/// Remove the plaintext rollback backups. Returns the first path that could
+/// not be removed (so the caller can surface it), or None when both are gone.
+fn remove_plaintext_backups(backup_path: &Path, legacy_backup_path: &Path) -> Option<String> {
+    let mut remaining = None;
+    for path in [backup_path, legacy_backup_path] {
+        match std::fs::remove_file(path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => {
+                if remaining.is_none() {
+                    remaining = Some(path.to_string_lossy().into_owned());
+                }
+            }
+        }
+    }
+    remaining
+}
+
+/// Remove plaintext backups once no plaintext credential remains in the
+/// live connections.json. Best-effort: preview must not fail because a
+/// leftover backup could not be deleted.
+fn cleanup_leftover_plaintext_backups(data_dir: &Path, saved: &SavedData) {
+    if !data_dir.join("connections.json").exists() {
+        return;
+    }
+    let plaintext_remains = saved.connections.iter().any(|conn| {
+        conn.password
+            .as_deref()
+            .is_some_and(|password| !password.is_empty())
+            || conn
+                .private_key_path
+                .as_deref()
+                .is_some_and(|path| !path.is_empty())
+    });
+    if plaintext_remains {
+        return;
+    }
+    // Serialize with secure() so a backup is never deleted mid-migration.
+    let Ok(_guard) = crate::commands::CONNECTIONS_MUTATION_LOCK.lock() else {
+        return;
+    };
+    let _ = remove_plaintext_backups(
+        &data_dir.join("connections.json.pre-secure-to-vault"),
+        &data_dir.join("connections.json.pre-vault-migration"),
+    );
 }
 
 fn load_connections(data_dir: &Path) -> Result<SavedData, VaultError> {
@@ -377,4 +465,77 @@ fn atomic_write(path: &Path, content: &str) -> Result<(), VaultError> {
             .map_err(|e| VaultError::InvalidData(format!("atomic rename: {e}")))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{preview, remove_plaintext_backups, write_private_file};
+
+    fn connection_json(password: Option<&str>) -> String {
+        let password = password
+            .map(|value| format!("\"{value}\""))
+            .unwrap_or_else(|| "null".to_string());
+        format!(
+            r#"{{"connections":[{{"id":"c1","name":"app","host":"app.example","port":22,"username":"ops","password":{password},"privateKeyPath":null,"jumpServerId":null,"lastConnected":null,"icon":null,"folder":null,"theme":null,"tags":null,"createdAt":null,"isFavorite":null,"pinnedFeatures":null}}],"folders":[]}}"#
+        )
+    }
+
+    #[test]
+    fn preview_cleans_leftover_backups_only_after_migration() {
+        let dir =
+            std::env::temp_dir().join(format!("zync-secure-preview-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let backup = dir.join("connections.json.pre-secure-to-vault");
+        let legacy = dir.join("connections.json.pre-vault-migration");
+
+        // Plaintext still in the live file: the rollback copy stays.
+        std::fs::write(
+            dir.join("connections.json"),
+            connection_json(Some("secret")),
+        )
+        .expect("write connections");
+        write_private_file(&backup, "{}").expect("write backup");
+        write_private_file(&legacy, "{}").expect("write legacy backup");
+        preview(&dir).expect("preview with plaintext");
+        assert!(backup.exists());
+        assert!(legacy.exists());
+
+        // Already migrated (the case where the secure button is hidden):
+        // the routine preview removes both leftovers.
+        std::fs::write(dir.join("connections.json"), connection_json(None))
+            .expect("write migrated connections");
+        preview(&dir).expect("preview after migration");
+        assert!(!backup.exists());
+        assert!(!legacy.exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn plaintext_backups_are_private_and_removed_after_migration() {
+        let dir =
+            std::env::temp_dir().join(format!("zync-secure-to-vault-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let backup = dir.join("connections.json.pre-secure-to-vault");
+        let legacy = dir.join("connections.json.pre-vault-migration");
+        write_private_file(&backup, "{\"password\":\"secret\"}").expect("write backup");
+        write_private_file(&legacy, "{\"password\":\"secret\"}").expect("write legacy backup");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            for path in [&backup, &legacy] {
+                let mode = std::fs::metadata(path)
+                    .expect("backup metadata")
+                    .permissions()
+                    .mode()
+                    & 0o777;
+                assert_eq!(mode, 0o600);
+            }
+        }
+        assert_eq!(remove_plaintext_backups(&backup, &legacy), None);
+        assert!(!backup.exists());
+        assert!(!legacy.exists());
+        // Idempotent: already-gone backups are not an error.
+        assert_eq!(remove_plaintext_backups(&backup, &legacy), None);
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

@@ -5929,6 +5929,130 @@ pub async fn window_close(app: AppHandle) -> Result<(), String> {
     window.close().map_err(|e| e.to_string())
 }
 
+/// Cap for ssh_exec stdout+stderr combined, aligned with the plugin
+/// ssh_command output limit (2 MiB). Output past the cap is dropped and
+/// reported as an error instead of growing memory without bound.
+const MAX_SSH_EXEC_OUTPUT_BYTES: usize = 2 * 1024 * 1024;
+
+struct BoundedCapture {
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+    limit: usize,
+    overflowed: bool,
+}
+
+impl BoundedCapture {
+    fn new(limit: usize) -> Self {
+        Self {
+            stdout: Vec::new(),
+            stderr: Vec::new(),
+            limit,
+            overflowed: false,
+        }
+    }
+
+    fn push(&mut self, stream: u32, data: &[u8]) {
+        let used = self.stdout.len() + self.stderr.len();
+        let remaining = self.limit.saturating_sub(used);
+        if data.len() > remaining {
+            self.overflowed = true;
+        }
+        let target = if stream == 0 {
+            &mut self.stdout
+        } else {
+            &mut self.stderr
+        };
+        target.extend_from_slice(&data[..remaining.min(data.len())]);
+    }
+
+    fn overflowed(&self) -> bool {
+        self.overflowed
+    }
+
+    fn into_parts(self) -> (Vec<u8>, Vec<u8>) {
+        (self.stdout, self.stderr)
+    }
+}
+
+/// Run a local shell command with a deadline and a combined output cap.
+/// On timeout, output overflow or cancellation the whole process tree is
+/// terminated (process group on Unix, job object on Windows): killing only
+/// the outer shell would let descendants keep running — and writing files —
+/// after the caller was told the command was stopped.
+async fn run_local_command_bounded(
+    shell: &str,
+    arg: &str,
+    command: &str,
+    timeout: Duration,
+    limit: usize,
+) -> Result<(bool, Vec<u8>, Vec<u8>), String> {
+    use tokio::io::AsyncReadExt;
+
+    let mut command_builder = tokio::process::Command::new(shell);
+    command_builder
+        .arg(arg)
+        .arg(command)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    let mut owned = crate::ai::tool_command_exec::process::OwnedProcess::spawn(&mut command_builder)
+        .map_err(|e| format!("Failed to execute local command: {}", e))?;
+    let mut stdout_pipe = owned.child_mut().stdout.take().expect("piped stdout");
+    let mut stderr_pipe = owned.child_mut().stderr.take().expect("piped stderr");
+
+    let collect = async {
+        let mut capture = BoundedCapture::new(limit);
+        let mut stdout_buf = [0u8; 8192];
+        let mut stderr_buf = [0u8; 8192];
+        let mut stdout_open = true;
+        let mut stderr_open = true;
+        while stdout_open || stderr_open {
+            tokio::select! {
+                read = stdout_pipe.read(&mut stdout_buf), if stdout_open => {
+                    match read {
+                        Ok(0) | Err(_) => stdout_open = false,
+                        Ok(n) => capture.push(0, &stdout_buf[..n]),
+                    }
+                }
+                read = stderr_pipe.read(&mut stderr_buf), if stderr_open => {
+                    match read {
+                        Ok(0) | Err(_) => stderr_open = false,
+                        Ok(n) => capture.push(1, &stderr_buf[..n]),
+                    }
+                }
+            }
+            if capture.overflowed() {
+                return Err(format!(
+                    "Command output exceeded the {} byte limit and was discarded",
+                    limit
+                ));
+            }
+        }
+        let status = owned
+            .child_mut()
+            .wait()
+            .await
+            .map_err(|e| format!("Failed to execute local command: {}", e))?;
+        let (stdout, stderr) = capture.into_parts();
+        Ok((status.success(), stdout, stderr))
+    };
+
+    match tokio::time::timeout(timeout, collect).await {
+        Ok(Ok(result)) => {
+            // Normal completion (including nonzero exit): release tree
+            // cleanup so intentionally detached descendants keep running.
+            owned.complete()?;
+            Ok(result)
+        }
+        // Overflow, timeout or cancellation: dropping `owned` terminates
+        // the process tree before the limit error reaches the caller.
+        Ok(Err(error)) => Err(error),
+        Err(_) => Err(format!(
+            "Command timed out after {}s. Consider breaking it into smaller steps.",
+            timeout.as_secs()
+        )),
+    }
+}
+
 /// Executes a shell command without blocking the async worker while the process runs.
 #[tauri::command]
 pub async fn ssh_exec(
@@ -5937,24 +6061,29 @@ pub async fn ssh_exec(
     state: State<'_, AppState>,
 ) -> Result<String, String> {
     if connection_id == "local" {
-        // Execute local command
+        // Execute local command with the same output cap and deadline as
+        // remote commands: an unbounded or hanging local command must not
+        // grow memory without limit or freeze callers (e.g. dashboard
+        // sampling) forever.
         let (shell, arg) = if cfg!(target_os = "windows") {
             ("powershell", "-Command")
         } else {
             ("sh", "-c")
         };
 
-        let output = tokio::process::Command::new(shell)
-            .arg(arg)
-            .arg(&command)
-            .output()
-            .await
-            .map_err(|e| format!("Failed to execute local command: {}", e))?;
+        let (success, stdout, stderr) = run_local_command_bounded(
+            shell,
+            arg,
+            &command,
+            crate::ssh_command::DEFAULT_COMMAND_TIMEOUT,
+            MAX_SSH_EXEC_OUTPUT_BYTES,
+        )
+        .await?;
 
-        if output.status.success() {
-            String::from_utf8(output.stdout).map_err(|e| format!("Invalid UTF-8 output: {}", e))
+        if success {
+            String::from_utf8(stdout).map_err(|e| format!("Invalid UTF-8 output: {}", e))
         } else {
-            let stderr = String::from_utf8_lossy(&output.stderr);
+            let stderr = String::from_utf8_lossy(&stderr);
             Err(format!("Command failed: {}", stderr))
         }
     } else {
@@ -5975,23 +6104,23 @@ pub(crate) async fn ssh_exec_remote(
             .ok_or_else(|| "Connection not found".to_string())?
     };
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
+    let mut capture = BoundedCapture::new(MAX_SSH_EXEC_OUTPUT_BYTES);
     let exit_status = crate::ssh_command::run(
         session,
         command,
         None,
         crate::ssh_command::DEFAULT_COMMAND_TIMEOUT,
-        |stream, data| {
-            if stream == 0 {
-                stdout.extend_from_slice(data);
-            } else {
-                stderr.extend_from_slice(data);
-            }
-        },
+        |stream, data| capture.push(stream, data),
     )
     .await?
     .unwrap_or(0);
+    if capture.overflowed() {
+        return Err(format!(
+            "Command output exceeded the {} byte limit and was discarded",
+            MAX_SSH_EXEC_OUTPUT_BYTES
+        ));
+    }
+    let (stdout, stderr) = capture.into_parts();
 
     if exit_status == 0 {
         String::from_utf8(stdout).map_err(|error| error.to_string())
@@ -6001,6 +6130,77 @@ pub(crate) async fn ssh_exec_remote(
             exit_status,
             String::from_utf8_lossy(&stderr)
         ))
+    }
+}
+
+#[cfg(test)]
+mod ssh_exec_bounded_tests {
+    use super::{run_local_command_bounded, BoundedCapture};
+    use std::time::Duration;
+
+    #[test]
+    fn capture_caps_combined_output_and_flags_overflow() {
+        let mut capture = BoundedCapture::new(10);
+        capture.push(0, b"123456");
+        capture.push(1, b"abcdef");
+        assert!(capture.overflowed());
+        let (stdout, stderr) = capture.into_parts();
+        assert_eq!(stdout.len() + stderr.len(), 10);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn local_command_output_over_limit_is_an_error_not_oom() {
+        let result = run_local_command_bounded(
+            "sh",
+            "-c",
+            "printf 'x%.0s' $(seq 1 100000)",
+            Duration::from_secs(10),
+            1024,
+        )
+        .await;
+        assert!(result.unwrap_err().contains("exceeded"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn local_command_hanging_past_deadline_times_out() {
+        let result =
+            run_local_command_bounded("sh", "-c", "sleep 30", Duration::from_millis(200), 1024)
+                .await;
+        assert!(result.unwrap_err().contains("timed out"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn local_command_timeout_terminates_descendants() {
+        // Killing only the outer shell would leave the backgrounded inner
+        // shell alive to write the marker after the timeout error.
+        let marker = std::env::temp_dir().join(format!(
+            "zync-ssh-exec-descendant-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let command = format!("(sleep 0.4; touch {}) & sleep 30", marker.display());
+        let result =
+            run_local_command_bounded("sh", "-c", &command, Duration::from_millis(150), 1024).await;
+        assert!(result.unwrap_err().contains("timed out"));
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        assert!(
+            !marker.exists(),
+            "descendant survived the timeout and wrote {}",
+            marker.display()
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn local_command_within_limits_still_works() {
+        let (success, stdout, _) =
+            run_local_command_bounded("sh", "-c", "printf hello", Duration::from_secs(10), 1024)
+                .await
+                .expect("bounded local command");
+        assert!(success);
+        assert_eq!(stdout, b"hello");
     }
 }
 
@@ -7300,6 +7500,7 @@ async fn copy_recursive_optimized(
             if filename == "." || filename == ".." {
                 continue;
             }
+            crate::file_transfers::endpoint::validate_leaf(&filename)?;
 
             let new_src = if src_path.ends_with('/') {
                 format!("{}{}", src_path, filename)
@@ -7451,6 +7652,12 @@ fn download_recursive<'a>(
                 if name == "." || name == ".." {
                     continue;
                 }
+                // Entry names are server-controlled; never let one escape
+                // the chosen download directory. On Windows this also
+                // rejects `\` separators and drive-relative names (`C:foo`)
+                // that Path::join would honour; off Windows a backslash is
+                // a valid filename character and stays downloadable.
+                crate::file_transfers::endpoint::validate_local_leaf(&name)?;
 
                 let new_remote = if remote_path.ends_with('/') {
                     format!("{}{}", remote_path, name)

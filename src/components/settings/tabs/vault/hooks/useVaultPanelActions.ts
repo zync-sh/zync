@@ -145,7 +145,7 @@ export function useVaultPanelActions({
 
         const confirmed = await showConfirmDialog({
             title: 'Secure Credentials in Vault',
-            message: `Secure ${securableCount} connection credential(s) in the encrypted vault. A backup will be saved first.`,
+            message: `Secure ${securableCount} connection credential(s) in the encrypted vault. A temporary plaintext backup is written during migration and removed once it succeeds.`,
             confirmText: 'Secure Credentials',
         });
         if (!confirmed) {
@@ -155,10 +155,16 @@ export function useVaultPanelActions({
         setIsMigrating(true);
         try {
             const result = await vaultIpc.secureToVault();
-            showToast(
-                'success',
-                `Secured ${result.secured} credential(s).${result.backupPath ? ' Backup saved.' : ''}`,
-            );
+            if (result.backupPath) {
+                // backupPath now means the plaintext rollback copy could
+                // not be removed after migration, not a saved backup.
+                showToast(
+                    'warning',
+                    `Secured ${result.secured} credential(s), but a plaintext backup containing your credentials could not be removed. Delete it manually: ${result.backupPath}`,
+                );
+            } else {
+                showToast('success', `Secured ${result.secured} credential(s).`);
+            }
             await onLoadConnections();
             await onRefresh();
             await loadSecurePreview();
