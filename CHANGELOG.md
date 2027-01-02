@@ -4,6 +4,8 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ## [Unreleased]
 
+## [2.42.0] - 2027-01-02
+
 ### Added
 
 - **Google backup encryption controls.** Setup and unlock dialogs
@@ -151,6 +153,11 @@ All notable changes to Zync are documented in this file. The format is based on 
 
 ### Fixed
 
+- **Terminal password prompts.** Suggestions and command-history recording now
+  stay paused for common translated `su` and `sudo` password prompts, including
+  Simplified and Traditional Chinese. Protection covers fragmented output,
+  password retries and delayed suggestion replies.
+  ([2bef95cc](https://github.com/zync-sh/zync/commit/2bef95cc))
 - **AI panels at larger text sizes.** Provider/model controls and command
   actions stay visible in narrow panels. Picker labels and menus scale with
   interface text, and model names truncate at the minimum panel width. Plan
@@ -3505,7 +3512,8 @@ Partial draft: desktop builds, AppImage Wayland strip, and APT `2.25.4` publishe
 [72ef282c]: https://github.com/zync-sh/zync/commit/72ef282cf48c46f3b3f483c6628963b5f9911516
 [88cd7825]: https://github.com/zync-sh/zync/commit/88cd78251ba40630d033a5d8a33e62dec4ac3cd9
 [d1b18e8f]: https://github.com/zync-sh/zync/commit/d1b18e8f2ff4994414ec5dd8cf1bfad053411dea
-[Unreleased]: https://github.com/zync-sh/zync/compare/v2.41.6...HEAD
+[Unreleased]: https://github.com/zync-sh/zync/compare/v2.42.0...HEAD
+[2.42.0]: https://github.com/zync-sh/zync/compare/v2.41.6...v2.42.0
 [2.41.6]: https://github.com/zync-sh/zync/compare/v2.41.5...v2.41.6
 [2.41.5]: https://github.com/zync-sh/zync/compare/v2.41.4...v2.41.5
 [2.41.4]: https://github.com/zync-sh/zync/compare/v2.41.3...v2.41.4
